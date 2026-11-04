@@ -15,6 +15,7 @@ import {
   type User,
 } from '../auth';
 import type { Db } from '../db';
+import { mergeDeviceUsage } from '../plan';
 import { signInEmail, type SendEmail } from '../email';
 
 export type Env = { Variables: { user: User; token: string } };
@@ -39,6 +40,8 @@ export type AccountDeps = {
   db: Db;
   sendEmail: SendEmail;
   verifyApple?: (identityToken: string) => Promise<AppleIdentity>;
+  /** Ends what the account pays for before it goes. Throwing stops the deletion. */
+  beforeDeleteUser?: (userId: string) => Promise<void>;
   /** Removes files kept for the user (synced photos). */
   onDeleteUser?: (userId: string) => void;
 };
@@ -51,7 +54,13 @@ const Apple = z.object({
 });
 
 /** Sign-in by emailed code or with Apple; the session is a bearer token kept in the iPhone keychain. */
-export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken, onDeleteUser }: AccountDeps) {
+export function accountRoutes({
+  db,
+  sendEmail,
+  verifyApple = verifyAppleToken,
+  beforeDeleteUser,
+  onDeleteUser,
+}: AccountDeps) {
   const r = new Hono<Env>();
   const authFail = (c: Context, err: unknown) => {
     if (err instanceof AuthError) return c.json({ ok: false, error: err.code, message: err.message }, 400);
@@ -75,7 +84,9 @@ export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken, o
     const body = EmailVerify.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, error: 'wrong_code', message: 'Send { email, code }' }, 400);
     try {
-      return c.json({ ok: true, ...finishEmailSignIn(db, body.data.email, body.data.code) });
+      const result = finishEmailSignIn(db, body.data.email, body.data.code);
+      mergeDeviceUsage(db, c.req.header('x-ladle-device'), result.user.id);
+      return c.json({ ok: true, ...result });
     } catch (err) {
       return authFail(c, err);
     }
@@ -86,7 +97,9 @@ export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken, o
     if (!body.success) return c.json({ ok: false, error: 'invalid_token', message: 'Send { identityToken }' }, 400);
     try {
       const identity = await verifyApple(body.data.identityToken);
-      return c.json({ ok: true, ...appleSignIn(db, identity, body.data.name?.trim() || null) });
+      const result = appleSignIn(db, identity, body.data.name?.trim() || null);
+      mergeDeviceUsage(db, c.req.header('x-ladle-device'), result.user.id);
+      return c.json({ ok: true, ...result });
     } catch (err) {
       return authFail(c, err);
     }
@@ -100,7 +113,13 @@ export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken, o
   });
 
   /** App Store rule: people can delete their account from inside the app. */
-  r.delete('/me', requireUser(db), (c) => {
+  r.delete('/me', requireUser(db), async (c) => {
+    try {
+      await beforeDeleteUser?.(c.get('user').id);
+    } catch (err) {
+      console.error('cancel before delete failed', err);
+      return c.json({ ok: false, message: 'Couldn’t cancel your subscription. Try again.' }, 502);
+    }
     deleteUser(db, c.get('user').id);
     onDeleteUser?.(c.get('user').id);
     return c.json({ ok: true });

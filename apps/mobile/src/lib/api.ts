@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 
 import type { ImportResponse, Ingredient, Nutrition } from '@ladle/shared';
 
+import { identityHeaders } from './session';
+
 /**
  * The Ladle server. EXPO_PUBLIC_API_URL wins; in development the app talks to the
  * machine running Metro on port 8787, which also works from a phone on the same Wi-Fi.
@@ -20,7 +22,7 @@ export async function importFromLink(url: string): Promise<ImportResponse> {
   try {
     const res = await fetch(`${API_URL}/import`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(await identityHeaders()) },
       body: JSON.stringify({ url }),
       signal: ctrl.signal,
     });
@@ -40,7 +42,7 @@ async function post<T>(path: string, body: unknown, timeoutMs: number): Promise<
   try {
     const res = await fetch(`${API_URL}${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(await identityHeaders()) },
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
@@ -91,6 +93,7 @@ export async function request<T>(
       method,
       headers: {
         ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(await identityHeaders()),
         ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,

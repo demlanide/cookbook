@@ -11,6 +11,7 @@ import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@la
 import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Warning } from '@/components/icons';
 import { PhotoImport, type PhotoKind } from '@/components/photo-import';
 import { CollectionPicker } from '@/components/collection-picker';
+import { LimitSheet } from '@/components/limit-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections } from '@/db/repo';
@@ -20,6 +21,7 @@ import { collectionsLabel, recipeMeta } from '@/lib/format';
 import { publishImport } from '@/lib/discover';
 import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
+import { listQueue, queueLink, unqueueLink } from '@/lib/plan';
 import { takePhoto, type PickedImage } from '@/lib/photos';
 import { peekSharedImages } from '@/lib/share-handoff';
 import { color, font, space, type } from '@/theme';
@@ -29,12 +31,14 @@ type Phase =
   | { kind: 'reading'; url: string }
   | { kind: 'found'; draft: RecipeDraft; thumbnailUrl: string | null }
   | { kind: 'error'; problem: ImportProblem; url: string }
-  | { kind: 'duplicate'; existing: Recipe; url: string };
+  | { kind: 'duplicate'; existing: Recipe; url: string }
+  | { kind: 'limit'; url: string; limit: number; resetsAt: string };
 
 export default function ImportScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const collections = useDbQuery(listCollections, []) ?? [];
+  const queue = useDbQuery(listQueue, []) ?? [];
   // ladle://import?url=… (from the share extension or a deep link) starts reading right away.
   const { url: sharedUrl, from } = useLocalSearchParams<{ url?: string; from?: string }>();
   const [text, setText] = useState(sharedUrl ?? '');
@@ -83,6 +87,11 @@ export default function ImportScreen() {
     try {
       const res = await importFromLink(url);
       if (id !== runId.current) return;
+      if (!res.ok && res.error === 'limit') {
+        await queueLink(db, url);
+        setPhase({ kind: 'limit', url, limit: res.limit ?? 10, resetsAt: res.resetsAt ?? new Date().toISOString() });
+        return;
+      }
       if (!res.ok) {
         setPhase({ kind: 'error', problem: res.error, url });
         return;
@@ -146,6 +155,8 @@ export default function ImportScreen() {
       const imageUri = await saveCoverImage(phase.thumbnailUrl, id);
       await insertRecipe(db, phase.draft, { id, imageUri, collectionIds: [...picked] });
       publishImport(db, phase.draft.source.url);
+      if (seenUrl) unqueueLink(db, normalize(seenUrl) ?? seenUrl);
+      unqueueLink(db, normalize(text) ?? text);
       router.replace(`/recipe/${id}`);
     } finally {
       setSaving(false);
@@ -248,6 +259,36 @@ export default function ImportScreen() {
                   Copy a link in TikTok, Instagram, YouTube or any recipe site, then tap Paste. We find the recipe for
                   you.
                 </Text>
+                {queue.length > 0 && (
+                  <View style={styles.queue}>
+                    <Text style={type.source}>Waiting in your queue · {queue.length}</Text>
+                    {queue.map((q) => (
+                      <View key={q} style={styles.queueRow}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Import ${q}`}
+                          onPress={() => {
+                            setText(q);
+                            read(q);
+                          }}
+                          style={{ flex: 1 }}
+                        >
+                          <Text style={[type.bodyMedium, { fontSize: 14 }]} numberOfLines={1}>
+                            {q.replace(/^https?:\/\/(www\.)?/, '')}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove ${q} from the queue`}
+                          hitSlop={8}
+                          onPress={() => unqueueLink(db, q)}
+                        >
+                          <Close size={12} strokeWidth={2.4} />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                )}
                 <View>
                   <OtherWay
                     icon={<Camera size={20} />}
@@ -306,6 +347,7 @@ export default function ImportScreen() {
                 onPress={() => (IMPORT_PROBLEMS[phase.problem].retry ? read(phase.url) : clear())}
               />
             )}
+            {phase.kind === 'limit' && <PrimaryButton label="Paste another link" onPress={clear} />}
             {busy && (
               <View style={styles.busyBtn}>
                 <Text style={styles.busyText}>Reading…</Text>
@@ -315,6 +357,13 @@ export default function ImportScreen() {
           </View>
         </>
       )}
+      <LimitSheet
+        visible={phase.kind === 'limit'}
+        onClose={clear}
+        limit={phase.kind === 'limit' ? phase.limit : 10}
+        resetsAt={phase.kind === 'limit' ? phase.resetsAt : new Date().toISOString()}
+        queuedUrl={phase.kind === 'limit' ? phase.url : null}
+      />
     </View>
   );
 }
@@ -482,6 +531,8 @@ function Duplicate({ existing }: { existing: Recipe }) {
 }
 
 const styles = StyleSheet.create({
+  queue: { padding: 14, borderRadius: 20, backgroundColor: color.surface, gap: 6 },
+  queueRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 },
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     height: 44,

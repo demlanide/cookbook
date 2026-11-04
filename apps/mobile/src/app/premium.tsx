@@ -1,0 +1,107 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Check, ChevronRight } from '@/components/icons';
+import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import { PRICE, openManageSubscription } from '@/lib/billing';
+import { shortDay } from '@/lib/plan';
+import { color, font, type } from '@/theme';
+
+/** After checkout: what happens when, and a few things to try first. */
+export default function PremiumStartedScreen() {
+  const { trialEnd } = useLocalSearchParams<{ trialEnd?: string }>();
+  const insets = useSafeAreaInsets();
+  const trial = !!trialEnd;
+  const steps: [string, string][] = trial
+    ? [
+        [`Today · ${shortDay(new Date().toISOString())}`, 'Everything unlocked'],
+        [
+          shortDay(new Date(Date.parse(trialEnd!) - 2 * 86_400_000).toISOString()),
+          'We remind you before the trial ends',
+        ],
+        [shortDay(trialEnd!), `${PRICE.year} for 1 year, unless you cancel`],
+      ]
+    : [[`Today · ${shortDay(new Date().toISOString())}`, 'Unlimited imports are on']];
+  const tryFirst: [string, () => void][] = [
+    ['Import from screenshots', () => router.replace('/import')],
+    ['Plan this week in Meals', () => router.navigate('/meals')],
+    ['Browse Discover', () => router.navigate('/discover')],
+  ];
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + 50, paddingHorizontal: 24, paddingBottom: 24, gap: 24 }}
+      >
+        <View style={styles.check}>
+          <Check size={28} color={color.onInk} strokeWidth={2.4} />
+        </View>
+        <View style={{ gap: 8 }}>
+          <Text style={[type.source, { fontSize: 11 }]}>Ladle Premium</Text>
+          <Display size={42}>
+            {trial ? 'Your free week ' : 'You’re '}
+            <Italic>{trial ? 'starts now' : 'all set'}</Italic>
+          </Display>
+        </View>
+        <View accessibilityLabel="Trial timeline">
+          {steps.map(([title, note], i) => (
+            <View key={title} style={{ flexDirection: 'row', gap: 14 }}>
+              <View style={{ alignItems: 'center' }}>
+                <View
+                  style={[
+                    styles.dot,
+                    i === 0
+                      ? { backgroundColor: color.ink }
+                      : { borderWidth: 2, borderColor: i === 1 ? color.ink : color.borderStrong },
+                  ]}
+                />
+                {i < steps.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: color.border }} />}
+              </View>
+              <View style={{ paddingBottom: 18, gap: 2, marginTop: -3 }}>
+                <Text style={{ fontFamily: font.semibold, fontSize: 15, color: color.ink }}>{title}</Text>
+                <Text style={[type.small, { fontSize: 13 }]}>{note}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+        <View style={styles.try}>
+          <Eyebrow>Try first</Eyebrow>
+          {tryFirst.map(([label, go]) => (
+            <Pressable key={label} accessibilityRole="button" onPress={go} style={styles.tryRow}>
+              <Text style={type.bodyMedium}>{label}</Text>
+              <ChevronRight size={16} />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+      <View
+        style={{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 20) + 8, gap: 12, alignItems: 'center' }}
+      >
+        <PrimaryButton label="Start cooking" onPress={() => router.dismissAll()} style={{ alignSelf: 'stretch' }} />
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => openManageSubscription().catch(() => undefined)}
+        >
+          <Text style={type.link}>Manage subscription</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.bg },
+  check: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  try: { paddingVertical: 16, paddingHorizontal: 18, borderRadius: 22, backgroundColor: color.surface, gap: 10 },
+  tryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 },
+});

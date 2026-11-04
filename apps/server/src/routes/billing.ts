@@ -1,0 +1,152 @@
+import { Hono } from 'hono';
+import type Stripe from 'stripe';
+
+import { nowIso, type Db } from '../db';
+import { getPlan, saveSubscription } from '../plan';
+import { requireUser, type Env } from './account';
+
+export type BillingConfig = {
+  /** Stripe Price of Ladle Premium, yearly. */
+  priceId: string | null;
+  webhookSecret: string | null;
+  /** Public address of this server, for Stripe's return links. */
+  publicUrl: string;
+  trialDays: number;
+};
+
+/** The parts of the Stripe client used here, so tests can stand in for Stripe. */
+export type StripeLike = {
+  customers: { create: (p: Stripe.CustomerCreateParams) => Promise<{ id: string }> };
+  checkout: { sessions: { create: (p: Stripe.Checkout.SessionCreateParams) => Promise<{ url: string | null }> } };
+  billingPortal: { sessions: { create: (p: Stripe.BillingPortal.SessionCreateParams) => Promise<{ url: string }> } };
+  subscriptions: {
+    retrieve: (id: string) => Promise<Stripe.Subscription>;
+    cancel: (id: string) => Promise<unknown>;
+  };
+  webhooks: { constructEvent: (body: string, sig: string, secret: string) => Stripe.Event };
+};
+
+const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).toISOString() : null);
+
+/** Keeps our copy of a subscription in step with Stripe. */
+export function applySubscription(db: Db, sub: Stripe.Subscription) {
+  const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+  const userId =
+    sub.metadata?.userId ??
+    (
+      db.prepare('SELECT user_id FROM subscriptions WHERE stripe_customer_id = ?').get(customerId) as
+        { user_id: string } | undefined
+    )?.user_id;
+  if (!userId || !db.prepare('SELECT 1 FROM users WHERE id = ?').get(userId)) return false;
+  // Newer Stripe API versions keep the period on the subscription item.
+  const item = sub.items?.data?.[0] as { current_period_end?: number } | undefined;
+  const legacy = sub as unknown as { current_period_end?: number };
+  saveSubscription(db, userId, {
+    customerId,
+    subscriptionId: sub.id,
+    status: sub.status,
+    trialEnd: iso(sub.trial_end),
+    currentPeriodEnd: iso(item?.current_period_end ?? legacy.current_period_end),
+    cancelAtPeriodEnd: sub.cancel_at_period_end,
+  });
+  return true;
+}
+
+/**
+ * Ladle Premium through Stripe Checkout on the web (allowed for the US App Store).
+ * The subscription belongs to the Ladle account, so it works on every device signed in.
+ */
+export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLike | null; config: BillingConfig }) {
+  const r = new Hono<Env>();
+  const ready = () => stripe && config.priceId;
+
+  r.post('/billing/checkout', requireUser(db), async (c) => {
+    if (!ready()) return c.json({ ok: false, message: 'Payments aren’t set up yet' }, 503);
+    const user = c.get('user');
+    const plan = getPlan(db, `user:${user.id}`, user.id);
+    if (plan.premium) return c.json({ ok: false, message: 'You already have Premium' }, 409);
+
+    const row = db.prepare('SELECT stripe_customer_id, trial_end FROM subscriptions WHERE user_id = ?').get(user.id) as
+      { stripe_customer_id: string | null; trial_end: string | null } | undefined;
+    let customer = row?.stripe_customer_id ?? null;
+    if (!customer) {
+      customer = (await stripe!.customers.create({ email: user.email ?? undefined, metadata: { userId: user.id } })).id;
+      db.prepare(
+        `INSERT INTO subscriptions (user_id, stripe_customer_id, status, updated_at) VALUES (?, ?, 'none', ?)
+         ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = excluded.stripe_customer_id`,
+      ).run(user.id, customer, nowIso());
+    }
+    // One free week per account.
+    const trial = row?.trial_end ? undefined : config.trialDays;
+    const session = await stripe!.checkout.sessions.create({
+      mode: 'subscription',
+      customer,
+      client_reference_id: user.id,
+      line_items: [{ price: config.priceId!, quantity: 1 }],
+      subscription_data: { metadata: { userId: user.id }, ...(trial ? { trial_period_days: trial } : {}) },
+      success_url: `${config.publicUrl}/billing/return?status=success`,
+      cancel_url: `${config.publicUrl}/billing/return?status=cancel`,
+    });
+    return c.json({ ok: true, url: session.url, trialDays: trial ?? 0 });
+  });
+
+  /** "Manage subscription": Stripe's own page to cancel, change card or see invoices. */
+  r.post('/billing/portal', requireUser(db), async (c) => {
+    if (!ready()) return c.json({ ok: false, message: 'Payments aren’t set up yet' }, 503);
+    const row = db.prepare('SELECT stripe_customer_id FROM subscriptions WHERE user_id = ?').get(c.get('user').id) as
+      { stripe_customer_id: string | null } | undefined;
+    if (!row?.stripe_customer_id) return c.json({ ok: false, message: 'No subscription yet' }, 404);
+    const session = await stripe!.billingPortal.sessions.create({
+      customer: row.stripe_customer_id,
+      return_url: `${config.publicUrl}/billing/return?status=portal`,
+    });
+    return c.json({ ok: true, url: session.url });
+  });
+
+  /** Where Stripe sends people back; hands over to the app. */
+  r.get('/billing/return', (c) => {
+    const status = ['success', 'cancel', 'portal'].includes(c.req.query('status') ?? '')
+      ? c.req.query('status')
+      : 'cancel';
+    const app = `ladle://billing?status=${status}`;
+    return c.html(`<!doctype html><html><head><meta name="viewport" content="width=device-width">
+<meta http-equiv="refresh" content="0;url=${app}"><title>Ladle</title></head>
+<body style="font-family:-apple-system,sans-serif;padding:40px 24px;text-align:center">
+<p>${status === 'success' ? 'You’re all set.' : 'Back to Ladle.'}</p><p><a href="${app}">Return to Ladle</a></p></body></html>`);
+  });
+
+  r.post('/billing/webhook', async (c) => {
+    if (!stripe || !config.webhookSecret) return c.json({ ok: false }, 503);
+    const body = await c.req.text();
+    let event: Stripe.Event;
+    try {
+      event = stripe.webhooks.constructEvent(body, c.req.header('stripe-signature') ?? '', config.webhookSecret);
+    } catch {
+      return c.json({ ok: false, message: 'Bad signature' }, 400);
+    }
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        const s = event.data.object;
+        const subId = typeof s.subscription === 'string' ? s.subscription : s.subscription?.id;
+        if (subId) applySubscription(db, await stripe.subscriptions.retrieve(subId));
+        break;
+      }
+      case 'customer.subscription.created':
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted':
+        applySubscription(db, event.data.object);
+        break;
+    }
+    return c.json({ ok: true });
+  });
+
+  return r;
+}
+
+/** Account deletion ends the subscription too, so nobody is billed for an account that's gone. */
+export async function cancelForDeletedUser(db: Db, stripe: StripeLike | null, userId: string) {
+  const row = db.prepare('SELECT stripe_subscription_id, status FROM subscriptions WHERE user_id = ?').get(userId) as
+    { stripe_subscription_id: string | null; status: string } | undefined;
+  if (!stripe || !row?.stripe_subscription_id || row.status === 'canceled') return;
+  await stripe.subscriptions.cancel(row.stripe_subscription_id);
+}

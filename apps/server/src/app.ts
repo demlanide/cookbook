@@ -1,21 +1,27 @@
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { logger } from 'hono/logger';
 import { z } from 'zod';
 
 import { Ingredient } from '@ladle/shared';
 
-import type { AppleIdentity } from './auth';
+import { userForToken, type AppleIdentity } from './auth';
 import { openDb, type Db } from './db';
 import { sendEmail, type SendEmail } from './email';
 import { importFromImages, MAX_IMAGES } from './import/images';
 import { estimateNutrition, type NutritionInput } from './import/nutrition';
 import { importRecipe, liveDeps, type ImportDeps } from './import/pipeline';
 import { recordImport } from './discover';
+import { canImport, countImport, getPlan, usageSubject } from './plan';
+import { bearer } from './routes/account';
 import { accountRoutes } from './routes/account';
+import Stripe from 'stripe';
+
+import { config } from './config';
+import { billingRoutes, cancelForDeletedUser, type BillingConfig, type StripeLike } from './routes/billing';
 import { adminRoutes, discoverRoutes } from './routes/discover';
 import { syncRoutes } from './routes/sync';
 import { deleteUserFiles } from './sync';
@@ -43,6 +49,9 @@ export type AppDeps = {
   adminToken?: string | null;
   /** Folder for synced photos. Defaults to a temporary folder, for tests. */
   dataDir?: string;
+  /** Stripe client; by default one is made from STRIPE_SECRET_KEY when set. */
+  stripe?: StripeLike | null;
+  billing?: Partial<BillingConfig>;
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
 };
 
@@ -56,16 +65,31 @@ export function createApp(deps: AppDeps = {}) {
   app.get('/health', (c) => c.json({ ok: true }));
   const mail = deps.sendEmail ?? sendEmail;
   const dataDir = deps.dataDir ?? path.join(tmpdir(), `ladle-test-${process.pid}`);
+  const stripe =
+    deps.stripe !== undefined
+      ? deps.stripe
+      : config.stripeSecretKey
+        ? (new Stripe(config.stripeSecretKey) as StripeLike)
+        : null;
+  const billing: BillingConfig = {
+    priceId: config.stripePriceId,
+    webhookSecret: config.stripeWebhookSecret,
+    publicUrl: config.publicUrl,
+    trialDays: 7,
+    ...deps.billing,
+  };
   app.route(
     '/',
     accountRoutes({
       db,
       sendEmail: mail,
       verifyApple: deps.verifyApple,
+      beforeDeleteUser: (id) => cancelForDeletedUser(db, stripe, id),
       onDeleteUser: (id) => deleteUserFiles(dataDir, id),
     }),
   );
   app.route('/', syncRoutes({ db, dataDir }));
+  app.route('/', billingRoutes({ db, stripe, config: billing }));
   app.route('/', discoverRoutes({ db, sendEmail: mail }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
 
@@ -74,10 +98,33 @@ export function createApp(deps: AppDeps = {}) {
    * for expected outcomes (no recipe, private post); 400 only for a malformed request.
    * The video path can take up to a couple of minutes.
    */
+  /** Who an import counts against, and whether they have one left this month. */
+  const quota = (c: Context) => {
+    const user = userForToken(db, bearer(c));
+    const ip = c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
+    const subject = usageSubject(user?.id ?? null, c.req.header('x-ladle-device'), ip);
+    const plan = getPlan(db, subject, user?.id ?? null);
+    return { subject, plan };
+  };
+  const limitReached = (plan: ReturnType<typeof getPlan>) => ({
+    ok: false as const,
+    error: 'limit' as const,
+    message: `That’s all ${plan.importLimit} free imports this month`,
+    resetsAt: plan.resetsAt,
+    limit: plan.importLimit ?? undefined,
+  });
+
+  /** The plan and this month's imports, signed in or not. */
+  app.get('/plan', (c) => c.json({ ok: true, plan: quota(c).plan }));
+
   app.post('/import', bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
     const body = ImportBody.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, error: 'invalid_link', message: 'Send { url }' }, 400);
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
     const result = await importRecipe(body.data.url, importDeps);
+    // Only a recipe that was actually read counts toward the free imports.
+    if (result.ok) countImport(db, subject);
     // Kept for Discover; it only appears there once someone saves it.
     if (result.ok) recordImport(db, result);
     if (!result.ok && result.error === 'failed') console.error('import failed', body.data.url, result.message);
@@ -92,7 +139,10 @@ export function createApp(deps: AppDeps = {}) {
   app.post('/import/images', bodyLimit({ maxSize: 25 * 1024 * 1024 }), async (c) => {
     const body = ImagesBody.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, error: 'failed', message: 'Send { kind, images }' }, 400);
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
     const result = await importFromImages(body.data.kind, body.data.images, importDeps);
+    if (result.ok) countImport(db, subject);
     if (!result.ok && result.error === 'failed') console.error('image import failed', result.message);
     return c.json(hideInternals(result));
   });

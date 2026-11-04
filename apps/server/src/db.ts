@@ -114,6 +114,28 @@ const MIGRATIONS: string[] = [
   CREATE TABLE sync_counter (n INTEGER NOT NULL);
   INSERT INTO sync_counter VALUES (0);
   `,
+  `
+  -- Ladle Premium, sold through Stripe Checkout on the web and kept in step by Stripe webhooks.
+  CREATE TABLE subscriptions (
+    user_id TEXT PRIMARY KEY NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    stripe_customer_id TEXT,
+    stripe_subscription_id TEXT,
+    status TEXT NOT NULL,
+    trial_end TEXT,
+    current_period_end TEXT,
+    cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX subscriptions_customer ON subscriptions (stripe_customer_id);
+
+  -- Free imports used per month, by account or, signed out, by device.
+  CREATE TABLE import_usage (
+    subject TEXT NOT NULL,
+    month TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (subject, month)
+  );
+  `,
 ];
 
 export function openDb(file: string): Db {

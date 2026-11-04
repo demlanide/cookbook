@@ -52,6 +52,12 @@ export const IMPORT_PROBLEMS: Record<ImportProblem, { tag: string; title: string
     body: 'It’s on our side, not yours. Try again in a minute.',
     retry: true,
   },
+  limit: {
+    tag: 'Free plan',
+    title: 'That’s all your free imports this month',
+    body: 'Your saved recipes, cook mode and lists stay free. Typing a recipe in never counts.',
+    retry: false,
+  },
   offline: {
     tag: 'You’re offline',
     title: 'Can’t reach Ladle right now',

@@ -72,6 +72,18 @@ curl -H "Authorization: Bearer $T" -H 'content-type: application/json' \
 ```
 
 
+## Premium (Stripe)
+
+Free: 10 imports a month (links, screenshots, cookbook photos), counted on the server per account, or per phone when signed out. Typing a recipe in never counts. Premium ($39.99 a year, 7 days free once per account) removes the limit; everything else is free.
+
+Payment is Stripe Checkout on the web, opened from the app. That is allowed in the US App Store only, so the app ships in the US first.
+
+1. In Stripe: a product "Ladle Premium" with a yearly price of $39.99. Turn on the customer portal (Settings › Billing › Customer portal) so people can cancel.
+2. A webhook to `https://<server>/billing/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
+3. In `apps/server/.env`: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `LADLE_PUBLIC_URL`.
+
+Locally, `stripe listen --forward-to localhost:8787/billing/webhook` prints a webhook secret to use.
+
 ## Build plan
 
 1. Foundation: monorepo, design tokens, Library and Recipe on local SQLite, server skeleton. **Done.**
@@ -80,4 +92,4 @@ curl -H "Authorization: Bearer $T" -H 'content-type: application/json' \
 4. Cook mode with timers, including on the Lock Screen. **Done: notifications when a timer ends and a Live Activity on the Lock Screen.**
 5. Meals and calories, groceries, onboarding. **Done: week plan with the calorie ring, quick add, plan from a collection, a merged grocery list by aisle, diet and allergy warnings, Profile.**
 6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow. **Done: sign-in, Discover, creator requests, and library sync across devices (later edit wins, photos included).**
-7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units.
+7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units. **Free import limit and Stripe Premium done.**

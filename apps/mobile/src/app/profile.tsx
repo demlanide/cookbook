@@ -8,12 +8,25 @@ import { ALLERGEN_LABEL, DIET_LABEL, MACRO_SPLIT_LABEL, clampGoal, macroGoals, t
 
 import { AppleButton } from '@/components/apple-button';
 import { ChevronLeft, ChevronRight } from '@/components/icons';
-import { Chip, CircleButton, Display, Eyebrow, Italic, SecondaryButton, Stepper, SwitchRow } from '@/components/ui';
+import {
+  Chip,
+  CircleButton,
+  Display,
+  Eyebrow,
+  Italic,
+  PrimaryButton,
+  SecondaryButton,
+  Stepper,
+  SwitchRow,
+} from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings, saveSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { deleteAccount, signInWithApple, signOut } from '@/lib/account';
 import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
+import { openManageSubscription } from '@/lib/billing';
+import { useRemote } from '@/lib/discover';
+import { fetchPlan, shortDay } from '@/lib/plan';
 import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
@@ -26,6 +39,7 @@ export default function ProfileScreen() {
   const pending = useDbQuery(pendingChanges, []) ?? 0;
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const plan = useRemote(fetchPlan, [settings?.account?.id]).data;
   const collections = useDbQuery(listCollections, []);
   if (!settings || !recipes || !collections) return <View style={styles.screen} />;
 
@@ -98,6 +112,32 @@ export default function ProfileScreen() {
           </Text>
         </View>
       </View>
+
+      {plan && (
+        <View style={styles.planCard}>
+          <Text style={type.eyebrow}>{plan.premium ? 'Ladle Premium' : 'Free plan'}</Text>
+          {plan.premium ? (
+            <Text style={[type.body, { lineHeight: 21 }]}>
+              Unlimited imports.{' '}
+              {plan.status === 'trialing' && plan.trialEnd
+                ? `Free trial until ${shortDay(plan.trialEnd)}.`
+                : plan.renewsAt
+                  ? `${plan.cancelAtPeriodEnd ? 'Ends' : 'Renews'} ${shortDay(plan.renewsAt)}.`
+                  : ''}
+            </Text>
+          ) : (
+            <Text style={[type.body, { lineHeight: 21 }]}>
+              {plan.importsUsed} of {plan.importLimit} imports used this month. Unlimited with{' '}
+              <Text style={{ fontFamily: font.displayItalic }}>Premium</Text>.
+            </Text>
+          )}
+          {plan.premium ? (
+            <SecondaryButton label="Manage subscription" onPress={() => openManageSubscription().catch(fail)} />
+          ) : (
+            <PrimaryButton label="Try 7 days free" onPress={() => router.push('/paywall')} style={{ height: 52 }} />
+          )}
+        </View>
+      )}
 
       <View style={{ gap: 12 }}>
         <Display size={22}>
@@ -252,6 +292,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  planCard: { padding: 18, borderRadius: 24, backgroundColor: color.surface, gap: 10 },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',

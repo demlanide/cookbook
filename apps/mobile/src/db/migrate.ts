@@ -181,6 +181,13 @@ const MIGRATIONS: string[] = [
   CREATE TRIGGER settings_sync_delete AFTER DELETE ON settings WHEN (SELECT applying FROM sync_state) = 0 AND OLD.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports')
   BEGIN INSERT OR REPLACE INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')); END;
   `,
+  `
+  -- Links that hit the free import limit, kept so nothing is lost.
+  CREATE TABLE import_queue (
+    url TEXT PRIMARY KEY NOT NULL,
+    added_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

@@ -253,3 +253,43 @@ describe('POST /nutrition', () => {
     expect(await res.json()).toEqual({ ok: true, nutrition });
   });
 });
+
+describe('free import limit', () => {
+  const importAs = async (
+    app: ReturnType<typeof createApp>,
+    device: string,
+    url = 'https://www.tiktok.com/@maya/video/1',
+  ) => {
+    const res = await app.request('/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Ladle-Device': device },
+      body: JSON.stringify({ url }),
+    });
+    return (await res.json()) as { ok: boolean; error?: string; resetsAt?: string };
+  };
+
+  it('allows 10 recipes a month per device, then says when they come back', async () => {
+    const app = createApp({ importDeps: deps() });
+    const device = 'device-aaaaaaaaaaaaaaaa';
+    for (let i = 0; i < 10; i++) expect((await importAs(app, device)).ok).toBe(true);
+    const blocked = await importAs(app, device);
+    expect(blocked).toMatchObject({ ok: false, error: 'limit' });
+    expect(blocked.resetsAt).toMatch(/^\d{4}-\d{2}-01T00:00:00/);
+    // Another phone has its own allowance.
+    expect((await importAs(app, 'device-bbbbbbbbbbbbbbbb')).ok).toBe(true);
+    const plan = (await (await app.request('/plan', { headers: { 'X-Ladle-Device': device } })).json()) as {
+      plan: { importsUsed: number; importLimit: number; premium: boolean };
+    };
+    expect(plan.plan).toMatchObject({ importsUsed: 10, importLimit: 10, premium: false });
+  });
+
+  it('does not count imports that found no recipe', async () => {
+    const app = createApp({
+      importDeps: deps({
+        extract: vi.fn(async () => NO_RECIPE),
+        readVideo: vi.fn(async () => ({ transcript: '', frames: [] })),
+      }),
+    });
+    for (let i = 0; i < 12; i++) expect((await importAs(app, 'device-cccccccccccccccc')).error).toBe('no_recipe');
+  });
+});

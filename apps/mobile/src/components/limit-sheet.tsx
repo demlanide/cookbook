@@ -1,0 +1,68 @@
+import { router } from 'expo-router';
+import { Text, View } from 'react-native';
+
+import { Check } from '@/components/icons';
+import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
+import { shortDay } from '@/lib/plan';
+import { color, font, type } from '@/theme';
+
+/** "That's all 10 free imports this month": the link waits in the queue, nothing is lost. */
+export function LimitSheet({
+  visible,
+  onClose,
+  limit,
+  resetsAt,
+  queuedUrl,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  limit: number;
+  resetsAt: string;
+  queuedUrl?: string | null;
+}) {
+  const day = shortDay(resetsAt);
+  return (
+    <Sheet visible={visible} onClose={onClose} label="Free import limit reached">
+      <View style={{ gap: 8, paddingTop: 6 }}>
+        <Eyebrow>Free plan</Eyebrow>
+        <Display size={30}>
+          That’s all {limit} free imports <Italic>this month</Italic>
+        </Display>
+      </View>
+      <View style={{ gap: 6 }}>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: color.ink }} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={type.small}>
+            {limit} of {limit} used
+          </Text>
+          <Text style={type.small}>Resets {day}</Text>
+        </View>
+      </View>
+      {queuedUrl ? (
+        <View style={{ padding: 12, borderRadius: 20, backgroundColor: color.surface, gap: 3 }}>
+          <Text style={type.source}>Waiting in your queue</Text>
+          <Text style={{ fontFamily: font.medium, fontSize: 14, color: color.ink }} numberOfLines={1}>
+            {queuedUrl.replace(/^https?:\/\/(www\.)?/, '')}
+          </Text>
+          <Text style={type.small}>We keep the link, nothing is lost</Text>
+        </View>
+      ) : null}
+      <View style={{ gap: 8 }}>
+        {['Your saved recipes, cook mode and lists stay free', 'Typing a recipe in never counts'].map((t) => (
+          <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Check size={14} />
+            <Text style={[type.body, { fontSize: 14 }]}>{t}</Text>
+          </View>
+        ))}
+      </View>
+      <PrimaryButton
+        label="Unlimited imports · try 7 days free"
+        onPress={() => {
+          onClose();
+          router.push('/paywall');
+        }}
+      />
+      <SecondaryButton label={queuedUrl ? `Import it on ${day}` : 'Not now'} onPress={onClose} />
+    </Sheet>
+  );
+}

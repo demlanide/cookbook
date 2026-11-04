@@ -7,6 +7,7 @@ import { CollectionPicker } from '@/components/collection-picker';
 import { Check, Close, Plus, Warning } from '@/components/icons';
 import { Display, PrimaryButton } from '@/components/ui';
 import type { CollectionWithCount } from '@/db/repo';
+import { LimitSheet } from '@/components/limit-sheet';
 import { importFromImages, OfflineError } from '@/lib/api';
 import { putDraft } from '@/lib/draft-store';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
@@ -15,7 +16,11 @@ import { color, font, space, type } from '@/theme';
 
 export type PhotoKind = 'screenshots' | 'cookbook';
 
-type Phase = { kind: 'choosing' } | { kind: 'reading' } | { kind: 'error'; problem: ImportProblem };
+type Phase =
+  | { kind: 'choosing' }
+  | { kind: 'reading' }
+  | { kind: 'error'; problem: ImportProblem }
+  | { kind: 'limit'; limit: number; resetsAt: string };
 
 /**
  * Screenshots of a post (caption, comments) or a photo of a cookbook page → the server reads
@@ -59,6 +64,10 @@ export function PhotoImport({
       const jpegs = await Promise.all(list.map((img) => toUploadJpeg(img)));
       const res = await importFromImages(kind, jpegs);
       if (id !== runId.current) return;
+      if (!res.ok && res.error === 'limit') {
+        setPhase({ kind: 'limit', limit: res.limit ?? 10, resetsAt: res.resetsAt ?? new Date().toISOString() });
+        return;
+      }
       if (!res.ok) {
         setPhase({ kind: 'error', problem: res.error === 'no_recipe' ? 'no_recipe_images' : res.error });
         return;
@@ -154,6 +163,12 @@ export function PhotoImport({
           <PrimaryButton label="Choose screenshots" onPress={addMore} />
         )}
       </View>
+      <LimitSheet
+        visible={phase.kind === 'limit'}
+        onClose={() => setPhase({ kind: 'choosing' })}
+        limit={phase.kind === 'limit' ? phase.limit : 10}
+        resetsAt={phase.kind === 'limit' ? phase.resetsAt : new Date().toISOString()}
+      />
     </>
   );
 }

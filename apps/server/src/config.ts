@@ -19,4 +19,10 @@ export const config = {
   appleBundleId: process.env.LADLE_APPLE_BUNDLE_ID ?? 'app.ladle.ios',
   /** Unlocks the /admin routes (claims, Edits). Unset: admin is off. */
   adminToken: process.env.LADLE_ADMIN_TOKEN ?? null,
+  /** Public address of this server, e.g. https://api.ladle.app; Stripe sends people back here. */
+  publicUrl: process.env.LADLE_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 8787}`,
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? null,
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? null,
+  /** Price of Ladle Premium ($39.99 a year) in the Stripe dashboard. */
+  stripePriceId: process.env.STRIPE_PRICE_ID ?? null,
 };

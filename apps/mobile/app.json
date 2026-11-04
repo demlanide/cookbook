@@ -14,7 +14,8 @@
       "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "appleTeamId": "95J7CL6449"
     },
     "android": {
       "adaptiveIcon": {

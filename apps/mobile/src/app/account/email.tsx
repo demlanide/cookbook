@@ -35,13 +35,22 @@ export default function EmailSignInScreen() {
     }
   };
 
-  const send = () => run(async () => setSentTo(await requestEmailCode(email)));
-  const verify = (c: string) =>
+  const send = () =>
     run(async () => {
-      await verifyEmailCode(db, sentTo!, c);
-      if (next === 'onboarding') router.replace('/onboarding/diet');
-      else router.back();
+      const sent = await requestEmailCode(email);
+      setSentTo(sent.email);
+      // Development server without email: the code comes back with the answer, so fill it in.
+      if (sent.devCode) {
+        setCode(sent.devCode);
+        await verifyWith(sent.email, sent.devCode);
+      }
     });
+  const verifyWith = async (to: string, c: string) => {
+    await verifyEmailCode(db, to, c);
+    if (next === 'onboarding') router.replace('/onboarding/diet');
+    else router.back();
+  };
+  const verify = (c: string) => run(() => verifyWith(sentTo!, c));
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>

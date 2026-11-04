@@ -74,7 +74,10 @@ export function accountRoutes({
       const { email, code } = startEmailSignIn(db, body.data.email);
       const mail = signInEmail(code);
       await sendEmail(email, mail.subject, mail.text);
-      return c.json({ ok: true, email });
+      // Local development with no mail provider: hand the code to the app so it fills itself in.
+      // Never on a production server.
+      const devCode = !process.env.RESEND_API_KEY && process.env.NODE_ENV !== 'production' ? code : undefined;
+      return c.json({ ok: true, email, devCode });
     } catch (err) {
       return authFail(c, err);
     }

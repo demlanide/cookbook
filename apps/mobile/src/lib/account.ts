@@ -21,11 +21,14 @@ export class SignInError extends Error {}
 
 type AuthAnswer = { token: string; user: Account; email: string };
 
-/** Emails a 6-digit code. Returns the address as the server understood it. */
-export async function requestEmailCode(email: string): Promise<string> {
-  const { json } = await request<AuthAnswer>('POST', '/auth/email/start', { body: { email } });
+/**
+ * Emails a 6-digit code. Returns the address as the server understood it, and, from a local
+ * development server without email, the code itself so the app can fill it in.
+ */
+export async function requestEmailCode(email: string): Promise<{ email: string; devCode: string | null }> {
+  const { json } = await request<AuthAnswer & { devCode?: string }>('POST', '/auth/email/start', { body: { email } });
   if (!json?.ok) throw new SignInError(json?.message ?? 'Couldn’t send the code. Try again.');
-  return json.email;
+  return { email: json.email, devCode: json.devCode ?? null };
 }
 
 export async function verifyEmailCode(db: SQLiteDatabase, email: string, code: string) {

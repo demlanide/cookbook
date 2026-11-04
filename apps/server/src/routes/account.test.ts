@@ -105,3 +105,24 @@ describe('accounts', () => {
     expect(db.prepare('SELECT count(*) AS n FROM sessions').get()).toEqual({ n: 0 });
   });
 });
+
+describe('development sign-in', () => {
+  it('returns the code only when no mail provider is set and not in production', async () => {
+    const { post } = setup();
+    const env = { key: process.env.RESEND_API_KEY, node: process.env.NODE_ENV };
+    try {
+      delete process.env.RESEND_API_KEY;
+      process.env.NODE_ENV = 'development';
+      const dev = (await (await post('/auth/email/start', { email: 'dev@x.co' })).json()) as { devCode?: string };
+      expect(dev.devCode).toMatch(/^\d{6}$/);
+
+      process.env.NODE_ENV = 'production';
+      const prod = (await (await post('/auth/email/start', { email: 'prod@x.co' })).json()) as { devCode?: string };
+      expect(prod.devCode).toBeUndefined();
+    } finally {
+      if (env.key === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = env.key;
+      process.env.NODE_ENV = env.node;
+    }
+  });
+});

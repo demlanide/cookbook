@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { useSyncExternalStore } from 'react';
 
+import { syncCookActivity } from './live-activity';
 import { newTimer, pause as pauseT, restart as restartT, start as startT, status, type Timer } from './timer-math';
 
 /**
@@ -91,6 +92,7 @@ export function toggleTimer(opts: {
   timers.set(id, next);
   emit();
   notifyAtEnd(next, opts.recipeTitle).catch(() => undefined);
+  syncCookActivity(opts.recipeId, opts.recipeTitle, [...timers.values()]).catch(() => undefined);
 }
 
 /** Drops all timers of a recipe, e.g. when the cook is finished. */
@@ -102,4 +104,5 @@ export function clearTimers(recipeId: string) {
     }
   }
   emit();
+  syncCookActivity(recipeId, '', []).catch(() => undefined);
 }

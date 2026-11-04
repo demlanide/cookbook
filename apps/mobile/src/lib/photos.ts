@@ -49,7 +49,10 @@ export async function takePhoto(): Promise<PickedImage | null> {
  */
 export async function toUploadJpeg(img: PickedImage, maxSide = 1280): Promise<string> {
   const ctx = ImageManipulator.manipulate(img.uri);
-  if (Math.max(img.width, img.height) > maxSide) {
+  if (!img.width || !img.height) {
+    // Size unknown (shared from another app): screenshots are portrait, cap the height.
+    ctx.resize({ width: null, height: maxSide });
+  } else if (Math.max(img.width, img.height) > maxSide) {
     if (img.width >= img.height) ctx.resize({ width: maxSide, height: null });
     else ctx.resize({ width: null, height: maxSide });
   }

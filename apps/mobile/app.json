@@ -44,6 +44,30 @@
           "cameraPermission": "Ladle uses the camera to scan a page of a cookbook.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "iosShareExtensionName": "Save to Ladle",
+          "iosAppGroupIdentifier": "group.app.ladle.ios",
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
+            "NSExtensionActivationSupportsImageWithMaxCount": 6
+          },
+          "androidIntentFilters": [
+            "text/*",
+            "image/*"
+          ],
+          "androidMultiIntentFilters": [
+            "image/*"
+          ]
+        }
+      ],
+      [
+        "expo-widgets",
+        {}
       ]
     ],
     "experiments": {

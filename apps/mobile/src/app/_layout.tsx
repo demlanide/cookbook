@@ -3,6 +3,7 @@ import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, useFonts } from '@ex
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
+import { ShareIntentProvider } from 'expo-share-intent';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -39,17 +40,21 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="recipe/[id]/index" />
-        <Stack.Screen name="recipe/[id]/edit" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="recipe/[id]/cook" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="recipe/[id]/done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="import" options={{ presentation: 'modal' }} />
-      </Stack>
-    </SQLiteProvider>
+    // Share → Ladle hands links and screenshots to the app through this provider (see /shared).
+    <ShareIntentProvider>
+      <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="recipe/[id]/index" />
+          <Stack.Screen name="recipe/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="recipe/[id]/cook" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="recipe/[id]/done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="import" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="shared" options={{ animation: 'none' }} />
+        </Stack>
+      </SQLiteProvider>
+    </ShareIntentProvider>
   );
 }

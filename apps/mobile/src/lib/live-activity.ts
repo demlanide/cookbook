@@ -1,0 +1,57 @@
+import type { LiveActivity } from 'expo-widgets';
+
+import { formatClock } from '@ladle/shared';
+
+import type { CookTimerProps } from '@/widgets/cook-timer-activity';
+
+import { secondsLeft, type Timer } from './timer-math';
+
+/**
+ * One Live Activity per recipe, showing the timer that rings next (or the paused one).
+ * Optional: in Expo Go or on systems without Live Activities it quietly does nothing.
+ */
+const activities = new Map<string, LiveActivity<CookTimerProps>>();
+
+function factory() {
+  try {
+    // Loaded lazily: the native module only exists in a development or store build.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('@/widgets/cook-timer-activity')
+      .default as import('expo-widgets').LiveActivityFactory<CookTimerProps>;
+  } catch {
+    return null;
+  }
+}
+
+export async function syncCookActivity(recipeId: string, recipeTitle: string, timers: Timer[]) {
+  const f = factory();
+  if (!f) return;
+  const now = Date.now();
+  const live = timers.filter((t) => t.recipeId === recipeId && secondsLeft(t, now) > 0);
+  const current = activities.get(recipeId);
+  try {
+    if (live.length === 0) {
+      if (current) {
+        activities.delete(recipeId);
+        await current.end('immediate');
+      }
+      return;
+    }
+    const running = live.filter((t) => t.endAt !== null).sort((a, b) => a.endAt! - b.endAt!);
+    const shown = running[0] ?? live[0];
+    const props: CookTimerProps = {
+      title: recipeTitle,
+      label: shown.label,
+      step: shown.step + 1,
+      startedAt: shown.endAt !== null ? shown.endAt - shown.total * 1000 : now,
+      endsAt: shown.endAt ?? now + shown.remaining * 1000,
+      pausedAt: shown.endAt === null ? formatClock(shown.remaining) : '',
+      others: Math.max(0, running.length - 1),
+    };
+    const stale = shown.endAt !== null ? new Date(shown.endAt) : undefined;
+    if (current) await current.update(props, stale);
+    else activities.set(recipeId, f.start(props, `ladle://recipe/${recipeId}/cook?step=${shown.step}`, stale));
+  } catch {
+    // Live Activities turned off in Settings, or not supported: the notification still rings.
+  }
+}

@@ -20,6 +20,7 @@ import { collectionsLabel, recipeMeta } from '@/lib/format';
 import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
 import { takePhoto, type PickedImage } from '@/lib/photos';
+import { peekSharedImages } from '@/lib/share-handoff';
 import { color, font, space, type } from '@/theme';
 
 type Phase =
@@ -34,7 +35,7 @@ export default function ImportScreen() {
   const insets = useSafeAreaInsets();
   const collections = useDbQuery(listCollections, []) ?? [];
   // ladle://import?url=… (from the share extension or a deep link) starts reading right away.
-  const { url: sharedUrl } = useLocalSearchParams<{ url?: string }>();
+  const { url: sharedUrl, from } = useLocalSearchParams<{ url?: string; from?: string }>();
   const [text, setText] = useState(sharedUrl ?? '');
   const [phase, setPhase] = useState<Phase>(() => phaseFor(sharedUrl));
   // A new shared link while the screen is open replaces the old one.
@@ -45,12 +46,13 @@ export default function ImportScreen() {
     setPhase(phaseFor(sharedUrl));
   }
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [mode, setMode] = useState<'link' | 'photos'>('link');
-  const [photos, setPhotos] = useState<{ kind: PhotoKind; seed: PickedImage[]; run: number }>({
+  // Screenshots shared from Photos or another app open the screenshot tab with them.
+  const [mode, setMode] = useState<'link' | 'photos'>(() => (from === 'share-images' ? 'photos' : 'link'));
+  const [photos, setPhotos] = useState<{ kind: PhotoKind; seed: PickedImage[]; run: number }>(() => ({
     kind: 'screenshots',
-    seed: [],
+    seed: from === 'share-images' ? peekSharedImages() : [],
     run: 0,
-  });
+  }));
   const [saving, setSaving] = useState(false);
   // Ignore a server answer that arrives after the person moved on to another link.
   const runId = useRef(0);

@@ -36,7 +36,8 @@ How a link is read, cheapest first:
 ```sh
 pnpm install
 
-# iPhone simulator (first run builds the native app, a few minutes)
+# iPhone simulator: a development build (Xcode 26.4+), first run takes a few minutes.
+# Expo Go is not enough: Share → Ladle and the Lock Screen timer are native.
 cd apps/mobile && npx expo run:ios
 
 # API on http://localhost:8787
@@ -51,9 +52,9 @@ In development, a fresh install fills the library with sample recipes (see `apps
 ## Build plan
 
 1. Foundation: monorepo, design tokens, Library and Recipe on local SQLite, server skeleton. **Done.**
-2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle. **Link import done and verified live; Share → Ladle needs Xcode 26.4+.**
+2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle. **Done: link import verified live; Share → Ladle extension builds and installs.**
 3. Screenshots, cookbook scan, typing a recipe in, editing. **Done.**
-4. Cook mode with timers, including on the Lock Screen. **Done; timers notify when they end. Live Activity on the Lock Screen needs Xcode 26.4+.**
+4. Cook mode with timers, including on the Lock Screen. **Done: notifications when a timer ends and a Live Activity on the Lock Screen.**
 5. Meals and calories, groceries, onboarding.
 6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow.
 7. Paywall, polish, TestFlight.

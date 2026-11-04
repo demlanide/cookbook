@@ -1,0 +1,171 @@
+import { ingredientsInStep } from './cook';
+import type { Ingredient } from './recipe';
+
+/**
+ * Flags ingredients that clash with the cook's allergies and diet.
+ * Keyword matching on ingredient names: it catches the common cases and says so in the UI
+ * ("Always check labels"); it is not a guarantee.
+ */
+
+export const ALLERGENS = ['peanuts', 'tree_nuts', 'gluten', 'dairy', 'eggs', 'shellfish', 'soy', 'sesame'] as const;
+export type Allergen = (typeof ALLERGENS)[number];
+
+export const ALLERGEN_LABEL: Record<Allergen, string> = {
+  peanuts: 'Peanuts',
+  tree_nuts: 'Tree nuts',
+  gluten: 'Gluten',
+  dairy: 'Dairy',
+  eggs: 'Eggs',
+  shellfish: 'Shellfish',
+  soy: 'Soy',
+  sesame: 'Sesame',
+};
+
+export const DIETS = ['vegetarian', 'vegan', 'pescatarian', 'halal', 'kosher'] as const;
+export type Diet = (typeof DIETS)[number];
+
+export const DIET_LABEL: Record<Diet, string> = {
+  vegetarian: 'Vegetarian',
+  vegan: 'Vegan',
+  pescatarian: 'Pescatarian',
+  halal: 'Halal',
+  kosher: 'Kosher',
+};
+
+export type DietaryPrefs = { diets: Diet[]; allergies: Allergen[] };
+
+/** A rule: phrases in `safe` are cut out first, then `hit` is looked for in what is left. */
+type Rule = { hit: RegExp; safe?: RegExp };
+
+const SHELLFISH: Rule = {
+  hit: /\b(shrimps?|prawns?|crabs?|crabmeat|lobsters?|scallops?|mussels?|clams?|oysters?|crawfish|crayfish|langoustines?|shellfish|squid|calamari|octopus)\b/,
+  safe: /\boyster mushrooms?\b/g,
+};
+
+const ALLERGEN_RULES: Record<Allergen, Rule> = {
+  peanuts: { hit: /\b(peanuts?|groundnuts?|satay)\b/ },
+  tree_nuts: {
+    hit: /\b(almonds?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|macadamias?|brazil nuts?|pine nuts?|pignoli|praline|marzipan|frangipane|nutella|nuts)\b/,
+    safe: /\b(peanuts?|nutmeg|butternut|coconuts?|doughnuts?|donuts?|water chestnuts?|nut[- ]free)\b/g,
+  },
+  gluten: {
+    hit: /\b(wheat|flour|breads?|breadcrumbs?|panko|pasta|spaghetti|penne|fusilli|linguine|fettuccine|rigatoni|macaroni|lasagnas?|lasagne|orzo|couscous|bulgur|barley|rye|spelt|farro|semolina|seitan|noodles?|ramen|udon|soy sauce|teriyaki|hoisin|tortillas?|pitas?|naan|baguettes?|brioche|croutons?|crackers?|pastry|beer|malt|buns?|bagels?|wraps?|gnocchi|dumplings?)\b/,
+    safe: /\b(rice|almond|coconut|corn|chickpea|gram|buckwheat|oat|tapioca|cassava|potato|gluten[- ]free|gf)\s+(flour|noodles?|pasta|tortillas?|breads?|wraps?)\b|\b(cornflour|corn ?starch|glass noodles?|soba|tamari|rice paper)\b|\bgluten[- ]free\b.*/g,
+  },
+  dairy: {
+    hit: /\b(milk|butter|buttermilk|cheeses?|cheddar|parmesan|parmigiano|pecorino|mozzarella|feta|ricotta|mascarpone|halloumi|gruyere|brie|camembert|gouda|burrata|paneer|cream|creme fraiche|yogh?urt|ghee|whey|kefir|custard|labneh|queso)\b/,
+    safe: /\b(coconut|almond|oat|soy|soya|rice|cashew|hemp|macadamia|pea|plant[- ]based|vegan|dairy[- ]free|nut)\s+(milk|cream|yogh?urt|butter|cheese)\b|\b(peanut|almond|cashew|nut|apple|cocoa|shea|seed|sunflower)\s+butter\b|\bbutternut\b|\bbutter (beans?|lettuce)\b|\bcream of tartar\b|\bdairy[- ]free\b.*/g,
+  },
+  eggs: {
+    hit: /\b(eggs?|yolks?|egg whites?|mayo|mayonnaise|aioli|meringue|custard|hollandaise|brioche)\b/,
+    safe: /\b(eggplants?|egg[- ]free|vegan (mayo|mayonnaise))\b/g,
+  },
+  shellfish: SHELLFISH,
+  soy: { hit: /\b(soy|soya|soybeans?|tofu|edamame|miso|tempeh|tamari|natto|shoyu|teriyaki|hoisin)\b/ },
+  sesame: { hit: /\b(sesame|tahini|furikake|za'?atar|halva|halvah|gomasio)\b/ },
+};
+
+const VEGGIE_SAFE =
+  /\b(vegan|vegetarian|plant[- ]based|meatless|veggie|meat[- ]free)\s+[a-z]+(\s+[a-z]+)?|\b(cauliflower|mushroom|tofu|celeriac) steaks?\b/g;
+
+const MEAT: Rule = {
+  hit: /\b(chicken|beef|pork|bacon|ham|lamb|mutton|turkey|veal|duck|goose|venison|sausages?|chorizo|salami|pepperoni|prosciutto|pancetta|guanciale|mince|steaks?|ribs?|brisket|meatballs?|gelatine?|lard|birria|carnitas|pastrami|hot dogs?|bratwurst|oxtail|bone broth)\b/,
+  safe: VEGGIE_SAFE,
+};
+
+const FISH: Rule = {
+  hit: /\b(fish|salmon|tuna|cod|haddock|halibut|tilapia|trout|mackerel|sardines?|anchov(y|ies)|sea bass|snapper|swordfish|mahi|pollock|herring|catfish|caviar|roe|bonito|dashi|worcestershire)\b/,
+  safe: VEGGIE_SAFE,
+};
+
+const ANIMAL_EXTRAS: Rule = { hit: /\b(honey|gelatine?)\b/ };
+
+const PORK_ETC: Rule = {
+  hit: /\b(pork|bacon|ham|prosciutto|pancetta|guanciale|chorizo|salami|pepperoni|lard|gelatine?)\b/,
+  safe: VEGGIE_SAFE,
+};
+
+const ALCOHOL: Rule = {
+  hit: /\b(wine|beer|rum|brandy|bourbon|whiske?y|vodka|gin|tequila|sake|mirin|liqueur|sherry|marsala|cognac|vermouth|kirsch)\b/,
+  safe: /\b(wine vinegar|non[- ]alcoholic \w+|alcohol[- ]free \w+)\b/g,
+};
+
+const DIET_RULES: Record<Diet, Rule[]> = {
+  vegetarian: [MEAT, FISH, SHELLFISH],
+  vegan: [MEAT, FISH, SHELLFISH, ALLERGEN_RULES.dairy, ALLERGEN_RULES.eggs, ANIMAL_EXTRAS],
+  pescatarian: [MEAT],
+  halal: [PORK_ETC, ALCOHOL],
+  kosher: [PORK_ETC, SHELLFISH],
+};
+
+function clean(text: string): string {
+  return text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, "'");
+}
+
+function matches(rule: Rule, text: string): boolean {
+  let t = clean(text);
+  if (rule.safe) t = t.replace(rule.safe, ' ');
+  return rule.hit.test(t);
+}
+
+export type Conflict = {
+  kind: 'allergy' | 'diet';
+  id: Allergen | Diet | 'meat_and_dairy';
+  /** "Sesame", "Vegetarian". */
+  label: string;
+  /** Ingredient names that triggered it, as written in the recipe. */
+  ingredients: string[];
+};
+
+/** Everything in a recipe that clashes with the cook's prefs, allergies first. */
+export function findConflicts(ingredients: Ingredient[], prefs: DietaryPrefs): Conflict[] {
+  const out: Conflict[] = [];
+  const names = ingredients.map((i) => i.name);
+  for (const a of prefs.allergies) {
+    const hits = names.filter((n) => matches(ALLERGEN_RULES[a], n));
+    if (hits.length) out.push({ kind: 'allergy', id: a, label: ALLERGEN_LABEL[a], ingredients: hits });
+  }
+  for (const d of prefs.diets) {
+    const hits = names.filter((n) => DIET_RULES[d].some((r) => matches(r, n)));
+    if (hits.length) out.push({ kind: 'diet', id: d, label: DIET_LABEL[d], ingredients: hits });
+    if (d === 'kosher' && !hits.length) {
+      const meat = names.filter((n) => matches(MEAT, n) && !matches(PORK_ETC, n));
+      const dairy = names.filter((n) => matches(ALLERGEN_RULES.dairy, n));
+      if (meat.length && dairy.length) {
+        out.push({ kind: 'diet', id: 'meat_and_dairy', label: 'Kosher', ingredients: [...meat, ...dairy] });
+      }
+    }
+  }
+  return out;
+}
+
+const listing = (xs: string[]) =>
+  xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+
+/** Headline and detail for the warning card on a recipe. Null when nothing clashes. */
+export function conflictSummary(conflicts: Conflict[]): { title: string; detail: string } | null {
+  if (!conflicts.length) return null;
+  const allergies = conflicts.filter((c) => c.kind === 'allergy');
+  const diets = conflicts.filter((c) => c.kind === 'diet');
+  const where = [...new Set(conflicts.flatMap((c) => c.ingredients.map((n) => n.split(',')[0].trim())))];
+  const title = allergies.length
+    ? `Contains ${listing(allergies.map((c) => c.label.toLowerCase()))}, on your avoid list`
+    : diets[0].id === 'meat_and_dairy'
+      ? 'Mixes meat and dairy'
+      : `Doesn’t fit your ${listing(diets.map((c) => c.label.toLowerCase()))} diet`;
+  const also = allergies.length && diets.length ? ` Also not ${listing(diets.map((c) => c.label.toLowerCase()))}.` : '';
+  return { title, detail: `In ${listing(where.map((n) => n.toLowerCase()))}.${also} Always check labels.` };
+}
+
+/** Warning line for one cook-mode step, naming the ingredient it uses. */
+export function stepWarning(step: string, ingredients: Ingredient[], prefs: DietaryPrefs): string | null {
+  const used = ingredientsInStep(step, ingredients);
+  const conflicts = findConflicts(used, prefs);
+  if (!conflicts.length) return null;
+  const first = conflicts[0];
+  const name = first.ingredients[0].split(',')[0].trim();
+  const Name = name.charAt(0).toUpperCase() + name.slice(1);
+  if (first.kind === 'allergy') return `${Name} is on your avoid list. Check for a swap.`;
+  if (first.id === 'meat_and_dairy') return `${Name}: this step mixes meat and dairy.`;
+  return `${Name} doesn’t fit your ${first.label.toLowerCase()} diet.`;
+}

@@ -4,12 +4,14 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
-import { ingredientAmount, type Recipe } from '@ladle/shared';
+import { SLOT_LABEL, ingredientAmount, parseDay, shortDow, type Recipe } from '@ladle/shared';
 
 import { Check, Copy, Pencil, ShareIcon, Trash } from '@/components/icons';
 import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
+import { plannedMealsOf } from '@/db/meals';
 import { deleteRecipe, insertRecipe, markCooked, unmarkCooked } from '@/db/repo';
-import { collectionsLabel } from '@/lib/format';
+import { useDbQuery } from '@/db/use-db-query';
+import { collectionsLabel, plural } from '@/lib/format';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { color, font } from '@/theme';
 
@@ -27,6 +29,7 @@ export function RecipeActionsSheet({
 }) {
   const db = useSQLiteContext();
   const [confirm, setConfirm] = useState(false);
+  const planned = useDbQuery((d) => plannedMealsOf(d, recipe.id), [recipe.id]) ?? [];
 
   const close = () => {
     setConfirm(false);
@@ -77,11 +80,7 @@ export function RecipeActionsSheet({
           <Display size={28}>
             Delete this <Italic>recipe?</Italic>
           </Display>
-          <Text style={styles.body}>
-            {collectionNames.length > 0
-              ? `It also leaves ${collectionsLabel(collectionNames)}. This can’t be undone.`
-              : 'This can’t be undone.'}
-          </Text>
+          <Text style={styles.body}>{deleteNote(collectionNames, planned)}</Text>
           <PrimaryButton label="Delete recipe" tone="danger" onPress={remove} style={{ marginTop: 6 }} />
           <SecondaryButton label="Keep it" onPress={() => setConfirm(false)} />
         </View>
@@ -181,4 +180,18 @@ function recipeAsText(r: Recipe): string {
   if (r.source.url) lines.push(`Original${r.source.author ? ` by ${r.source.author}` : ''}: ${r.source.url}`);
   lines.push('Saved with Ladle');
   return lines.join('\n');
+}
+
+/** "It also leaves Weeknight and 2 planned meals (Mon dinner, Thu lunch). This can’t be undone." */
+function deleteNote(collections: string[], planned: { day: string; slot: keyof typeof SLOT_LABEL }[]): string {
+  const leaves: string[] = [];
+  if (collections.length) leaves.push(collectionsLabel(collections));
+  if (planned.length) {
+    const when = planned
+      .slice(0, 3)
+      .map((p) => `${shortDow(parseDay(p.day))} ${SLOT_LABEL[p.slot].toLowerCase()}`)
+      .join(', ');
+    leaves.push(`${plural(planned.length, 'planned meal')} (${when}${planned.length > 3 ? '…' : ''})`);
+  }
+  return `${leaves.length ? `It also leaves ${leaves.join(' and ')}. ` : ''}This can’t be undone.`;
 }

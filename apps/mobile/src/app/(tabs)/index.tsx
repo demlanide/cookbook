@@ -33,11 +33,21 @@ export default function LibraryScreen() {
         gap: 20,
       }}
     >
-      <View style={{ gap: 4 }}>
-        <Eyebrow>{plural(recipes.length, 'recipe')}</Eyebrow>
-        <Display size={50} italic>
-          Library
-        </Display>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <View style={{ gap: 4 }}>
+          <Eyebrow>{plural(recipes.length, 'recipe')}</Eyebrow>
+          <Display size={50} italic>
+            Library
+          </Display>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Profile and settings"
+          onPress={() => router.push('/profile')}
+          style={styles.avatar}
+        >
+          <Text style={styles.avatarText}>L</Text>
+        </Pressable>
       </View>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/import')} style={styles.paste}>
@@ -175,6 +185,16 @@ function EmptyLibrary() {
 }
 
 const styles = StyleSheet.create({
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginBottom: 8,
+    backgroundColor: color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontFamily: font.displayItalic, fontSize: 18, color: color.onInk },
   screen: { flex: 1, backgroundColor: color.bg },
   paste: {
     height: 54,

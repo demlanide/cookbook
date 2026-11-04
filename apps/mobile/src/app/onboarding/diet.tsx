@@ -1,0 +1,85 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { ALLERGENS, ALLERGEN_LABEL, DIETS, DIET_LABEL, type Allergen, type Diet } from '@ladle/shared';
+
+import { DietWarning } from '@/components/diet-warning';
+import { OnboardingStep } from '@/components/onboarding';
+import { Chip, Display, Italic } from '@/components/ui';
+import { getSettings, saveSettings, type Settings } from '@/db/settings';
+import { useDbQuery } from '@/db/use-db-query';
+import { color, font, type } from '@/theme';
+
+export default function DietScreen() {
+  const settings = useDbQuery(getSettings, []);
+  if (!settings) return null;
+  return <DietForm settings={settings} />;
+}
+
+function DietForm({ settings }: { settings: Settings }) {
+  const db = useSQLiteContext();
+  const editing = useLocalSearchParams<{ edit?: string }>().edit === '1';
+  const [diets, setDiets] = useState<Diet[]>(settings.diets);
+  const [allergies, setAllergies] = useState<Allergen[]>(settings.allergies);
+  const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+  const next = () => (editing ? router.back() : router.push('/onboarding/goal'));
+
+  return (
+    <OnboardingStep
+      step={1}
+      editing={editing}
+      onSkip={next}
+      action={editing ? 'Save' : 'Continue'}
+      onAction={async () => {
+        await saveSettings(db, { diets, allergies });
+        next();
+      }}
+    >
+      <Display size={36}>
+        How do <Italic>you eat?</Italic>
+      </Display>
+      <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.muted }]}>
+        We flag saved recipes that don’t fit and warn you in cook mode. You can change it any time in Profile.
+      </Text>
+
+      <View style={{ gap: 10 }}>
+        <Text style={heading}>Diet</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Chip label="Anything" selected={diets.length === 0} onPress={() => setDiets([])} />
+          {DIETS.map((d) => (
+            <Chip
+              key={d}
+              label={DIET_LABEL[d]}
+              selected={diets.includes(d)}
+              onPress={() => setDiets(toggle(diets, d))}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Text style={heading}>Allergies & avoid</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {ALLERGENS.map((a) => (
+            <Chip
+              key={a}
+              label={ALLERGEN_LABEL[a]}
+              selected={allergies.includes(a)}
+              onPress={() => setAllergies(toggle(allergies, a))}
+            />
+          ))}
+        </View>
+      </View>
+
+      {allergies.length > 0 && (
+        <DietWarning
+          title={`Recipes with ${allergies.map((a) => ALLERGEN_LABEL[a].toLowerCase()).join(', ')} get a warning on the recipe and in cook mode. Always check labels yourself.`}
+        />
+      )}
+    </OnboardingStep>
+  );
+}
+
+const heading = { fontFamily: font.display, fontSize: 22, color: color.ink } as const;

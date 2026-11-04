@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatClock, ingredientAmount, ingredientsInStep } from '@ladle/shared';
+import { formatClock, ingredientAmount, ingredientsInStep, stepWarning } from '@ladle/shared';
 
+import { DietWarning } from '@/components/diet-warning';
 import { ChevronLeft, ChevronRight, Close } from '@/components/icons';
 import { CircleButton, Eyebrow } from '@/components/ui';
 import { getRecipe } from '@/db/repo';
+import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { secondsLeft, status } from '@/lib/timer-math';
 import { toggleTimer, useNow, useTimers } from '@/lib/timers';
@@ -20,6 +22,7 @@ export default function CookScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; servings?: string; step?: string }>();
   const recipe = useDbQuery((db) => getRecipe(db, params.id), [params.id]);
+  const settings = useDbQuery(getSettings, []);
   const [step, setStep] = useState(() => Math.max(0, Number(params.step ?? 0) || 0));
   const [showIng, setShowIng] = useState(false);
   const [startedAt] = useState(() => Date.now());
@@ -35,6 +38,7 @@ export default function CookScreen() {
   const last = i >= total - 1;
   const amount = (ing: (typeof recipe.ingredients)[number]) => ingredientAmount(ing, recipe.servings, servings);
   const uses = s ? ingredientsInStep(s.text, recipe.ingredients) : [];
+  const warning = s && settings ? stepWarning(s.text, recipe.ingredients, settings) : null;
   const timer = timers.find((t) => t.step === i);
   const others = timers.filter((t) => t.step !== i && (t.endAt !== null || status(t, now) === 'done'));
   const go = (n: number) => {
@@ -107,6 +111,7 @@ export default function CookScreen() {
               {i + 1}
             </Text>
             <Text style={styles.stepText}>{s.text}</Text>
+            {warning && <DietWarning title={warning} />}
 
             {uses.length > 0 && (
               <View style={{ gap: 8 }}>

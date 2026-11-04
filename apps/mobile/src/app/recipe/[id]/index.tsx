@@ -1,17 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ingredientAmount, type Nutrition, type Recipe } from '@ladle/shared';
+import { conflictSummary, findConflicts, ingredientAmount, type Nutrition, type Recipe } from '@ladle/shared';
 
 import { CollectionsSheet } from '@/components/collections-sheet';
-import { Bookmark, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
+import { DietWarning } from '@/components/diet-warning';
+import { Basket, Bookmark, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { CircleButton, Display, Italic, PrimaryButton } from '@/components/ui';
+import { addRecipeToGroceries } from '@/db/groceries';
 import { getRecipe, listCollections, setRecipeNotes } from '@/db/repo';
+import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { sourceLabel, splitTitle } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
@@ -26,8 +29,17 @@ const TABS: [Tab, string][] = [
 export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const recipe = useDbQuery((db) => getRecipe(db, id), [id]);
+  const db = useSQLiteContext();
+  const recipe = useDbQuery((d) => getRecipe(d, id), [id]);
   const collections = useDbQuery(listCollections, []) ?? [];
+  const settings = useDbQuery(getSettings, []);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
   const [tab, setTab] = useState<Tab>('ing');
   const [servings, setServings] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'collections' | 'actions' | null>(null);
@@ -46,6 +58,11 @@ export default function RecipeScreen() {
   ]
     .filter(Boolean)
     .join(' · ');
+  const warning = settings ? conflictSummary(findConflicts(recipe.ingredients, settings)) : null;
+  const toGroceries = async () => {
+    await addRecipeToGroceries(db, recipe, serv);
+    setToast(`${recipe.ingredients.length} ingredients for ${serv} added to Groceries`);
+  };
 
   return (
     <View style={styles.screen}>
@@ -86,6 +103,8 @@ export default function RecipeScreen() {
             <Stat value={recipe.nutrition ? `${Math.round(recipe.nutrition.protein)} g` : '–'} label="protein" last />
           </View>
 
+          {warning && <DietWarning title={warning.title} detail={warning.detail} />}
+
           <View accessibilityRole="tablist" style={styles.tabs}>
             {TABS.map(([key, label]) => {
               const on = tab === key;
@@ -112,11 +131,49 @@ export default function RecipeScreen() {
         </View>
       </ScrollView>
 
-      {recipe.steps.length > 0 && (
-        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
-          <PrimaryButton label="Start cooking" icon={<Play size={13} color={color.onInk} />} onPress={startCooking} />
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+        {toast && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLiveRegion="polite"
+            onPress={() => {
+              setToast(null);
+              router.navigate('/groceries');
+            }}
+            style={styles.toast}
+          >
+            <Text style={[type.body, { color: color.onInk, flex: 1, fontSize: 14 }]}>{toast}</Text>
+            <Text style={[type.link, { color: color.onInk }]}>View</Text>
+          </Pressable>
+        )}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add ingredients to grocery list"
+            onPress={toGroceries}
+            style={styles.basketBtn}
+          >
+            <Basket size={20} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({ pathname: '/meals/add', params: { recipeId: recipe.id, servings: String(serv) } })
+            }
+            style={styles.mealsBtn}
+          >
+            <Text style={styles.mealsBtnText}>Add to Meals</Text>
+          </Pressable>
+          {recipe.steps.length > 0 && (
+            <PrimaryButton
+              label="Start cooking"
+              icon={<Play size={13} color={color.onInk} />}
+              onPress={startCooking}
+              style={{ flex: 1.2, paddingHorizontal: 12 }}
+            />
+          )}
         </View>
-      )}
+      </View>
 
       <CollectionsSheet
         visible={sheet === 'collections'}
@@ -324,6 +381,40 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: color.line,
   },
+  toast: {
+    position: 'absolute',
+    left: space.gutter,
+    right: space.gutter,
+    bottom: '100%',
+    marginBottom: 10,
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 24,
+    backgroundColor: color.ink,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  basketBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: color.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mealsBtn: {
+    flex: 1,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mealsBtnText: { fontFamily: font.medium, fontSize: 15, color: color.ink },
   cookCard: {
     flexDirection: 'row',
     alignItems: 'center',

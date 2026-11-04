@@ -3,11 +3,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { SLOT_LABEL, slotForTime } from '@ladle/shared';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Camera, ChevronLeft, Star } from '@/components/icons';
-import { CircleButton, Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import { CircleButton, Display, Eyebrow, Italic, PrimaryButton, SwitchRow } from '@/components/ui';
+import { logCookedMeal, plannedToday } from '@/db/meals';
 import { getRecipe, logCook, setRecipeImage } from '@/db/repo';
+import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { pickPhoto, takePhoto } from '@/lib/photos';
@@ -24,15 +29,25 @@ export default function CookDoneScreen() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [useAsCover, setUseAsCover] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
+  const settings = useDbQuery(getSettings, []);
+  const planned = useDbQuery((d) => plannedToday(d, params.id), [params.id]);
+  const [logMeal, setLogMeal] = useState<boolean | null>(null);
   const [endedAt] = useState(() => Date.now());
 
-  if (!recipe) return <View style={styles.screen} />;
+  if (!recipe || !settings || planned === undefined) return <View style={styles.screen} />;
 
   const servings = Number(params.servings) || recipe.servings;
   const started = Number(params.started);
   const minutes = started ? Math.max(1, Math.round((endedAt - started) / 60_000)) : null;
   // A photo of your own dish replaces the placeholder color by default, not a creator's cover.
   const cover = useAsCover ?? !recipe.imageUri;
+  // Counted by default when it was planned for today or the cook tracks calories.
+  const log = logMeal ?? (planned !== null || settings.tracking);
+  const kcal = recipe.nutrition ? `, ${Math.round(recipe.nutrition.kcal)} kcal` : '';
+  const logNote = log
+    ? `Today · ${SLOT_LABEL[planned?.slot ?? slotForTime(new Date())]} · 1 serving${kcal}.` +
+      (planned ? ' Marks the planned meal as eaten' : '')
+    : 'Not counted in today';
 
   const addPhoto = async (from: 'camera' | 'library') => {
     const p = from === 'camera' ? await takePhoto() : await pickPhoto();
@@ -43,6 +58,7 @@ export default function CookDoneScreen() {
     setSaving(true);
     try {
       await logCook(db, { recipeId: recipe.id, minutes, servings, rating });
+      if (log) await logCookedMeal(db, recipe, servings);
       if (photo && cover) {
         const uri = saveLocalCover(photo, recipe.id);
         if (uri) {
@@ -51,7 +67,10 @@ export default function CookDoneScreen() {
         }
       }
       clearTimers(recipe.id);
-      router.back();
+      if (log) {
+        router.dismissAll();
+        router.navigate('/meals');
+      } else router.back();
     } finally {
       setSaving(false);
     }
@@ -129,6 +148,8 @@ export default function CookDoneScreen() {
             ))}
           </View>
         </View>
+
+        <SwitchRow title="Log to Meals" note={logNote} value={log} onChange={setLogMeal} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>

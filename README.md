@@ -55,6 +55,6 @@ In development, a fresh install fills the library with sample recipes (see `apps
 2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle. **Done: link import verified live; Share → Ladle extension builds and installs.**
 3. Screenshots, cookbook scan, typing a recipe in, editing. **Done.**
 4. Cook mode with timers, including on the Lock Screen. **Done: notifications when a timer ends and a Live Activity on the Lock Screen.**
-5. Meals and calories, groceries, onboarding.
+5. Meals and calories, groceries, onboarding. **Done: week plan with the calorie ring, quick add, plan from a collection, a merged grocery list by aisle, diet and allergy warnings, Profile.**
 6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow.
-7. Paywall, polish, TestFlight.
+7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units.

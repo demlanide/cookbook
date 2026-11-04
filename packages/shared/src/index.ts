@@ -4,3 +4,7 @@ export * from './platform';
 export * from './import';
 export * from './text';
 export * from './cook';
+export * from './week';
+export * from './goals';
+export * from './dietary';
+export * from './groceries';

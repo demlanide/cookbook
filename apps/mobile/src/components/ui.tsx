@@ -3,6 +3,7 @@ import {
   Modal,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   View,
   type PressableProps,
@@ -155,7 +156,152 @@ export function Sheet({
   );
 }
 
+/** Toggle pill: diets, allergies, pantry staples. Black when on. */
+export function Chip({
+  label,
+  selected,
+  onPress,
+  size = 44,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  size?: number;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        { height: size, borderRadius: size / 2, paddingHorizontal: size >= 44 ? 18 : 14 },
+        selected && styles.chipOn,
+      ]}
+    >
+      <Text style={[styles.chipLabel, { fontSize: size >= 44 ? 14 : 13 }, selected && { color: color.onInk }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** One-of-several choice in a hairline capsule, the chosen option filled black. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  height = 40,
+}: {
+  options: [T, string][];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+  height?: number;
+}) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.segmented}>
+      {options.map(([key, text]) => {
+        const on = key === value;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(key)}
+            style={[styles.segment, { height, borderRadius: height / 2 }, on && { backgroundColor: color.ink }]}
+          >
+            <Text style={[styles.segmentLabel, on && { color: color.onInk }]} numberOfLines={1}>
+              {text}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** − value + with round 40pt buttons. */
+export function Stepper({
+  value,
+  onLess,
+  onMore,
+  lessLabel,
+  moreLabel,
+  bordered = true,
+}: {
+  value: string;
+  onLess: () => void;
+  onMore: () => void;
+  lessLabel: string;
+  moreLabel: string;
+  bordered?: boolean;
+}) {
+  const btn = [styles.stepBtn, bordered ? styles.stepBtnBordered : { backgroundColor: color.surface }];
+  return (
+    <View style={styles.stepper}>
+      <Pressable accessibilityRole="button" accessibilityLabel={lessLabel} onPress={onLess} style={btn}>
+        <Text style={styles.stepSign}>−</Text>
+      </Pressable>
+      <Text accessibilityLiveRegion="polite" style={styles.stepValue}>
+        {value}
+      </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={moreLabel} onPress={onMore} style={btn}>
+        <Text style={styles.stepSign}>+</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Title, note and a switch, as used for "Log to Meals", "Add ingredients to Groceries". */
+export function SwitchRow({
+  title,
+  note,
+  value,
+  onChange,
+}: {
+  title: string;
+  note?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <View style={styles.switchRow}>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={type.bodyMedium}>{title}</Text>
+        {note ? <Text style={type.small}>{note}</Text> : null}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: color.ink, false: '#D8D7D2' }}
+        accessibilityLabel={title}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  chip: { borderWidth: 1, borderColor: color.border, backgroundColor: color.bg, justifyContent: 'center' },
+  chipOn: { backgroundColor: color.ink, borderColor: color.ink },
+  chipLabel: { fontFamily: font.medium, color: color.ink },
+  segmented: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: color.borderSoft,
+  },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  segmentLabel: { fontFamily: font.medium, fontSize: 13, color: color.muted },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  stepBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  stepBtnBordered: { borderWidth: 1, borderColor: color.border, backgroundColor: color.bg },
+  stepSign: { fontFamily: font.body, fontSize: 18, color: color.ink },
+  stepValue: { minWidth: 64, textAlign: 'center', fontFamily: font.semibold, fontSize: 16, color: color.ink },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   primary: {
     height: 56,
     borderRadius: 28,

@@ -9,6 +9,7 @@ import { ingredientAmount, type Nutrition, type Recipe } from '@ladle/shared';
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { Bookmark, ChevronLeft, More, Play } from '@/components/icons';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
+import { RecipeArt } from '@/components/recipe-art';
 import { CircleButton, Display, Italic } from '@/components/ui';
 import { getRecipe, listCollections, setRecipeNotes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
@@ -47,7 +48,7 @@ export default function RecipeScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
-        <View style={[styles.hero, { backgroundColor: recipe.tone }]}>
+        <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={styles.hero}>
           <View style={[styles.heroBar, { top: insets.top + 8 }]}>
             <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to library">
               <ChevronLeft />
@@ -65,7 +66,7 @@ export default function RecipeScreen() {
               </CircleButton>
             </View>
           </View>
-        </View>
+        </RecipeArt>
 
         <View style={styles.card}>
           <View style={{ gap: 6 }}>
@@ -253,9 +254,9 @@ function SourceCard({ recipe }: { recipe: Recipe }) {
   const isVideo = ['tiktok', 'instagram', 'youtube'].includes(recipe.source.platform);
   return (
     <View style={styles.source}>
-      <View style={[styles.sourceThumb, { backgroundColor: recipe.tone }]}>
+      <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={styles.sourceThumb}>
         <Play size={14} color={color.onInk} />
-      </View>
+      </RecipeArt>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={type.source}>{isVideo ? 'Original video' : 'Original recipe'}</Text>
         <Text style={type.bodyMedium} numberOfLines={1}>

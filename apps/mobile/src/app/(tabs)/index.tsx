@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Recipe } from '@ladle/shared';
 
 import { ChevronRight, Link as LinkIcon } from '@/components/icons';
+import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
@@ -88,30 +89,30 @@ export default function LibraryScreen() {
               Recently <Italic>saved</Italic>
             </Display>
             <View style={styles.grid}>
-              <Pressable onPress={() => openRecipe(hero.id)} style={[styles.heroCard, { backgroundColor: hero.tone }]}>
-                <View style={styles.heroLabel}>
-                  <Text style={type.source}>{sourceLabel(hero)}</Text>
-                  <Text style={styles.heroTitle} numberOfLines={3}>
-                    {hero.title}
-                  </Text>
-                  <Text style={type.small}>{recipeMeta(hero)}</Text>
-                </View>
+              <Pressable onPress={() => openRecipe(hero.id)} style={{ flex: 1.15 }}>
+                <RecipeArt imageUri={hero.imageUri} tone={hero.tone} style={styles.heroCard}>
+                  <View style={styles.heroLabel}>
+                    <Text style={type.source}>{sourceLabel(hero)}</Text>
+                    <Text style={styles.heroTitle} numberOfLines={3}>
+                      {hero.title}
+                    </Text>
+                    <Text style={type.small}>{recipeMeta(hero)}</Text>
+                  </View>
+                </RecipeArt>
               </Pressable>
               <View style={{ flex: 1, gap: 10 }}>
                 {side.map((r) => (
-                  <Pressable
-                    key={r.id}
-                    onPress={() => openRecipe(r.id)}
-                    style={[styles.sideCard, { backgroundColor: r.tone }]}
-                  >
-                    <View style={styles.sideLabel}>
-                      <Text style={styles.sideTitle} numberOfLines={2}>
-                        {r.title}
-                      </Text>
-                      {r.nutrition && (
-                        <Text style={[type.small, { fontSize: 11 }]}>{Math.round(r.nutrition.kcal)} kcal</Text>
-                      )}
-                    </View>
+                  <Pressable key={r.id} onPress={() => openRecipe(r.id)} style={{ flex: 1 }}>
+                    <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.sideCard}>
+                      <View style={styles.sideLabel}>
+                        <Text style={styles.sideTitle} numberOfLines={2}>
+                          {r.title}
+                        </Text>
+                        {r.nutrition && (
+                          <Text style={[type.small, { fontSize: 11 }]}>{Math.round(r.nutrition.kcal)} kcal</Text>
+                        )}
+                      </View>
+                    </RecipeArt>
                   </Pressable>
                 ))}
               </View>
@@ -138,7 +139,7 @@ export default function LibraryScreen() {
 function RecipeRow({ recipe: r }: { recipe: Recipe }) {
   return (
     <Pressable onPress={() => openRecipe(r.id)} style={styles.row}>
-      <View style={[styles.rowThumb, { backgroundColor: r.tone }]} />
+      <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.rowThumb} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text style={type.source}>{sourceLabel(r)}</Text>
         <Text style={styles.rowTitle} numberOfLines={2}>
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', gap: 10, height: 326 },
   heroCard: {
-    flex: 1.15,
+    flex: 1,
     borderTopLeftRadius: 120,
     borderTopRightRadius: 120,
     borderBottomLeftRadius: 10,

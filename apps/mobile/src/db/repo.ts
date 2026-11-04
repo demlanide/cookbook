@@ -90,15 +90,21 @@ export async function getRecipe(db: SQLiteDatabase, id: string): Promise<Recipe 
 export async function insertRecipe(
   db: SQLiteDatabase,
   draft: RecipeDraft,
-  opts: { collectionIds?: string[]; createdAt?: string; cookedCount?: number } = {},
+  opts: {
+    id?: string;
+    collectionIds?: string[];
+    createdAt?: string;
+    cookedCount?: number;
+    imageUri?: string | null;
+  } = {},
 ): Promise<string> {
-  const id = randomUUID();
+  const id = opts.id ?? randomUUID();
   const at = opts.createdAt ?? now();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       `INSERT INTO recipes (id, title, source_platform, source_url, source_author, total_minutes, servings,
-        ingredients, steps, nutrition, tone, cooked_count, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ingredients, steps, nutrition, tone, image_uri, cooked_count, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       draft.title,
       draft.source.platform,
@@ -110,6 +116,7 @@ export async function insertRecipe(
       JSON.stringify(draft.steps),
       draft.nutrition ? JSON.stringify(draft.nutrition) : null,
       toneFor(id),
+      opts.imageUri ?? null,
       opts.cookedCount ?? 0,
       at,
       at,
@@ -124,6 +131,28 @@ export async function insertRecipe(
     }
   });
   return id;
+}
+
+/** The saved recipe imported from this post or page, if any. URLs are compared after normalization. */
+export async function findRecipeBySourceUrl(db: SQLiteDatabase, url: string): Promise<Recipe | null> {
+  const row = await db.getFirstAsync<RecipeRow>(
+    `${RECIPE_SELECT} WHERE r.source_url = ? ORDER BY r.created_at ASC LIMIT 1`,
+    url,
+  );
+  return row ? toRecipe(row) : null;
+}
+
+/** Adds a recipe to more collections without removing it from any. */
+export async function addRecipeToCollections(db: SQLiteDatabase, recipeId: string, collectionIds: string[]) {
+  const at = now();
+  for (const cid of collectionIds) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO recipe_collections (recipe_id, collection_id, added_at) VALUES (?, ?, ?)',
+      recipeId,
+      cid,
+      at,
+    );
+  }
 }
 
 export async function setRecipeNotes(db: SQLiteDatabase, id: string, notes: string) {

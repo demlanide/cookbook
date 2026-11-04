@@ -1,11 +1,497 @@
-import { ComingSoon } from '@/components/coming-soon';
+import * as Clipboard from 'expo-clipboard';
+import { randomUUID } from 'expo-crypto';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@ladle/shared';
+
+import { Check, Close, Warning } from '@/components/icons';
+import { RecipeArt } from '@/components/recipe-art';
+import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import {
+  addRecipeToCollections,
+  findRecipeBySourceUrl,
+  insertRecipe,
+  listCollections,
+  type CollectionWithCount,
+} from '@/db/repo';
+import { useDbQuery } from '@/db/use-db-query';
+import { importFromLink, OfflineError } from '@/lib/api';
+import { collectionsLabel, recipeMeta } from '@/lib/format';
+import { saveCoverImage } from '@/lib/images';
+import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
+import { color, font, space, type } from '@/theme';
+
+type Phase =
+  | { kind: 'idle' }
+  | { kind: 'reading'; url: string }
+  | { kind: 'found'; draft: RecipeDraft; thumbnailUrl: string | null }
+  | { kind: 'error'; problem: ImportProblem; url: string }
+  | { kind: 'duplicate'; existing: Recipe; url: string };
 
 export default function ImportScreen() {
+  const db = useSQLiteContext();
+  const insets = useSafeAreaInsets();
+  const collections = useDbQuery(listCollections, []) ?? [];
+  // ladle://import?url=… (from the share extension or a deep link) starts reading right away.
+  const { url: sharedUrl } = useLocalSearchParams<{ url?: string }>();
+  const [text, setText] = useState(sharedUrl ?? '');
+  const [phase, setPhase] = useState<Phase>(() => phaseFor(sharedUrl));
+  // A new shared link while the screen is open replaces the old one.
+  const [seenUrl, setSeenUrl] = useState(sharedUrl);
+  if (sharedUrl !== seenUrl) {
+    setSeenUrl(sharedUrl);
+    setText(sharedUrl ?? '');
+    setPhase(phaseFor(sharedUrl));
+  }
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  // Ignore a server answer that arrives after the person moved on to another link.
+  const runId = useRef(0);
+
+  const read = (input: string, opts: { allowDuplicate?: boolean } = {}) => {
+    const url = normalize(input);
+    if (!url) {
+      runId.current++;
+      setPhase({ kind: 'error', problem: 'invalid_link', url: input });
+      return;
+    }
+    lookUp(url, opts);
+  };
+
+  /** Duplicate check, then the server. Every state change happens after an await. */
+  const lookUp = async (url: string, opts: { allowDuplicate?: boolean } = {}) => {
+    const id = ++runId.current;
+    if (!opts.allowDuplicate) {
+      const existing = await findRecipeBySourceUrl(db, url);
+      if (existing) {
+        setPicked(new Set(existing.collectionIds));
+        setPhase({ kind: 'duplicate', existing, url });
+        return;
+      }
+    }
+    setPhase({ kind: 'reading', url });
+    try {
+      const res = await importFromLink(url);
+      if (id !== runId.current) return;
+      if (!res.ok) {
+        setPhase({ kind: 'error', problem: res.error, url });
+        return;
+      }
+      // A short link can resolve to a post that is already saved.
+      const existing =
+        !opts.allowDuplicate && res.draft.source.url ? await findRecipeBySourceUrl(db, res.draft.source.url) : null;
+      if (existing) {
+        setPicked(new Set(existing.collectionIds));
+        setPhase({ kind: 'duplicate', existing, url });
+      } else {
+        setPhase({ kind: 'found', draft: res.draft, thumbnailUrl: res.thumbnailUrl });
+      }
+    } catch (err) {
+      if (id !== runId.current) return;
+      setPhase({ kind: 'error', problem: err instanceof OfflineError ? 'offline' : 'failed', url });
+    }
+  };
+
+  useEffect(() => {
+    const url = sharedUrl ? normalize(sharedUrl) : null;
+    if (url) lookUp(url);
+    // Only for the link the screen was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharedUrl]);
+
+  const paste = async () => {
+    const clip = (await Clipboard.getStringAsync()).trim();
+    if (!clip) return;
+    setText(clip);
+    read(clip);
+  };
+
+  const clear = () => {
+    runId.current++;
+    setText('');
+    setPhase({ kind: 'idle' });
+  };
+
+  const toggle = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const save = async () => {
+    if (phase.kind !== 'found' || saving) return;
+    setSaving(true);
+    try {
+      const id = randomUUID();
+      const imageUri = await saveCoverImage(phase.thumbnailUrl, id);
+      await insertRecipe(db, phase.draft, { id, imageUri, collectionIds: [...picked] });
+      router.replace(`/recipe/${id}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openExisting = async () => {
+    if (phase.kind !== 'duplicate') return;
+    await addRecipeToCollections(db, phase.existing.id, [...picked]);
+    router.replace(`/recipe/${phase.existing.id}`);
+  };
+
+  const pickedNames = collections.filter((c) => picked.has(c.id)).map((c) => c.name);
+  const busy = phase.kind === 'reading';
+
   return (
-    <ComingSoon
-      title="Save from "
-      italic="a link"
-      note="Paste a TikTok, Instagram or website link and Ladle reads the recipe for you. Built in step 2."
-    />
+    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={10}>
+          <Text style={styles.cancel}>Cancel</Text>
+        </Pressable>
+        <Eyebrow>New recipe</Eyebrow>
+        <View style={{ width: 52 }} />
+      </View>
+
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+        <Display size={38}>
+          Save from <Italic>a link</Italic>
+        </Display>
+
+        <View style={[styles.field, (phase.kind !== 'idle' || text) && styles.fieldActive]}>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={() => text.trim() && read(text)}
+            placeholder="Paste a TikTok, Instagram or web link"
+            placeholderTextColor={color.muted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            returnKeyType="go"
+            editable={!busy}
+            accessibilityLabel="Recipe link"
+            style={styles.input}
+          />
+          {text ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear link"
+              onPress={clear}
+              style={styles.clearBtn}
+            >
+              <Close size={12} strokeWidth={2.4} />
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={paste} style={styles.pasteBtn}>
+              <Text style={styles.pasteText}>Paste</Text>
+            </Pressable>
+          )}
+        </View>
+
+        {phase.kind === 'idle' && (
+          <Text style={styles.hint}>
+            Copy a link in TikTok, Instagram, YouTube or any recipe site, then tap Paste. We find the recipe for you.
+          </Text>
+        )}
+        {phase.kind === 'reading' && <Reading url={phase.url} />}
+        {phase.kind === 'found' && <Found draft={phase.draft} thumbnailUrl={phase.thumbnailUrl} />}
+        {phase.kind === 'error' && <Problem problem={phase.problem} />}
+        {phase.kind === 'duplicate' && <Duplicate existing={phase.existing} />}
+
+        {(phase.kind === 'found' || phase.kind === 'duplicate' || phase.kind === 'idle' || busy) && (
+          <CollectionPicker
+            collections={collections}
+            picked={picked}
+            onToggle={toggle}
+            label={phase.kind === 'duplicate' ? 'Also add to' : 'Save to collections'}
+          />
+        )}
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+        {phase.kind === 'found' && (
+          <PrimaryButton
+            label={saving ? 'Saving…' : `Save to ${collectionsLabel(pickedNames)}`}
+            onPress={save}
+            disabled={saving}
+          />
+        )}
+        {phase.kind === 'duplicate' && (
+          <>
+            <PrimaryButton label="Open my recipe" onPress={openExisting} />
+            <Pressable accessibilityRole="button" onPress={() => read(phase.url, { allowDuplicate: true })} hitSlop={8}>
+              <Text style={[type.link, { textAlign: 'center' }]}>Save a separate copy anyway</Text>
+            </Pressable>
+          </>
+        )}
+        {phase.kind === 'error' && (
+          <PrimaryButton
+            label={IMPORT_PROBLEMS[phase.problem].retry ? 'Try again' : 'Paste another link'}
+            onPress={() => (IMPORT_PROBLEMS[phase.problem].retry ? read(phase.url) : clear())}
+          />
+        )}
+        {busy && (
+          <View style={styles.busyBtn}>
+            <Text style={styles.busyText}>Reading…</Text>
+          </View>
+        )}
+        {phase.kind === 'idle' && <PrimaryButton label="Paste link" onPress={paste} />}
+      </View>
+    </View>
   );
 }
+
+function phaseFor(sharedUrl: string | undefined): Phase {
+  if (!sharedUrl) return { kind: 'idle' };
+  return normalize(sharedUrl)
+    ? { kind: 'reading', url: sharedUrl }
+    : { kind: 'error', problem: 'invalid_link', url: sharedUrl };
+}
+
+function normalize(input: string): string | null {
+  try {
+    return parseRecipeUrl(input).href;
+  } catch {
+    return null;
+  }
+}
+
+/** Rough stages so a minute-long video read doesn't look stuck. The server doesn't report progress yet. */
+const READING_HINTS: [after: number, label: string][] = [
+  [0, 'Reading the post'],
+  [8, 'Looking for the recipe in the caption'],
+  [16, 'Watching the video for ingredients'],
+  [45, 'Almost there. Videos take a minute'],
+];
+
+function Reading({ url }: { url: string }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const hint = [...READING_HINTS].reverse().find(([after]) => seconds >= after)![1];
+  return (
+    <View style={styles.card} accessibilityLiveRegion="polite">
+      <View style={[styles.thumb, { backgroundColor: color.line, alignItems: 'center', justifyContent: 'center' }]}>
+        <ActivityIndicator color={color.ink} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <Text style={styles.status}>{hint}…</Text>
+        <Text style={type.small} numberOfLines={2}>
+          {url.replace(/^https:\/\/(www\.)?/, '')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function Found({ draft, thumbnailUrl }: { draft: RecipeDraft; thumbnailUrl: string | null }) {
+  const meta = [
+    draft.source.author,
+    draft.totalMinutes ? `${draft.totalMinutes} min` : null,
+    draft.nutrition ? `${Math.round(draft.nutrition.kcal)} kcal` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <View style={styles.card}>
+      <RecipeArt imageUri={thumbnailUrl} tone="#C98F6B" style={styles.thumb} />
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Check size={12} />
+          <Text style={styles.status}>Recipe found</Text>
+        </View>
+        <Text style={styles.foundTitle} numberOfLines={3}>
+          {draft.title}
+        </Text>
+        <Text style={type.small}>{meta}</Text>
+        <Text style={type.small}>
+          {draft.ingredients.length} ingredients · {draft.steps.length} steps · {SOURCE_LABEL[draft.source.platform]}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function Problem({ problem }: { problem: ImportProblem }) {
+  const p = IMPORT_PROBLEMS[problem];
+  return (
+    <View accessibilityRole="alert" style={styles.problem}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Warning size={14} color={color.accent} strokeWidth={2} />
+        <Text style={type.source}>{p.tag}</Text>
+      </View>
+      <Display size={26}>{p.title}</Display>
+      <Text style={styles.problemBody}>{p.body}</Text>
+    </View>
+  );
+}
+
+function Duplicate({ existing }: { existing: Recipe }) {
+  const saved = new Date(existing.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return (
+    <View style={{ gap: 14 }}>
+      <Display size={30}>
+        You saved <Italic>this one</Italic>
+      </Display>
+      <View style={[styles.card, styles.cardOutlined]}>
+        <RecipeArt imageUri={existing.imageUri} tone={existing.tone} style={styles.dupThumb} />
+        <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+          <Text style={type.source}>In your library</Text>
+          <Text style={styles.foundTitle} numberOfLines={3}>
+            {existing.title}
+          </Text>
+          <Text style={type.small}>
+            Saved {saved}
+            {recipeMeta(existing) ? ` · ${recipeMeta(existing)}` : ''}
+            {existing.cookedCount
+              ? `\nCooked ${existing.cookedCount} ${existing.cookedCount === 1 ? 'time' : 'times'}`
+              : ''}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function CollectionPicker({
+  collections,
+  picked,
+  onToggle,
+  label,
+}: {
+  collections: CollectionWithCount[];
+  picked: Set<string>;
+  onToggle: (id: string) => void;
+  label: string;
+}) {
+  if (collections.length === 0) return null;
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={type.eyebrow}>
+        {label} <Text style={styles.pickAny}>· pick any</Text>
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -space.gutter }}
+        contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 14, paddingVertical: 4 }}
+        accessibilityLabel="Collections, pick any"
+      >
+        {collections.map((c) => {
+          const on = picked.has(c.id);
+          return (
+            <Pressable
+              key={c.id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={c.name}
+              onPress={() => onToggle(c.id)}
+              style={styles.col}
+            >
+              <View style={[styles.colRing, { borderColor: on ? color.ink : color.border }]}>
+                <View style={[styles.colDot, { backgroundColor: c.tone }]} />
+              </View>
+              <Text style={[styles.colName, on && { fontFamily: font.semibold }]}>{c.name}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.bg },
+  header: {
+    height: 44,
+    paddingHorizontal: space.gutter,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cancel: { fontFamily: font.medium, fontSize: 15, color: color.ink, textDecorationLine: 'underline' },
+  body: { paddingHorizontal: space.gutter, paddingTop: 10, paddingBottom: 40, gap: 18 },
+  field: {
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: color.surface,
+    borderWidth: 1.5,
+    borderColor: color.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 16,
+    paddingRight: 6,
+  },
+  fieldActive: { borderColor: color.ink },
+  input: { flex: 1, minWidth: 0, fontFamily: font.body, fontSize: 15, color: color.ink, paddingVertical: 0 },
+  clearBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: color.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pasteBtn: {
+    height: 42,
+    paddingHorizontal: 18,
+    borderRadius: 21,
+    backgroundColor: color.ink,
+    justifyContent: 'center',
+  },
+  pasteText: { fontFamily: font.medium, fontSize: 14, color: color.onInk },
+  hint: {
+    padding: 18,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: color.borderStrong,
+    fontFamily: font.body,
+    fontSize: 14,
+    lineHeight: 21,
+    color: color.muted,
+  },
+  card: {
+    padding: 10,
+    borderRadius: 22,
+    backgroundColor: color.surface,
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+  },
+  cardOutlined: { backgroundColor: color.bg, borderWidth: 1.5, borderColor: color.ink },
+  thumb: { width: 96, height: 120, borderRadius: 14 },
+  dupThumb: {
+    width: 88,
+    height: 108,
+    borderTopLeftRadius: 44,
+    borderTopRightRadius: 44,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
+  },
+  status: { fontFamily: font.semibold, fontSize: 12, color: color.ink },
+  foundTitle: { fontFamily: font.display, fontSize: 21, lineHeight: 26, color: color.ink },
+  problem: { padding: 20, borderRadius: 24, backgroundColor: color.surface, gap: 8 },
+  problemBody: { fontFamily: font.body, fontSize: 14, lineHeight: 21, color: color.body },
+  pickAny: { fontFamily: font.body, fontSize: 12, letterSpacing: 0, textTransform: 'none' },
+  col: { minWidth: 58, alignItems: 'center', gap: 6 },
+  colRing: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, padding: 2 },
+  colDot: { flex: 1, borderRadius: 26 },
+  colName: { fontFamily: font.medium, fontSize: 11, color: color.ink },
+  busyBtn: {
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: color.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  busyText: { fontFamily: font.medium, fontSize: 16, color: color.muted },
+  footer: { paddingHorizontal: space.gutter, paddingTop: 12, gap: 12 },
+});

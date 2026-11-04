@@ -12,6 +12,25 @@ Design: the "Recipe Saver iPhone App" canvas on claude.ai.
 | `apps/server` | Node + Hono API: AI import, accounts, sync, Discover |
 | `packages/shared` | Recipe model (zod) and helpers shared by both, such as serving scaling |
 
+## Server setup (once)
+
+The server reads posts with yt-dlp, transcribes videos with whisper.cpp and structures recipes with Claude Haiku 5.5.
+
+```sh
+brew install yt-dlp whisper-cpp ffmpeg
+mkdir -p apps/server/models
+curl -L -o apps/server/models/ggml-base.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+cp apps/server/.env.example apps/server/.env   # then add ANTHROPIC_API_KEY
+```
+
+How a link is read, cheapest first:
+
+1. Websites: the schema.org recipe in the page.
+2. TikTok, Instagram, YouTube: the caption (yt-dlp, no download).
+3. A link to the creator's site in the caption.
+4. The video: speech through Whisper plus 8 frames for on-screen text.
+
 ## Run
 
 ```sh
@@ -32,7 +51,7 @@ In development, a fresh install fills the library with sample recipes (see `apps
 ## Build plan
 
 1. Foundation: monorepo, design tokens, Library and Recipe on local SQLite, server skeleton. **Done.**
-2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle.
+2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle. **Link import done; Share → Ladle needs Xcode 26.4+.**
 3. Screenshots, cookbook scan, typing a recipe in, editing.
 4. Cook mode with timers, including on the Lock Screen.
 5. Meals and calories, groceries, onboarding.

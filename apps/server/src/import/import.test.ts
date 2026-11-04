@@ -1,0 +1,205 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createApp } from '../app';
+import type { Extraction } from './extract';
+import { MediaError } from './media';
+import { findSiteLink, importRecipe, type ImportDeps } from './pipeline';
+import { detectPlatform, isPrivateHost, parseRecipeUrl } from '@ladle/shared';
+import { parsePage } from './website';
+
+const RECIPE: Extraction = {
+  status: 'recipe',
+  title: 'Crispy Gochujang Salmon Bowl',
+  servings: 2,
+  totalMinutes: 25,
+  ingredients: [
+    { name: 'Salmon fillets', quantity: 2, unit: '× 150 g' },
+    { name: 'Salt', quantity: null, unit: 'to taste' },
+    { name: '  ', quantity: 1, unit: '' },
+  ],
+  steps: [
+    { text: 'Cook the rice.', timerSeconds: 900, timerLabel: 'Rice' },
+    { text: 'Air-fry the salmon.', timerSeconds: -5, timerLabel: 'bogus' },
+  ],
+  nutritionPerServing: { kcal: 540.4, protein: 38, carbs: 52, fat: 19, fiber: null, sodium: 820 },
+};
+const NO_RECIPE: Extraction = { ...RECIPE, status: 'no_recipe', ingredients: [], steps: [] };
+
+function deps(over: Partial<ImportDeps> = {}): ImportDeps {
+  return {
+    fetchPage: vi.fn(async () => '<html><title>Nothing</title></html>'),
+    getPostInfo: vi.fn(async () => ({
+      caption: 'So good 😍 #salmon',
+      title: null,
+      author: '@cookwithmaya',
+      thumbnailUrl: 'https://cdn.example/thumb.jpg',
+      durationSeconds: 58,
+    })),
+    readVideo: vi.fn(async () => ({ transcript: 'two salmon fillets, a cup of rice', frames: ['AAAA'] })),
+    extract: vi.fn(async () => RECIPE),
+    ...over,
+  };
+}
+
+describe('parseRecipeUrl', () => {
+  it('finds the link inside share text and strips tracking', () => {
+    const u = parseRecipeUrl('Check this out! https://www.tiktok.com/@maya/video/123?is_from_webapp=1&_r=1 🔥');
+    expect(u.href).toBe('https://www.tiktok.com/@maya/video/123');
+  });
+  it('accepts a bare domain', () => {
+    expect(parseRecipeUrl('budgetbytes.com/salmon').href).toBe('https://budgetbytes.com/salmon');
+  });
+  it('rejects text without a link and private hosts', () => {
+    expect(() => parseRecipeUrl('salmon bowl')).toThrow();
+    expect(() => parseRecipeUrl('http://localhost:8080/x')).toThrow();
+    expect(() => parseRecipeUrl('http://192.168.1.1/')).toThrow();
+  });
+});
+
+describe('detectPlatform', () => {
+  it.each([
+    ['https://vm.tiktok.com/ZM123/', 'tiktok'],
+    ['https://www.instagram.com/reel/C4x9/', 'instagram'],
+    ['https://youtu.be/abc', 'youtube'],
+    ['https://pin.it/xyz', 'pinterest'],
+    ['https://www.budgetbytes.com/x', 'website'],
+  ])('%s → %s', (url, platform) => expect(detectPlatform(new URL(url))).toBe(platform));
+});
+
+describe('isPrivateHost', () => {
+  it('flags internal addresses only', () => {
+    expect(isPrivateHost('10.0.0.5')).toBe(true);
+    expect(isPrivateHost('172.20.1.1')).toBe(true);
+    expect(isPrivateHost('::1')).toBe(true);
+    expect(isPrivateHost('8.8.8.8')).toBe(false);
+    expect(isPrivateHost('example.com')).toBe(false);
+  });
+});
+
+describe('parsePage', () => {
+  it('pulls schema.org Recipe out of a @graph', () => {
+    const html = `<html><head><meta property="og:title" content="Salmon &amp; Rice">
+      <meta property="og:site_name" content="Budget Bytes">
+      <script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"Recipe","name":"Salmon","recipeIngredient":["1 cup rice"]}]}</script>
+      </head><body><p>Hello</p></body></html>`;
+    const page = parsePage(html);
+    expect(page.title).toBe('Salmon & Rice');
+    expect(page.siteName).toBe('Budget Bytes');
+    expect(JSON.parse(page.recipeJsonLd!)).toMatchObject({ name: 'Salmon', recipeIngredient: ['1 cup rice'] });
+  });
+  it('falls back to visible text without scripts', () => {
+    const page = parsePage('<body><script>var x=1</script><h1>Soup</h1><p>2 carrots</p></body>');
+    expect(page.recipeJsonLd).toBeNull();
+    expect(page.text).toContain('Soup');
+    expect(page.text).not.toContain('var x');
+  });
+});
+
+describe('findSiteLink', () => {
+  it('skips social profiles and returns the first website', () => {
+    const caption = 'Full recipe 👉 https://linktr.ee/maya and https://www.cookwithmaya.com/salmon-bowl/ ✨';
+    expect(findSiteLink(caption)?.href).toBe('https://www.cookwithmaya.com/salmon-bowl/');
+  });
+});
+
+describe('importRecipe', () => {
+  it('uses the caption when it has the recipe, without touching the video', async () => {
+    const d = deps();
+    const r = await importRecipe('https://www.tiktok.com/@cookwithmaya/video/7341', d);
+    expect(r.ok && r.via).toBe('caption');
+    expect(d.readVideo).not.toHaveBeenCalled();
+    if (!r.ok) throw new Error();
+    expect(r.draft.source).toEqual({
+      platform: 'tiktok',
+      url: 'https://www.tiktok.com/@cookwithmaya/video/7341',
+      author: '@cookwithmaya',
+    });
+    // Cleaned: blank ingredient dropped, bad timer removed, numbers rounded.
+    expect(r.draft.ingredients).toHaveLength(2);
+    expect(r.draft.steps[1]).toEqual({ text: 'Air-fry the salmon.', timerSeconds: null, timerLabel: null });
+    expect(r.draft.nutrition?.kcal).toBe(540);
+  });
+
+  it('saves the full post address when a short link was shared', async () => {
+    const d = deps({
+      getPostInfo: async () => ({
+        caption: 'Recipe below',
+        title: null,
+        author: '@maya',
+        thumbnailUrl: null,
+        durationSeconds: 30,
+        canonicalUrl: 'https://www.tiktok.com/@maya/video/7341',
+      }),
+    });
+    const r = await importRecipe('https://vm.tiktok.com/ZM6abc/', d);
+    expect(r.ok && r.draft.source.url).toBe('https://www.tiktok.com/@maya/video/7341');
+  });
+
+  it('falls back to the video when the caption has no recipe', async () => {
+    const extract = vi.fn<ImportDeps['extract']>().mockResolvedValueOnce(NO_RECIPE).mockResolvedValueOnce(RECIPE);
+    const d = deps({ extract });
+    const r = await importRecipe('https://www.instagram.com/reel/C4x9/', d);
+    expect(r.ok && r.via).toBe('video');
+    const videoCall = extract.mock.calls[1][0];
+    expect(videoCall.frames).toEqual(['AAAA']);
+    expect(videoCall.texts.find((t) => t.label === 'speech_transcript')?.body).toContain('salmon');
+  });
+
+  it('tries the creator’s site from the caption before the video', async () => {
+    const extract = vi.fn<ImportDeps['extract']>().mockResolvedValueOnce(NO_RECIPE).mockResolvedValueOnce(RECIPE);
+    const d = deps({
+      extract,
+      getPostInfo: async () => ({
+        caption: 'Recipe: https://cookwithmaya.com/salmon',
+        title: null,
+        author: '@cookwithmaya',
+        thumbnailUrl: null,
+        durationSeconds: 40,
+      }),
+      fetchPage: async () => '<script type="application/ld+json">{"@type":"Recipe","name":"Salmon"}</script>',
+    });
+    const r = await importRecipe('https://www.tiktok.com/@cookwithmaya/video/1', d);
+    expect(r.ok && r.via).toBe('linked_page');
+    expect(d.readVideo).not.toHaveBeenCalled();
+  });
+
+  it('reports no_recipe when neither caption nor video has one', async () => {
+    const r = await importRecipe('https://www.tiktok.com/@x/video/1', deps({ extract: async () => NO_RECIPE }));
+    expect(r).toMatchObject({ ok: false, error: 'no_recipe' });
+  });
+
+  it('maps private posts and bad links to their own errors', async () => {
+    const priv = deps({
+      getPostInfo: async () => {
+        throw new MediaError('login required', 'private');
+      },
+    });
+    expect(await importRecipe('https://www.instagram.com/p/abc/', priv)).toMatchObject({ ok: false, error: 'private' });
+    expect(await importRecipe('just some words', deps())).toMatchObject({ ok: false, error: 'invalid_link' });
+  });
+
+  it('reads websites through the page, not yt-dlp', async () => {
+    const d = deps();
+    const r = await importRecipe('https://www.budgetbytes.com/salmon', d);
+    expect(r.ok && r.via).toBe('page');
+    expect(d.getPostInfo).not.toHaveBeenCalled();
+    if (r.ok) expect(r.draft.source.author).toBe('budgetbytes.com');
+  });
+});
+
+describe('POST /import', () => {
+  it('returns the draft', async () => {
+    const app = createApp({ importDeps: deps() });
+    const res = await app.request('/import', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'https://www.tiktok.com/@cookwithmaya/video/7341' }),
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, via: 'caption', draft: { title: 'Crispy Gochujang Salmon Bowl' } });
+  });
+  it('rejects a malformed body', async () => {
+    const res = await createApp({ importDeps: deps() }).request('/import', { method: 'POST', body: 'nope' });
+    expect(res.status).toBe(400);
+  });
+});

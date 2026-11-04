@@ -9,6 +9,7 @@ import { Check, Trash } from '@/components/icons';
 import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import { deleteRecipe, markCooked, unmarkCooked } from '@/db/repo';
 import { collectionsLabel } from '@/lib/format';
+import { deleteCoverImage } from '@/lib/images';
 import { color, font } from '@/theme';
 
 /** The ⋯ menu on a recipe. Edit, share and duplicate arrive with the editor (step 3). */
@@ -38,6 +39,7 @@ export function RecipeActionsSheet({
   const remove = async () => {
     close();
     await deleteRecipe(db, recipe.id);
+    deleteCoverImage(recipe.imageUri);
     router.back();
   };
 

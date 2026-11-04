@@ -1,9 +1,10 @@
+import './env';
+
 import { serve } from '@hono/node-server';
 
 import { createApp } from './app';
+import { config } from './config';
 
-const port = Number(process.env.PORT ?? 8787);
-
-serve({ fetch: createApp().fetch, port }, (info) => {
+serve({ fetch: createApp().fetch, port: config.port }, (info) => {
   console.log(`Ladle server on http://localhost:${info.port}`);
 });

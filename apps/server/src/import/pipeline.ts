@@ -1,0 +1,154 @@
+import {
+  detectPlatform,
+  ImportInputError,
+  parseRecipeUrl,
+  SOURCE_LABEL,
+  VIDEO_PLATFORMS,
+  type ImportErrorCode,
+  type ImportResponse,
+  type ImportVia,
+  type Platform,
+} from '@ladle/shared';
+
+import { extractRecipe, toDraftParts, type Extraction, type ExtractInput } from './extract';
+import { getPostInfo, MediaError, readVideo, type PostInfo, type VideoEvidence } from './media';
+import { fetchPage, FetchError, parsePage, type PageContent } from './website';
+
+export type ImportResult = ImportResponse;
+
+/** Everything that touches the network or the model, swappable in tests. */
+export type ImportDeps = {
+  fetchPage: (url: URL) => Promise<string>;
+  getPostInfo: (url: URL) => Promise<PostInfo>;
+  readVideo: (url: URL, durationSeconds: number | null) => Promise<VideoEvidence>;
+  extract: (input: ExtractInput) => Promise<Extraction>;
+};
+
+export const liveDeps: ImportDeps = {
+  fetchPage: (url) => fetchPage(url, AbortSignal.timeout(20_000)),
+  getPostInfo,
+  readVideo,
+  extract: extractRecipe,
+};
+
+export async function importRecipe(input: string, deps: ImportDeps = liveDeps): Promise<ImportResult> {
+  let url: URL;
+  try {
+    url = parseRecipeUrl(input);
+  } catch (err) {
+    if (err instanceof ImportInputError) return fail('invalid_link', err.message);
+    throw err;
+  }
+  const platform = detectPlatform(url);
+  try {
+    return VIDEO_PLATFORMS.includes(platform)
+      ? await fromVideoPost(url, platform, deps)
+      : await fromWebsite(url, platform, deps);
+  } catch (err) {
+    if (err instanceof MediaError) return fail(err.kind, err.message);
+    if (err instanceof FetchError) return fail(err.kind === 'not_found' ? 'not_found' : 'unsupported', err.message);
+    return fail('failed', err instanceof Error ? err.message : String(err));
+  }
+}
+
+async function fromWebsite(url: URL, platform: Platform, deps: ImportDeps): Promise<ImportResult> {
+  const page = parsePage(await deps.fetchPage(url));
+  const x = await deps.extract({
+    sourceLabel: `${SOURCE_LABEL[platform]} page ${url.hostname}`,
+    texts: pageTexts(page),
+  });
+  if (x.status !== 'recipe') return fail('no_recipe', 'No recipe on this page');
+  return done(x, { platform, url, author: page.siteName ?? page.author ?? url.hostname.replace(/^www\./, '') }, page.imageUrl, 'page');
+}
+
+async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Promise<ImportResult> {
+  const post = await deps.getPostInfo(url);
+  const source = { platform, url: canonical(post.canonicalUrl) ?? url, author: post.author };
+  const label = `${SOURCE_LABEL[platform]} post${post.author ? ` by ${post.author}` : ''}`;
+  const captionTexts = [
+    { label: 'post_title', body: post.title && post.title !== post.caption ? post.title : '' },
+    { label: 'caption', body: post.caption },
+  ];
+
+  // 1. The caption. Most creators who write the recipe down put it here.
+  const fromCaption = await deps.extract({ sourceLabel: label, texts: captionTexts });
+  if (fromCaption.status === 'recipe') return done(fromCaption, source, post.thumbnailUrl, 'caption');
+
+  // 2. A link in the caption to the creator's own site ("full recipe on my blog").
+  const linked = findSiteLink(post.caption);
+  if (linked) {
+    try {
+      const page = parsePage(await deps.fetchPage(linked));
+      if (page.recipeJsonLd) {
+        const x = await deps.extract({ sourceLabel: `${label}, linked page ${linked.hostname}`, texts: pageTexts(page) });
+        if (x.status === 'recipe') return done(x, source, post.thumbnailUrl ?? page.imageUrl, 'linked_page');
+      }
+    } catch {
+      // The video itself is still worth trying.
+    }
+  }
+
+  // 3. The video: what is said and what is written on screen.
+  const video = await deps.readVideo(url, post.durationSeconds);
+  const fromVideo = await deps.extract({
+    sourceLabel: label,
+    texts: [...captionTexts, { label: 'speech_transcript', body: video.transcript }],
+    frames: video.frames,
+  });
+  if (fromVideo.status !== 'recipe') return fail('no_recipe', 'No recipe in the caption or the video');
+  return done(fromVideo, source, post.thumbnailUrl, 'video');
+}
+
+function canonical(href: string | null | undefined): URL | null {
+  if (!href) return null;
+  try {
+    return parseRecipeUrl(href);
+  } catch {
+    return null;
+  }
+}
+
+function pageTexts(page: PageContent) {
+  return page.recipeJsonLd
+    ? [
+        { label: 'page_title', body: page.title ?? '' },
+        { label: 'recipe_structured_data', body: page.recipeJsonLd },
+      ]
+    : [
+        { label: 'page_title', body: page.title ?? '' },
+        { label: 'page_text', body: page.text },
+      ];
+}
+
+const SOCIAL = /(^|\.)(tiktok|instagram|youtube|youtu|facebook|fb|twitter|x|threads|pinterest|linktr|snapchat)\.[a-z]+$/i;
+
+/** First link in a caption that points to a regular website rather than another social profile. */
+export function findSiteLink(caption: string): URL | null {
+  for (const m of caption.matchAll(/https?:\/\/[^\s)]+/gi)) {
+    try {
+      const u = parseRecipeUrl(m[0]);
+      if (!SOCIAL.test(u.hostname)) return u;
+    } catch {
+      // not a usable link
+    }
+  }
+  return null;
+}
+
+function done(
+  x: Extraction,
+  source: { platform: Platform; url: URL; author: string | null },
+  thumbnailUrl: string | null,
+  via: ImportVia,
+): ImportResult {
+  return {
+    ok: true,
+    via,
+    thumbnailUrl,
+    draft: { ...toDraftParts(x), source: { platform: source.platform, url: source.url.href, author: source.author } },
+  };
+}
+
+function fail(error: ImportErrorCode, message: string): ImportResult {
+  return { ok: false, error, message };
+}

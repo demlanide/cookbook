@@ -89,3 +89,18 @@ export function More(p: IconProps) {
     </Svg>
   );
 }
+
+export function Star(p: IconProps & { filled?: boolean }) {
+  const c = p.color ?? color.ink;
+  return (
+    <Svg width={p.size ?? 28} height={p.size ?? 28} viewBox="0 0 24 24">
+      <Path
+        d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+        fill={p.filled ? c : 'none'}
+        stroke={c}
+        strokeWidth={1.4}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

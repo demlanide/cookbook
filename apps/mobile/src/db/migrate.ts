@@ -45,6 +45,17 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX recipe_collections_collection ON recipe_collections (collection_id);
   `,
+  `
+  CREATE TABLE cook_log (
+    id TEXT PRIMARY KEY NOT NULL,
+    recipe_id TEXT REFERENCES recipes (id) ON DELETE SET NULL,
+    cooked_at TEXT NOT NULL,
+    minutes INTEGER,
+    servings INTEGER,
+    rating INTEGER
+  );
+  CREATE INDEX cook_log_recipe ON cook_log (recipe_id, cooked_at DESC);
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

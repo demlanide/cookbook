@@ -24,13 +24,13 @@ export async function pickPhoto(): Promise<PickedImage | null> {
   return res.canceled ? null : { uri: res.assets[0].uri, width: res.assets[0].width, height: res.assets[0].height };
 }
 
-/** The camera, for a cookbook page. Falls back to the library where there is no camera. */
-export async function takeCookbookPhoto(): Promise<PickedImage | null> {
+/** The camera (a cookbook page, the finished dish). Falls back to the library where there is no camera. */
+export async function takePhoto(): Promise<PickedImage | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) {
     Alert.alert(
       'Camera is off for Ladle',
-      'Allow camera access in Settings to scan a cookbook page, or pick a photo instead.',
+      'Allow camera access in Settings to take photos in Ladle, or pick one from your library instead.',
     );
     return pickPhoto();
   }

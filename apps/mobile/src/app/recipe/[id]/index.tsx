@@ -7,10 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ingredientAmount, type Nutrition, type Recipe } from '@ladle/shared';
 
 import { CollectionsSheet } from '@/components/collections-sheet';
-import { Bookmark, ChevronLeft, More, Play } from '@/components/icons';
+import { Bookmark, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
-import { CircleButton, Display, Italic } from '@/components/ui';
+import { CircleButton, Display, Italic, PrimaryButton } from '@/components/ui';
 import { getRecipe, listCollections, setRecipeNotes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { sourceLabel, splitTitle } from '@/lib/format';
@@ -35,6 +35,8 @@ export default function RecipeScreen() {
   if (!recipe) return <View style={styles.screen} />;
 
   const serv = servings ?? recipe.servings;
+  const startCooking = () =>
+    router.push({ pathname: '/recipe/[id]/cook', params: { id: recipe.id, servings: String(serv) } });
   const inCollections = collections.filter((c) => recipe.collectionIds.includes(c.id)).map((c) => c.name);
   const [head, tail] = splitTitle(recipe.title);
   const eyebrow = [
@@ -47,7 +49,7 @@ export default function RecipeScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
         <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={styles.hero}>
           <View style={[styles.heroBar, { top: insets.top + 8 }]}>
             <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to library">
@@ -102,13 +104,19 @@ export default function RecipeScreen() {
           </View>
 
           {tab === 'ing' && <Ingredients recipe={recipe} servings={serv} onServings={setServings} />}
-          {tab === 'steps' && <Method recipe={recipe} />}
+          {tab === 'steps' && <Method recipe={recipe} onCook={startCooking} />}
           {tab === 'nut' && <NutritionPanel nutrition={recipe.nutrition} />}
 
           {recipe.source.url && <SourceCard recipe={recipe} />}
           <Notes recipe={recipe} />
         </View>
       </ScrollView>
+
+      {recipe.steps.length > 0 && (
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+          <PrimaryButton label="Start cooking" icon={<Play size={13} color={color.onInk} />} onPress={startCooking} />
+        </View>
+      )}
 
       <CollectionsSheet
         visible={sheet === 'collections'}
@@ -182,9 +190,21 @@ function StepperButton({ label, a11y, onPress }: { label: string; a11y: string; 
   );
 }
 
-function Method({ recipe }: { recipe: Recipe }) {
+function Method({ recipe, onCook }: { recipe: Recipe; onCook: () => void }) {
   return (
     <View style={{ gap: 14 }}>
+      {recipe.steps.length > 0 && (
+        <Pressable accessibilityRole="button" onPress={onCook} style={styles.cookCard}>
+          <View style={styles.cookPlay}>
+            <Play size={12} color={color.onInk} />
+          </View>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={[type.bodyMedium, { fontSize: 14 }]}>Cook step by step</Text>
+            <Text style={type.small}>Big text, built-in timers, screen stays on</Text>
+          </View>
+          <ChevronRight size={16} />
+        </Pressable>
+      )}
       {recipe.steps.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 14 }}>
           <Text style={styles.stepNum}>{i + 1}</Text>
@@ -293,6 +313,35 @@ function Notes({ recipe }: { recipe: Recipe }) {
 }
 
 const styles = StyleSheet.create({
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: 14,
+    paddingHorizontal: space.gutter,
+    backgroundColor: color.bg,
+    borderTopWidth: 1,
+    borderTopColor: color.line,
+  },
+  cookCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingLeft: 10,
+    paddingRight: 14,
+    borderRadius: 26,
+    backgroundColor: color.surface,
+  },
+  cookPlay: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   screen: { flex: 1, backgroundColor: color.bg },
   hero: { height: 300 },
   heroBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },

@@ -1,6 +1,7 @@
 import { BodoniModa_500Medium, BodoniModa_500Medium_Italic } from '@expo-google-fonts/bodoni-moda';
 import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, useFonts } from '@expo-google-fonts/jost';
 import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +11,16 @@ import { migrate } from '@/db/migrate';
 import { color } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// Cook-mode timers ring as local notifications; show them even with the app open.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 export default function RootLayout() {
   // Jost's useFonts loads any font map, Bodoni included.
@@ -35,6 +46,8 @@ export default function RootLayout() {
         <Stack.Screen name="recipe/[id]/index" />
         <Stack.Screen name="recipe/[id]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="recipe/[id]/cook" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="recipe/[id]/done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="import" options={{ presentation: 'modal' }} />
       </Stack>
     </SQLiteProvider>

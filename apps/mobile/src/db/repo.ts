@@ -198,6 +198,36 @@ export async function markCooked(db: SQLiteDatabase, id: string) {
   );
 }
 
+/** A finished cook from cook mode: counts as cooked and keeps how it went. */
+export async function logCook(
+  db: SQLiteDatabase,
+  entry: { recipeId: string; minutes: number | null; servings: number; rating: number | null },
+) {
+  const at = now();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'INSERT INTO cook_log (id, recipe_id, cooked_at, minutes, servings, rating) VALUES (?, ?, ?, ?, ?, ?)',
+      randomUUID(),
+      entry.recipeId,
+      at,
+      entry.minutes,
+      entry.servings,
+      entry.rating,
+    );
+    await db.runAsync(
+      'UPDATE recipes SET cooked_count = cooked_count + 1, last_cooked_at = ?, updated_at = ? WHERE id = ?',
+      at,
+      at,
+      entry.recipeId,
+    );
+  });
+}
+
+/** Sets a recipe's cover, e.g. from the photo taken after cooking. */
+export async function setRecipeImage(db: SQLiteDatabase, id: string, imageUri: string) {
+  await db.runAsync('UPDATE recipes SET image_uri = ?, updated_at = ? WHERE id = ?', imageUri, now(), id);
+}
+
 /** Undo the last "cooked". The previous date is not kept, so last_cooked_at clears at zero. */
 export async function unmarkCooked(db: SQLiteDatabase, id: string) {
   await db.runAsync(

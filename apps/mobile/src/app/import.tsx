@@ -19,7 +19,7 @@ import { importFromLink, OfflineError } from '@/lib/api';
 import { collectionsLabel, recipeMeta } from '@/lib/format';
 import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
-import { takeCookbookPhoto, type PickedImage } from '@/lib/photos';
+import { takePhoto, type PickedImage } from '@/lib/photos';
 import { color, font, space, type } from '@/theme';
 
 type Phase =
@@ -107,7 +107,7 @@ export default function ImportScreen() {
   }, [sharedUrl]);
 
   const scanCookbook = async () => {
-    const photo = await takeCookbookPhoto();
+    const photo = await takePhoto();
     if (!photo) return;
     runId.current++;
     setPhotos((p) => ({ kind: 'cookbook', seed: [photo], run: p.run + 1 }));

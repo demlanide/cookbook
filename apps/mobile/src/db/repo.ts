@@ -297,3 +297,17 @@ export async function createCollection(db: SQLiteDatabase, name: string, opts: {
   );
   return id;
 }
+
+export async function renameCollection(db: SQLiteDatabase, id: string, name: string) {
+  await db.runAsync('UPDATE collections SET name = ? WHERE id = ?', name.trim(), id);
+}
+
+/** Pinned collections come first in the Library row. */
+export async function setCollectionPinned(db: SQLiteDatabase, id: string, pinned: boolean) {
+  await db.runAsync('UPDATE collections SET pinned = ? WHERE id = ?', pinned ? 1 : 0, id);
+}
+
+/** Deletes the collection only; its recipes stay in the Library. */
+export async function deleteCollection(db: SQLiteDatabase, id: string) {
+  await db.runAsync('DELETE FROM collections WHERE id = ?', id);
+}

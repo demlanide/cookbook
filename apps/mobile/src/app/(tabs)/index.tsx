@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Recipe } from '@ladle/shared';
 
-import { ChevronRight, Link as LinkIcon } from '@/components/icons';
+import { Camera, ChevronRight, Compass, Link as LinkIcon, Pencil, Phone, Plus } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
@@ -62,37 +63,48 @@ export default function LibraryScreen() {
         <EmptyLibrary />
       ) : (
         <>
-          {collections.length > 0 && (
-            <View style={{ gap: 12 }}>
+          <View style={{ gap: 12 }}>
+            <View style={styles.listHead}>
               <Eyebrow>Collections</Eyebrow>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{ marginHorizontal: -space.gutter }}
-                contentContainerStyle={{
-                  paddingHorizontal: space.gutter,
-                  gap: 16,
-                  paddingVertical: 4,
-                }}
-              >
-                {collections.map((c) => (
-                  <View
-                    key={c.id}
-                    style={styles.folder}
-                    accessible
-                    accessibilityLabel={`${c.name}, ${plural(c.recipeCount, 'recipe')}`}
-                  >
-                    <View style={[styles.folderRing, { borderColor: c.pinned ? color.ink : color.border }]}>
-                      <View style={[styles.folderDot, { backgroundColor: c.tone }]} />
-                    </View>
-                    <Text style={styles.folderName} numberOfLines={2}>
-                      {c.name}
-                    </Text>
-                  </View>
-                ))}
-              </ScrollView>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push('/collections')}>
+                <Text style={type.link}>See all</Text>
+              </Pressable>
             </View>
-          )}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -space.gutter }}
+              contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 16, paddingVertical: 4 }}
+            >
+              {collections.map((c) => (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.name}, ${plural(c.recipeCount, 'recipe')}`}
+                  onPress={() => router.push(`/collection/${c.id}`)}
+                  style={styles.folder}
+                >
+                  <View style={[styles.folderRing, { borderColor: c.pinned ? color.ink : color.border }]}>
+                    <View style={[styles.folderDot, { backgroundColor: c.tone }]} />
+                  </View>
+                  <Text style={styles.folderName} numberOfLines={2}>
+                    {c.name}
+                  </Text>
+                </Pressable>
+              ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="New collection"
+                onPress={() => router.push({ pathname: '/collections', params: { create: '1' } })}
+                style={styles.folder}
+              >
+                <View style={[styles.folderRing, styles.folderNew]}>
+                  <Plus size={18} />
+                </View>
+                <Text style={styles.folderName}>New</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
 
           <View style={{ gap: 12 }}>
             <Display size={26}>
@@ -163,24 +175,61 @@ function RecipeRow({ recipe: r }: { recipe: Recipe }) {
 }
 
 function EmptyLibrary() {
+  const ways: [ReactNode, string, () => void][] = [
+    [
+      <Phone key="p" size={20} />,
+      'From screenshots',
+      () => router.push({ pathname: '/import', params: { mode: 'photos' } }),
+    ],
+    [
+      <Camera key="c" size={20} />,
+      'Scan a cookbook page',
+      () => router.push({ pathname: '/import', params: { mode: 'cookbook' } }),
+    ],
+    [<Pencil key="t" size={20} />, 'Type in a family recipe', () => router.push('/recipe/new')],
+    [<Compass key="d" size={20} />, 'Browse ideas in Discover', () => router.navigate('/discover')],
+  ];
   return (
-    <View style={{ gap: 14, paddingTop: 12 }}>
-      <View style={styles.emptyArch} />
-      <Display size={32}>
-        Every recipe you save, <Italic>in one place</Italic>
-      </Display>
-      <Text
-        style={{
-          fontFamily: font.body,
-          fontSize: 15,
-          lineHeight: 22,
-          color: color.muted,
-        }}
-      >
-        Copy a link in TikTok, Instagram, YouTube or any recipe site and paste it here. Dinner Shelf reads the recipe
-        for you.
-      </Text>
-      <PrimaryButton label="Paste a link" onPress={() => router.push('/import')} />
+    <View style={{ gap: 20 }}>
+      <View style={styles.emptyCard}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyArt}>
+          <View style={[styles.emptyArch, styles.emptyArchDashed]} />
+          <View
+            style={[
+              styles.emptyArch,
+              { width: 56, height: 80, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#C98F6B' },
+            ]}
+          />
+          <View style={[styles.emptyArch, styles.emptyArchDashed]} />
+        </View>
+        <Display size={26} style={{ textAlign: 'center' }}>
+          Save your <Italic>first recipe</Italic>
+        </Display>
+        <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
+          Think of one you keep rewatching on TikTok or Instagram. Copy its link and paste it here.
+        </Text>
+        <PrimaryButton
+          label="Paste a link"
+          icon={<LinkIcon size={16} color={color.onInk} />}
+          onPress={() => router.push('/import')}
+          style={{ alignSelf: 'stretch', height: 52 }}
+        />
+      </View>
+      <View>
+        <Eyebrow style={{ paddingBottom: 4 }}>Other ways</Eyebrow>
+        {ways.map(([icon, label, go], i) => (
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            onPress={go}
+            style={[styles.wayRow, i === ways.length - 1 && { borderBottomWidth: 0 }]}
+          >
+            {icon}
+            <Text style={[type.body, { flex: 1 }]}>{label}</Text>
+            <ChevronRight size={16} color={color.borderStrong} />
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
@@ -309,13 +358,39 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: color.ink,
   },
+  emptyCard: {
+    paddingVertical: 22,
+    paddingHorizontal: 20,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: color.borderStrong,
+    alignItems: 'center',
+    gap: 10,
+  },
+  emptyArt: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   emptyArch: {
-    height: 180,
-    borderTopLeftRadius: 120,
-    borderTopRightRadius: 120,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
-    backgroundColor: color.surface,
+    width: 46,
+    height: 64,
+    borderTopLeftRadius: 23,
+    borderTopRightRadius: 23,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
+  },
+  emptyArchDashed: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.borderStrong },
+  wayRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 56,
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+  },
+  folderNew: {
+    borderStyle: 'dashed',
+    borderColor: color.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

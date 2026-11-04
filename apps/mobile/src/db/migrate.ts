@@ -1,7 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { seedDemoLibrary } from './seed';
-
 /**
  * Ordered schema migrations. Never edit a shipped entry: append a new one.
  * The index + 1 is stored in PRAGMA user_version.
@@ -383,7 +381,4 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     }
     await db.execAsync(`PRAGMA user_version = ${MIGRATIONS.length}`);
   });
-
-  // Fresh install in development: fill the library so every screen has something to show.
-  if (current === 0 && __DEV__) await seedDemoLibrary(db);
 }

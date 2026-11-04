@@ -104,3 +104,5 @@ export function Star(p: IconProps & { filled?: boolean }) {
     </Svg>
   );
 }
+export const Compass = (p: IconProps) =>
+  stroke(p, ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'm15.5 8.5-2 5-5 2 2-5z'], 1.6);

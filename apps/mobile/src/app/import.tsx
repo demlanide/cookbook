@@ -40,7 +40,12 @@ export default function ImportScreen() {
   const collections = useDbQuery(listCollections, []) ?? [];
   const queue = useDbQuery(listQueue, []) ?? [];
   // dinnershelf://import?url=… (from the share extension or a deep link) starts reading right away.
-  const { url: sharedUrl, from } = useLocalSearchParams<{ url?: string; from?: string }>();
+  const {
+    url: sharedUrl,
+    from,
+    mode: startMode,
+    collectionId,
+  } = useLocalSearchParams<{ url?: string; from?: string; mode?: 'photos' | 'cookbook'; collectionId?: string }>();
   const [text, setText] = useState(sharedUrl ?? '');
   const [phase, setPhase] = useState<Phase>(() => phaseFor(sharedUrl));
   // A new shared link while the screen is open replaces the old one.
@@ -50,11 +55,12 @@ export default function ImportScreen() {
     setText(sharedUrl ?? '');
     setPhase(phaseFor(sharedUrl));
   }
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Opened from a collection: new recipes go into it unless unticked.
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(collectionId ? [collectionId] : []));
   // Screenshots shared from Photos or another app open the screenshot tab with them.
-  const [mode, setMode] = useState<'link' | 'photos'>(() => (from === 'share-images' ? 'photos' : 'link'));
+  const [mode, setMode] = useState<'link' | 'photos'>(() => (from === 'share-images' || startMode ? 'photos' : 'link'));
   const [photos, setPhotos] = useState<{ kind: PhotoKind; seed: PickedImage[]; run: number }>(() => ({
-    kind: 'screenshots',
+    kind: startMode === 'cookbook' ? 'cookbook' : 'screenshots',
     seed: from === 'share-images' ? peekSharedImages() : [],
     run: 0,
   }));

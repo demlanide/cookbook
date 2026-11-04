@@ -203,6 +203,172 @@ const MIGRATIONS: string[] = [
   WHEN (SELECT applying FROM sync_state) = 0 AND OLD.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units')
   BEGIN INSERT OR REPLACE INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')); END;
   `,
+  `
+  -- Triggers again, without INSERT OR REPLACE: a trigger takes the conflict rule of the statement
+  -- that fired it, so an upsert or INSERT OR IGNORE made the outbox write fail or vanish.
+  DROP TRIGGER recipes_sync_insert;
+  CREATE TRIGGER recipes_sync_insert AFTER INSERT ON recipes WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'recipes' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('recipes', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER recipes_sync_update;
+  CREATE TRIGGER recipes_sync_update AFTER UPDATE ON recipes WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'recipes' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('recipes', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER recipes_sync_delete;
+  CREATE TRIGGER recipes_sync_delete AFTER DELETE ON recipes WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'recipes' AND id = OLD.id;
+    INSERT INTO sync_outbox VALUES ('recipes', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER collections_sync_insert;
+  CREATE TRIGGER collections_sync_insert AFTER INSERT ON collections WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'collections' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('collections', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER collections_sync_update;
+  CREATE TRIGGER collections_sync_update AFTER UPDATE ON collections WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'collections' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('collections', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER collections_sync_delete;
+  CREATE TRIGGER collections_sync_delete AFTER DELETE ON collections WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'collections' AND id = OLD.id;
+    INSERT INTO sync_outbox VALUES ('collections', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER recipe_collections_sync_insert;
+  CREATE TRIGGER recipe_collections_sync_insert AFTER INSERT ON recipe_collections WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'recipe_collections' AND id = NEW.recipe_id || '|' || NEW.collection_id;
+    INSERT INTO sync_outbox VALUES ('recipe_collections', NEW.recipe_id || '|' || NEW.collection_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER recipe_collections_sync_update;
+  CREATE TRIGGER recipe_collections_sync_update AFTER UPDATE ON recipe_collections WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'recipe_collections' AND id = NEW.recipe_id || '|' || NEW.collection_id;
+    INSERT INTO sync_outbox VALUES ('recipe_collections', NEW.recipe_id || '|' || NEW.collection_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER recipe_collections_sync_delete;
+  CREATE TRIGGER recipe_collections_sync_delete AFTER DELETE ON recipe_collections WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'recipe_collections' AND id = OLD.recipe_id || '|' || OLD.collection_id;
+    INSERT INTO sync_outbox VALUES ('recipe_collections', OLD.recipe_id || '|' || OLD.collection_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER cook_log_sync_insert;
+  CREATE TRIGGER cook_log_sync_insert AFTER INSERT ON cook_log WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'cook_log' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('cook_log', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER cook_log_sync_update;
+  CREATE TRIGGER cook_log_sync_update AFTER UPDATE ON cook_log WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'cook_log' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('cook_log', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER cook_log_sync_delete;
+  CREATE TRIGGER cook_log_sync_delete AFTER DELETE ON cook_log WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'cook_log' AND id = OLD.id;
+    INSERT INTO sync_outbox VALUES ('cook_log', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER meal_entries_sync_insert;
+  CREATE TRIGGER meal_entries_sync_insert AFTER INSERT ON meal_entries WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'meal_entries' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('meal_entries', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER meal_entries_sync_update;
+  CREATE TRIGGER meal_entries_sync_update AFTER UPDATE ON meal_entries WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'meal_entries' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('meal_entries', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER meal_entries_sync_delete;
+  CREATE TRIGGER meal_entries_sync_delete AFTER DELETE ON meal_entries WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'meal_entries' AND id = OLD.id;
+    INSERT INTO sync_outbox VALUES ('meal_entries', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_sources_sync_insert;
+  CREATE TRIGGER grocery_sources_sync_insert AFTER INSERT ON grocery_sources WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_sources' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('grocery_sources', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_sources_sync_update;
+  CREATE TRIGGER grocery_sources_sync_update AFTER UPDATE ON grocery_sources WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_sources' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('grocery_sources', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_sources_sync_delete;
+  CREATE TRIGGER grocery_sources_sync_delete AFTER DELETE ON grocery_sources WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_sources' AND id = OLD.id;
+    INSERT INTO sync_outbox VALUES ('grocery_sources', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_items_sync_insert;
+  CREATE TRIGGER grocery_items_sync_insert AFTER INSERT ON grocery_items WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_items' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('grocery_items', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_items_sync_update;
+  CREATE TRIGGER grocery_items_sync_update AFTER UPDATE ON grocery_items WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_items' AND id = NEW.id;
+    INSERT INTO sync_outbox VALUES ('grocery_items', NEW.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_items_sync_delete;
+  CREATE TRIGGER grocery_items_sync_delete AFTER DELETE ON grocery_items WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_items' AND id = OLD.id;
+    INSERT INTO sync_outbox VALUES ('grocery_items', OLD.id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_marks_sync_insert;
+  CREATE TRIGGER grocery_marks_sync_insert AFTER INSERT ON grocery_marks WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_marks' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('grocery_marks', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_marks_sync_update;
+  CREATE TRIGGER grocery_marks_sync_update AFTER UPDATE ON grocery_marks WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_marks' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('grocery_marks', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER grocery_marks_sync_delete;
+  CREATE TRIGGER grocery_marks_sync_delete AFTER DELETE ON grocery_marks WHEN (SELECT applying FROM sync_state) = 0
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'grocery_marks' AND id = OLD.key;
+    INSERT INTO sync_outbox VALUES ('grocery_marks', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER settings_sync_insert;
+  CREATE TRIGGER settings_sync_insert AFTER INSERT ON settings WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER settings_sync_update;
+  CREATE TRIGGER settings_sync_update AFTER UPDATE ON settings WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER settings_sync_delete;
+  CREATE TRIGGER settings_sync_delete AFTER DELETE ON settings WHEN (SELECT applying FROM sync_state) = 0 AND OLD.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = OLD.key;
+    INSERT INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

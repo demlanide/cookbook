@@ -49,7 +49,7 @@ vi.mock('./api', () => ({
 const { createApp } = await import('../../../server/src/app');
 const { openDb } = await import('../../../server/src/db');
 const { migrate } = await import('@/db/migrate');
-const { insertRecipe, createCollection, getRecipe, listRecipes, updateRecipe, deleteRecipe } =
+const { insertRecipe, createCollection, getRecipe, listRecipes, updateRecipe, deleteRecipe, addRecipeToCollections } =
   await import('@/db/repo');
 const { getSettings, saveSettings } = await import('@/db/settings');
 const { queueEverything, syncNow, pendingChanges } = await import('./sync');
@@ -164,5 +164,24 @@ describe('library sync between two phones', () => {
     await syncAs(b);
     expect((await getRecipe(a, id))?.title).toBe('Dal, later edit');
     expect((await getRecipe(b, id))?.title).toBe('Dal, later edit');
+  });
+
+  it('notes changes made by upserts and insert-or-ignore, saving the same thing twice', async () => {
+    await saveSettings(a, { diets: ['vegetarian'] });
+    await saveSettings(a, { diets: ['vegan'] });
+    await saveSettings(a, { diets: ['vegan'], allergies: ['sesame'] });
+    const id = await insertRecipe(a, draft('Tofu bowl'));
+    const col = await createCollection(a, 'Weeknight');
+    await addRecipeToCollections(a, id, [col]);
+    const outbox = await a.getAllAsync<{ kind: string; id: string }>(
+      'SELECT kind, id FROM sync_outbox ORDER BY kind, id',
+    );
+    expect(outbox).toEqual(
+      expect.arrayContaining([
+        { kind: 'settings', id: 'diets' },
+        { kind: 'settings', id: 'allergies' },
+        { kind: 'recipe_collections', id: `${id}|${col}` },
+      ]),
+    );
   });
 });

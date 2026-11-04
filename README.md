@@ -92,4 +92,4 @@ Locally, `stripe listen --forward-to localhost:8787/billing/webhook` prints a we
 4. Cook mode with timers, including on the Lock Screen. **Done: notifications when a timer ends and a Live Activity on the Lock Screen.**
 5. Meals and calories, groceries, onboarding. **Done: week plan with the calorie ring, quick add, plan from a collection, a merged grocery list by aisle, diet and allergy warnings, Profile.**
 6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow. **Done: sign-in, Discover, creator requests, and library sync across devices (later edit wins, photos included).**
-7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units. **Free import limit and Stripe Premium done.**
+7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units. **Done so far: free import limit, Stripe Premium, allergen swap, units.**

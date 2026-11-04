@@ -4,18 +4,29 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { conflictSummary, findConflicts, ingredientAmount, type Nutrition, type Recipe } from '@ladle/shared';
+import {
+  conflictSummary,
+  convertTemperatures,
+  findConflicts,
+  ingredientAmount,
+  type Ingredient,
+  type Nutrition,
+  type Recipe,
+  type Step,
+  type UnitSystem,
+} from '@ladle/shared';
 
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DietWarning } from '@/components/diet-warning';
-import { Basket, Bookmark, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
+import { Basket, Bookmark, Check, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { CircleButton, Display, Italic, PrimaryButton } from '@/components/ui';
 import { addRecipeToGroceries } from '@/db/groceries';
-import { getRecipe, listCollections, setRecipeNotes } from '@/db/repo';
+import { getRecipe, listCollections, setRecipeNotes, updateRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { estimateNutrition, OfflineError, swapIngredients } from '@/lib/api';
 import { sourceLabel, splitTitle } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
@@ -34,6 +45,11 @@ export default function RecipeScreen() {
   const collections = useDbQuery(listCollections, []) ?? [];
   const settings = useDbQuery(getSettings, []);
   const [toast, setToast] = useState<string | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  const [swapped, setSwapped] = useState<{
+    summary: string;
+    before: { ingredients: Ingredient[]; steps: Step[]; nutrition: Nutrition | null };
+  } | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -58,7 +74,60 @@ export default function RecipeScreen() {
   ]
     .filter(Boolean)
     .join(' · ');
-  const warning = settings ? conflictSummary(findConflicts(recipe.ingredients, settings)) : null;
+  const conflicts = settings ? findConflicts(recipe.ingredients, settings) : [];
+  const warning = conflictSummary(conflicts);
+  const draftWith = (patch: { ingredients: Ingredient[]; steps: Step[]; nutrition: Nutrition | null }) => ({
+    title: recipe.title,
+    source: recipe.source,
+    totalMinutes: recipe.totalMinutes,
+    servings: recipe.servings,
+    ...patch,
+  });
+
+  /** "Swap": substitutes for what clashes (allergies first), saved to this recipe, with Undo. */
+  const swap = async () => {
+    const allergies = conflicts.filter((c) => c.kind === 'allergy');
+    const target = allergies.length ? allergies : conflicts;
+    const names = new Set(target.flatMap((c) => c.ingredients));
+    const replace = recipe.ingredients.flatMap((ing, i) => (names.has(ing.name) ? [i] : []));
+    const reason = target
+      .map((c) => (c.kind === 'allergy' ? `${c.label.toLowerCase()} allergy` : `${c.label.toLowerCase()} diet`))
+      .join(', ');
+    setSwapping(true);
+    try {
+      const res = await swapIngredients({
+        title: recipe.title,
+        ingredients: recipe.ingredients,
+        steps: recipe.steps,
+        replace,
+        reason,
+      });
+      if (!res) throw new Error('No swap');
+      const before = { ingredients: recipe.ingredients, steps: recipe.steps, nutrition: recipe.nutrition };
+      await updateRecipe(
+        db,
+        recipe.id,
+        draftWith({ ingredients: res.ingredients, steps: res.steps, nutrition: recipe.nutrition }),
+      );
+      setSwapped({ summary: res.summary || 'Swapped', before });
+      // The substitute changes the numbers a little; refresh them quietly.
+      estimateNutrition({ title: recipe.title, servings: recipe.servings, ingredients: res.ingredients }).then(
+        (nutrition) =>
+          nutrition &&
+          updateRecipe(db, recipe.id, draftWith({ ingredients: res.ingredients, steps: res.steps, nutrition })),
+      );
+    } catch (err) {
+      setToast(err instanceof OfflineError ? 'Can’t reach Ladle to find a swap' : 'Couldn’t find a swap. Try again.');
+    } finally {
+      setSwapping(false);
+    }
+  };
+  const undoSwap = async () => {
+    if (!swapped) return;
+    await updateRecipe(db, recipe.id, draftWith(swapped.before));
+    setSwapped(null);
+  };
+  const stillHas = conflicts.map((c) => c.label.toLowerCase());
   const toGroceries = async () => {
     await addRecipeToGroceries(db, recipe, serv);
     setToast(`${recipe.ingredients.length} ingredients for ${serv} added to Groceries`);
@@ -103,7 +172,28 @@ export default function RecipeScreen() {
             <Stat value={recipe.nutrition ? `${Math.round(recipe.nutrition.protein)} g` : '–'} label="protein" last />
           </View>
 
-          {warning && <DietWarning title={warning.title} detail={warning.detail} />}
+          {warning && (!swapped || stillHas.length > 0) && (
+            <DietWarning
+              title={warning.title}
+              detail={warning.detail}
+              action={swapping ? 'Finding…' : 'Swap'}
+              onAction={swapping ? undefined : swap}
+            />
+          )}
+          {swapped && (
+            <View accessibilityRole="alert" style={styles.swapped}>
+              <Check size={16} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontFamily: font.semibold, fontSize: 14, color: color.ink }}>{swapped.summary}</Text>
+                <Text style={[type.small, { lineHeight: 17 }]}>
+                  Saved to your copy.{stillHas.length ? ` Still has ${stillHas.join(' and ')}.` : ''}
+                </Text>
+              </View>
+              <Pressable accessibilityRole="button" onPress={undoSwap} style={styles.undo}>
+                <Text style={{ fontFamily: font.medium, fontSize: 13, color: color.ink }}>Undo</Text>
+              </Pressable>
+            </View>
+          )}
 
           <View accessibilityRole="tablist" style={styles.tabs}>
             {TABS.map(([key, label]) => {
@@ -122,8 +212,15 @@ export default function RecipeScreen() {
             })}
           </View>
 
-          {tab === 'ing' && <Ingredients recipe={recipe} servings={serv} onServings={setServings} />}
-          {tab === 'steps' && <Method recipe={recipe} onCook={startCooking} />}
+          {tab === 'ing' && (
+            <Ingredients
+              recipe={recipe}
+              servings={serv}
+              onServings={setServings}
+              units={settings?.units ?? undefined}
+            />
+          )}
+          {tab === 'steps' && <Method recipe={recipe} onCook={startCooking} units={settings?.units ?? undefined} />}
           {tab === 'nut' && <NutritionPanel nutrition={recipe.nutrition} />}
 
           {recipe.source.url && <SourceCard recipe={recipe} />}
@@ -205,10 +302,12 @@ function Ingredients({
   recipe,
   servings,
   onServings,
+  units,
 }: {
   recipe: Recipe;
   servings: number;
   onServings: (n: number) => void;
+  units?: UnitSystem;
 }) {
   return (
     <View>
@@ -232,7 +331,9 @@ function Ingredients({
       {recipe.ingredients.map((ing, i) => (
         <View key={`${ing.name}-${i}`} style={styles.line}>
           <Text style={[type.body, { flex: 1 }]}>{ing.name}</Text>
-          <Text style={[type.body, { color: color.muted }]}>{ingredientAmount(ing, recipe.servings, servings)}</Text>
+          <Text style={[type.body, { color: color.muted }]}>
+            {ingredientAmount(ing, recipe.servings, servings, units)}
+          </Text>
         </View>
       ))}
     </View>
@@ -247,7 +348,7 @@ function StepperButton({ label, a11y, onPress }: { label: string; a11y: string; 
   );
 }
 
-function Method({ recipe, onCook }: { recipe: Recipe; onCook: () => void }) {
+function Method({ recipe, onCook, units }: { recipe: Recipe; onCook: () => void; units?: UnitSystem }) {
   return (
     <View style={{ gap: 14 }}>
       {recipe.steps.length > 0 && (
@@ -265,7 +366,9 @@ function Method({ recipe, onCook }: { recipe: Recipe; onCook: () => void }) {
       {recipe.steps.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 14 }}>
           <Text style={styles.stepNum}>{i + 1}</Text>
-          <Text style={[type.body, { flex: 1, lineHeight: 22 }]}>{s.text}</Text>
+          <Text style={[type.body, { flex: 1, lineHeight: 22 }]}>
+            {units ? convertTemperatures(s.text, units) : s.text}
+          </Text>
         </View>
       ))}
     </View>
@@ -380,6 +483,24 @@ const styles = StyleSheet.create({
     backgroundColor: color.bg,
     borderTopWidth: 1,
     borderTopColor: color.line,
+  },
+  swapped: {
+    paddingVertical: 12,
+    paddingLeft: 14,
+    paddingRight: 12,
+    borderRadius: 18,
+    backgroundColor: color.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  undo: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: color.ink,
+    justifyContent: 'center',
   },
   toast: {
     position: 'absolute',

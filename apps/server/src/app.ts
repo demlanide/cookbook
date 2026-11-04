@@ -6,7 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { logger } from 'hono/logger';
 import { z } from 'zod';
 
-import { Ingredient } from '@ladle/shared';
+import { Ingredient, Step } from '@ladle/shared';
 
 import { userForToken, type AppleIdentity } from './auth';
 import { openDb, type Db } from './db';
@@ -14,6 +14,7 @@ import { sendEmail, type SendEmail } from './email';
 import { importFromImages, MAX_IMAGES } from './import/images';
 import { estimateNutrition, type NutritionInput } from './import/nutrition';
 import { importRecipe, liveDeps, type ImportDeps } from './import/pipeline';
+import { swapIngredients, type SwapInput, type SwapResult } from './import/swap';
 import { recordImport } from './discover';
 import { canImport, countImport, getPlan, usageSubject } from './plan';
 import { bearer } from './routes/account';
@@ -32,6 +33,14 @@ const ImportBody = z.object({ url: z.string().min(1).max(2000) });
 const ImagesBody = z.object({
   kind: z.enum(['screenshots', 'cookbook']),
   images: z.array(z.string().min(100).max(4_000_000)).min(1).max(MAX_IMAGES),
+});
+
+const SwapBody = z.object({
+  title: z.string().max(300),
+  ingredients: z.array(Ingredient).min(1).max(200),
+  steps: z.array(Step).max(100),
+  replace: z.array(z.number().int().min(0)).min(1).max(20),
+  reason: z.string().min(2).max(200),
 });
 
 const NutritionBody = z.object({
@@ -53,6 +62,7 @@ export type AppDeps = {
   stripe?: StripeLike | null;
   billing?: Partial<BillingConfig>;
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
+  swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
 };
 
 /** The HTTP app, separate from the listener so tests can call it directly. */
@@ -156,6 +166,23 @@ export function createApp(deps: AppDeps = {}) {
       return c.json({ ok: true, nutrition });
     } catch (err) {
       console.error('nutrition failed', err instanceof Error ? err.message : err);
+      return c.json({ ok: false, message: 'Something went wrong' }, 502);
+    }
+  });
+
+  /** "Swap" on an allergy or diet warning: a substitute, with the steps adjusted to match. */
+  app.post('/swap', bodyLimit({ maxSize: 128 * 1024 }), async (c) => {
+    const body = SwapBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success)
+      return c.json({ ok: false, message: 'Send { title, ingredients, steps, replace, reason }' }, 400);
+    if (body.data.replace.some((i) => i >= body.data.ingredients.length)) {
+      return c.json({ ok: false, message: 'No such ingredient' }, 400);
+    }
+    try {
+      const result = await (deps.swapIngredients ?? swapIngredients)(body.data);
+      return c.json({ ok: true, ...result });
+    } catch (err) {
+      console.error('swap failed', err instanceof Error ? err.message : err);
       return c.json({ ok: false, message: 'Something went wrong' }, 502);
     }
   });

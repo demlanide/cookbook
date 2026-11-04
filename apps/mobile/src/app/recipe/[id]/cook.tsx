@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatClock, ingredientAmount, ingredientsInStep, stepWarning } from '@ladle/shared';
+import { convertTemperatures, formatClock, ingredientAmount, ingredientsInStep, stepWarning } from '@ladle/shared';
 
 import { DietWarning } from '@/components/diet-warning';
 import { ChevronLeft, ChevronRight, Close } from '@/components/icons';
@@ -36,7 +36,8 @@ export default function CookScreen() {
   const i = Math.min(step, Math.max(total - 1, 0));
   const s = recipe.steps[i];
   const last = i >= total - 1;
-  const amount = (ing: (typeof recipe.ingredients)[number]) => ingredientAmount(ing, recipe.servings, servings);
+  const units = settings?.units ?? undefined;
+  const amount = (ing: (typeof recipe.ingredients)[number]) => ingredientAmount(ing, recipe.servings, servings, units);
   const uses = s ? ingredientsInStep(s.text, recipe.ingredients) : [];
   const warning = s && settings ? stepWarning(s.text, recipe.ingredients, settings) : null;
   const timer = timers.find((t) => t.step === i);
@@ -110,7 +111,7 @@ export default function CookScreen() {
             <Text style={styles.bigNum} accessibilityElementsHidden>
               {i + 1}
             </Text>
-            <Text style={styles.stepText}>{s.text}</Text>
+            <Text style={styles.stepText}>{units ? convertTemperatures(s.text, units) : s.text}</Text>
             {warning && <DietWarning title={warning} />}
 
             {uses.length > 0 && (

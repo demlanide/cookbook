@@ -1,4 +1,5 @@
 import type { Ingredient } from './recipe';
+import { convertAmount, type UnitSystem } from './units';
 
 const FRACTIONS: [number, string][] = [
   [0, ''],
@@ -27,9 +28,17 @@ export function formatQuantity(x: number): string {
   return text || '¼';
 }
 
-/** Amount text for an ingredient at the given servings, e.g. "1½ cup". */
-export function ingredientAmount(ing: Ingredient, baseServings: number, servings: number): string {
+const METRIC = /^(g|kg|ml|l)$/;
+
+/** Amount text for an ingredient at the given servings, e.g. "1½ cup", in the cook's units when given. */
+export function ingredientAmount(ing: Ingredient, baseServings: number, servings: number, system?: UnitSystem): string {
   if (ing.quantity === null) return ing.unit;
-  const q = formatQuantity((ing.quantity * servings) / baseServings);
-  return ing.unit ? `${q} ${ing.unit}` : q;
+  const scaled = (ing.quantity * servings) / baseServings;
+  const a = system ? convertAmount({ quantity: scaled, unit: ing.unit }, system) : { quantity: scaled, unit: ing.unit };
+  // Metric amounts read as decimals ("1.2 kg"), the rest as kitchen fractions ("1½ cups").
+  const q =
+    METRIC.test(a.unit) && a.quantity < 10 && system
+      ? String(Math.round(a.quantity * 10) / 10)
+      : formatQuantity(a.quantity);
+  return a.unit ? `${q} ${a.unit}` : q;
 }

@@ -1,6 +1,13 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { DEFAULT_STAPLES, type Allergen, type BodyStats, type Diet, type MacroSplit } from '@ladle/shared';
+import {
+  DEFAULT_STAPLES,
+  type Allergen,
+  type BodyStats,
+  type Diet,
+  type MacroSplit,
+  type UnitSystem,
+} from '@ladle/shared';
 
 /** The signed-in account, mirrored here so screens update; the session token is in the keychain. */
 export type Account = { id: string; email: string | null; name: string | null; hasApple: boolean };
@@ -22,6 +29,8 @@ export type Settings = {
   notifyImports: boolean;
   /** Recipes saved from public links appear in Discover, credited to their creator. Anonymous. */
   shareImports: boolean;
+  /** Show amounts and oven temperatures in these units; null keeps them as the recipe wrote them. */
+  units: UnitSystem | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   staples: DEFAULT_STAPLES,
   notifyImports: false,
   shareImports: true,
+  units: null,
 };
 
 export async function getSettings(db: SQLiteDatabase): Promise<Settings> {

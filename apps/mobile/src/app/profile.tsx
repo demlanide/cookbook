@@ -16,6 +16,7 @@ import {
   Italic,
   PrimaryButton,
   SecondaryButton,
+  Segmented,
   Stepper,
   SwitchRow,
 } from '@/components/ui';
@@ -203,6 +204,25 @@ export default function ProfileScreen() {
           note="How to use Save to Ladle in the Share menu"
           onPress={() => router.push('/onboarding/share?edit=1')}
         />
+        <View style={[styles.row, { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }]}>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={type.bodyMedium}>Units</Text>
+            <Text style={type.small}>Amounts and oven temperatures</Text>
+          </View>
+          <View style={{ width: 200 }}>
+            <Segmented<'as_written' | 'metric' | 'us'>
+              label="Units"
+              height={32}
+              options={[
+                ['as_written', 'As written'],
+                ['metric', 'Metric'],
+                ['us', 'US'],
+              ]}
+              value={settings.units ?? 'as_written'}
+              onChange={(u) => saveSettings(db, { units: u === 'as_written' ? null : u })}
+            />
+          </View>
+        </View>
         <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }}>
           <SwitchRow
             title="Share link imports to Discover"

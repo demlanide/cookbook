@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-import type { ImportResponse, Ingredient, Nutrition } from '@ladle/shared';
+import type { ImportResponse, Ingredient, Nutrition, Step } from '@ladle/shared';
 
 import { identityHeaders } from './session';
 
@@ -106,4 +106,20 @@ export async function request<T>(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Substitutes for ingredients that clash with an allergy or diet, with the steps adjusted. */
+export async function swapIngredients(input: {
+  title: string;
+  ingredients: Ingredient[];
+  steps: Step[];
+  replace: number[];
+  reason: string;
+}): Promise<{ ingredients: Ingredient[]; steps: Step[]; summary: string } | null> {
+  const { json } = await post<{ ok: boolean; ingredients: Ingredient[]; steps: Step[]; summary: string }>(
+    '/swap',
+    input,
+    60_000,
+  );
+  return json?.ok ? json : null;
 }

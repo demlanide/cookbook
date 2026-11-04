@@ -188,6 +188,21 @@ const MIGRATIONS: string[] = [
     added_at TEXT NOT NULL
   );
   `,
+  `
+  -- Units preference syncs too.
+  DROP TRIGGER settings_sync_insert;
+  CREATE TRIGGER settings_sync_insert AFTER INSERT ON settings
+  WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units')
+  BEGIN INSERT OR REPLACE INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')); END;
+  DROP TRIGGER settings_sync_update;
+  CREATE TRIGGER settings_sync_update AFTER UPDATE ON settings
+  WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units')
+  BEGIN INSERT OR REPLACE INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')); END;
+  DROP TRIGGER settings_sync_delete;
+  CREATE TRIGGER settings_sync_delete AFTER DELETE ON settings
+  WHEN (SELECT applying FROM sync_state) = 0 AND OLD.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units')
+  BEGIN INSERT OR REPLACE INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')); END;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

@@ -37,7 +37,17 @@ const KEYS: Record<Kind, string[]> = {
   grocery_marks: ['key'],
 };
 
-const SYNCED_SETTINGS = ['diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports'];
+const SYNCED_SETTINGS = [
+  'diets',
+  'allergies',
+  'tracking',
+  'kcalGoal',
+  'macroSplit',
+  'body',
+  'staples',
+  'shareImports',
+  'units',
+];
 
 type Row = Record<string, unknown>;
 type SyncRecord = { kind: Kind; id: string; data: Row | null; deleted: boolean; updatedAt: string };

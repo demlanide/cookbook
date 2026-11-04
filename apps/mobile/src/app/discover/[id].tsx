@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   SOURCE_LABEL,
   conflictSummary,
+  convertTemperatures,
   findConflicts,
   formatClock,
   formatCount,
@@ -173,11 +174,19 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
           <View>
             {tab === 'ing' &&
               r.ingredients.map((ing, i) => (
-                <Row key={`${ing.name}-${i}`} a={ing.name} b={ingredientAmount(ing, r.servings, r.servings)} />
+                <Row
+                  key={`${ing.name}-${i}`}
+                  a={ing.name}
+                  b={ingredientAmount(ing, r.servings, r.servings, settings?.units ?? undefined)}
+                />
               ))}
             {tab === 'steps' &&
               r.steps.map((s, i) => (
-                <Row key={i} a={`${i + 1}. ${s.text}`} b={s.timerSeconds ? formatClock(s.timerSeconds) : ''} />
+                <Row
+                  key={i}
+                  a={`${i + 1}. ${settings?.units ? convertTemperatures(s.text, settings.units) : s.text}`}
+                  b={s.timerSeconds ? formatClock(s.timerSeconds) : ''}
+                />
               ))}
             {tab === 'nut' &&
               (r.nutrition ? (

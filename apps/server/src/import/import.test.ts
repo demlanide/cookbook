@@ -293,3 +293,36 @@ describe('free import limit', () => {
     for (let i = 0; i < 12; i++) expect((await importAs(app, 'device-cccccccccccccccc')).error).toBe('no_recipe');
   });
 });
+
+describe('swap', () => {
+  it('keeps only sensible changes from the model', async () => {
+    const { applySwap } = await import('./swap');
+    const input = {
+      title: 'Bowl',
+      ingredients: [
+        { name: 'Soy sauce', quantity: 1, unit: 'tbsp' },
+        { name: 'Toasted sesame oil', quantity: 1, unit: 'tsp' },
+      ],
+      steps: [
+        { text: 'Whisk soy sauce and sesame oil.', timerSeconds: null, timerLabel: null },
+        { text: 'Simmer.', timerSeconds: 300, timerLabel: 'Sauce' },
+      ],
+      replace: [1],
+      reason: 'sesame allergy',
+    };
+    const out = applySwap(input, {
+      swaps: [
+        { index: 1, name: 'Neutral oil', quantity: 1, unit: 'tsp' },
+        { index: 0, name: 'Coconut aminos', quantity: 1, unit: 'tbsp' },
+      ],
+      steps: ['1. Whisk soy sauce and neutral oil.', 'Simmer.'],
+      summary: 'Sesame oil swapped for neutral oil',
+    });
+    expect(out.ingredients.map((i) => i.name)).toEqual(['Soy sauce', 'Neutral oil']);
+    expect(out.steps[0].text).toBe('Whisk soy sauce and neutral oil.');
+    expect(out.steps[1]).toEqual(input.steps[1]);
+
+    const short = applySwap(input, { swaps: [], steps: ['only one'], summary: '' });
+    expect(short.steps).toEqual(input.steps);
+  });
+});

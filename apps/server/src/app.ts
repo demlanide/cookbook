@@ -1,3 +1,6 @@
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { logger } from 'hono/logger';
@@ -14,6 +17,8 @@ import { importRecipe, liveDeps, type ImportDeps } from './import/pipeline';
 import { recordImport } from './discover';
 import { accountRoutes } from './routes/account';
 import { adminRoutes, discoverRoutes } from './routes/discover';
+import { syncRoutes } from './routes/sync';
+import { deleteUserFiles } from './sync';
 
 const ImportBody = z.object({ url: z.string().min(1).max(2000) });
 
@@ -36,6 +41,8 @@ export type AppDeps = {
   verifyApple?: (identityToken: string) => Promise<AppleIdentity>;
   importDeps?: ImportDeps;
   adminToken?: string | null;
+  /** Folder for synced photos. Defaults to a temporary folder, for tests. */
+  dataDir?: string;
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
 };
 
@@ -48,7 +55,17 @@ export function createApp(deps: AppDeps = {}) {
 
   app.get('/health', (c) => c.json({ ok: true }));
   const mail = deps.sendEmail ?? sendEmail;
-  app.route('/', accountRoutes({ db, sendEmail: mail, verifyApple: deps.verifyApple }));
+  const dataDir = deps.dataDir ?? path.join(tmpdir(), `ladle-test-${process.pid}`);
+  app.route(
+    '/',
+    accountRoutes({
+      db,
+      sendEmail: mail,
+      verifyApple: deps.verifyApple,
+      onDeleteUser: (id) => deleteUserFiles(dataDir, id),
+    }),
+  );
+  app.route('/', syncRoutes({ db, dataDir }));
   app.route('/', discoverRoutes({ db, sendEmail: mail }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
 

@@ -12,6 +12,8 @@ import {
   type Step,
 } from '@ladle/shared';
 
+import { resolveImageUri } from '@/lib/images';
+
 type RecipeRow = {
   id: string;
   title: string;
@@ -54,7 +56,7 @@ function toRecipe(row: RecipeRow): Recipe {
     steps: JSON.parse(row.steps) as Step[],
     nutrition: row.nutrition ? (JSON.parse(row.nutrition) as Nutrition) : null,
     tone: row.tone,
-    imageUri: row.image_uri,
+    imageUri: resolveImageUri(row.image_uri),
     notes: row.notes,
     cookedCount: row.cooked_count,
     lastCookedAt: row.last_cooked_at,

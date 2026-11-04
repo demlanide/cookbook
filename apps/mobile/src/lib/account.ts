@@ -1,25 +1,20 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import * as SecureStore from 'expo-secure-store';
 
 import { saveSettings, type Account } from '@/db/settings';
 
 import { request } from './api';
+import { forgetSession, getToken, setToken } from './session';
+import { queueEverything, resetSync, syncNow } from './sync';
 
-const TOKEN_KEY = 'ladle.session';
-
-/** Session token from the keychain, or null when signed out. */
-export async function getToken(): Promise<string | null> {
-  try {
-    return await SecureStore.getItemAsync(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
+export { getToken } from './session';
 
 async function signedIn(db: SQLiteDatabase, token: string, user: Account) {
-  await SecureStore.setItemAsync(TOKEN_KEY, token, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
+  await setToken(token);
   await saveSettings(db, { account: user });
+  // This phone's library joins the account: send it all up, then pull the rest.
+  await queueEverything(db);
+  syncNow(db);
 }
 
 export class SignInError extends Error {}
@@ -66,9 +61,12 @@ export async function signInWithApple(db: SQLiteDatabase): Promise<boolean> {
 /** Forgets the session here. Recipes stay on this iPhone. */
 export async function signOut(db: SQLiteDatabase) {
   const token = await getToken();
-  if (token) await request('POST', '/auth/signout', { token }).catch(() => undefined);
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
-  await saveSettings(db, { account: null });
+  if (token) {
+    await syncNow(db); // last changes up first
+    await request('POST', '/auth/signout', { token }).catch(() => undefined);
+  }
+  await forgetSession(db);
+  await resetSync(db);
 }
 
 /** Deletes the account and its backup on the server. Recipes stay on this iPhone. */
@@ -78,12 +76,6 @@ export async function deleteAccount(db: SQLiteDatabase) {
     const { status } = await request('DELETE', '/me', { token });
     if (status !== 200 && status !== 401) throw new SignInError('Couldn’t delete the account. Try again.');
   }
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
-  await saveSettings(db, { account: null });
-}
-
-/** Called when the server says the session is gone (signed out elsewhere, account deleted). */
-export async function forgetSession(db: SQLiteDatabase) {
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
-  await saveSettings(db, { account: null });
+  await forgetSession(db);
+  await resetSync(db);
 }

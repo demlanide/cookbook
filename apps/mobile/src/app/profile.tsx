@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +13,7 @@ import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings, saveSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { deleteAccount, signInWithApple, signOut } from '@/lib/account';
+import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
 import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
@@ -20,6 +22,10 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const settings = useDbQuery(getSettings, []);
   const recipes = useDbQuery(listRecipes, []);
+  const synced = useDbQuery(lastSyncedAt, []);
+  const pending = useDbQuery(pendingChanges, []) ?? 0;
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const collections = useDbQuery(listCollections, []);
   if (!settings || !recipes || !collections) return <View style={styles.screen} />;
 
@@ -27,6 +33,18 @@ export default function ProfileScreen() {
   const account = settings.account;
   const displayName = account?.name ?? account?.email?.split('@')[0] ?? null;
   const fail = (err: unknown) => Alert.alert('That didn’t work', (err as Error).message);
+  const syncAgain = async () => {
+    setSyncing(true);
+    const result = await syncNow(db);
+    setSyncing(false);
+    setSyncError(
+      result === 'offline'
+        ? 'Can’t reach Ladle right now.'
+        : result === 'failed'
+          ? 'Sync didn’t finish. Try again.'
+          : null,
+    );
+  };
   const apple = () => signInWithApple(db).catch(fail);
   const confirmDelete = () =>
     Alert.alert(
@@ -166,8 +184,23 @@ export default function ProfileScreen() {
           <>
             <Text style={type.small}>
               Signed in{account.email ? ` as ${account.email}` : ''}
-              {account.hasApple ? ' with Apple' : ''}. Your recipes are backed up.
+              {account.hasApple ? ' with Apple' : ''}.
             </Text>
+            <View style={styles.row}>
+              <Text style={[type.body, { flex: 1, fontSize: 14 }]}>
+                {syncing
+                  ? 'Syncing…'
+                  : (syncError ??
+                    (pending > 0
+                      ? `${plural(pending, 'change')} waiting to sync`
+                      : synced
+                        ? `Backed up · synced ${sinceText(synced)}`
+                        : 'Not synced yet'))}
+              </Text>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={syncAgain} disabled={syncing}>
+                <Text style={type.link}>Sync now</Text>
+              </Pressable>
+            </View>
             <SecondaryButton label="Sign out" onPress={() => signOut(db).catch(fail)} />
             <Pressable accessibilityRole="button" onPress={confirmDelete} hitSlop={6} style={{ alignSelf: 'center' }}>
               <Text style={[type.link, { color: color.accent, lineHeight: 32 }]}>Delete account</Text>
@@ -183,6 +216,14 @@ export default function ProfileScreen() {
       </View>
     </ScrollView>
   );
+}
+
+function sinceText(iso: string): string {
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60_000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `${h} h ago` : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 function LinkRow({ title, note, onPress }: { title: string; note: string; onPress: () => void }) {

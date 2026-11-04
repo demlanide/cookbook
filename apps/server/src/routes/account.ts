@@ -39,6 +39,8 @@ export type AccountDeps = {
   db: Db;
   sendEmail: SendEmail;
   verifyApple?: (identityToken: string) => Promise<AppleIdentity>;
+  /** Removes files kept for the user (synced photos). */
+  onDeleteUser?: (userId: string) => void;
 };
 
 const EmailStart = z.object({ email: z.string().max(300) });
@@ -49,7 +51,7 @@ const Apple = z.object({
 });
 
 /** Sign-in by emailed code or with Apple; the session is a bearer token kept in the iPhone keychain. */
-export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken }: AccountDeps) {
+export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken, onDeleteUser }: AccountDeps) {
   const r = new Hono<Env>();
   const authFail = (c: Context, err: unknown) => {
     if (err instanceof AuthError) return c.json({ ok: false, error: err.code, message: err.message }, 400);
@@ -100,6 +102,7 @@ export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken }:
   /** App Store rule: people can delete their account from inside the app. */
   r.delete('/me', requireUser(db), (c) => {
     deleteUser(db, c.get('user').id);
+    onDeleteUser?.(c.get('user').id);
     return c.json({ ok: true });
   });
 

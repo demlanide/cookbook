@@ -13,6 +13,6 @@ mkdirSync(path.dirname(config.dbPath), { recursive: true });
 mkdirSync(config.dataDir, { recursive: true });
 const db = openDb(config.dbPath);
 
-serve({ fetch: createApp({ db }).fetch, port: config.port }, (info) => {
+serve({ fetch: createApp({ db, dataDir: config.dataDir }).fetch, port: config.port }, (info) => {
   console.log(`Ladle server on http://localhost:${info.port}`);
 });

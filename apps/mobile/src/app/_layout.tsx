@@ -8,6 +8,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { SyncRunner } from '@/components/sync-runner';
 import { migrate } from '@/db/migrate';
 import { color } from '@/theme';
 
@@ -44,6 +45,7 @@ export default function RootLayout() {
     <ShareIntentProvider>
       <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
         <StatusBar style="dark" />
+        <SyncRunner />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="recipe/[id]/index" />

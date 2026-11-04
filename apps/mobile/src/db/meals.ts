@@ -3,6 +3,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { dayKey, slotForTime, type MealSlot, type Nutrition, type Recipe } from '@ladle/shared';
 
+import { resolveImageUri } from '@/lib/images';
+
 import { addRecipeToGroceries } from './groceries';
 
 export type MealEntry = {
@@ -60,7 +62,7 @@ function toEntry(row: Row): MealEntry {
     fat: live ? live.fat : row.fat,
     logged,
     tone: row.tone,
-    imageUri: row.image_uri,
+    imageUri: resolveImageUri(row.image_uri),
   };
 }
 

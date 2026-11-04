@@ -97,6 +97,23 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (edit_id, recipe_id)
   );
   `,
+  `
+  -- A synced library: one row per record on the phone (recipe, collection, meal, ...).
+  -- updated_at is when the phone changed it (the later edit wins); version orders changes for pulling.
+  CREATE TABLE sync_records (
+    user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    id TEXT NOT NULL,
+    data TEXT,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    PRIMARY KEY (user_id, kind, id)
+  );
+  CREATE INDEX sync_records_version ON sync_records (user_id, version);
+  CREATE TABLE sync_counter (n INTEGER NOT NULL);
+  INSERT INTO sync_counter VALUES (0);
+  `,
 ];
 
 export function openDb(file: string): Db {

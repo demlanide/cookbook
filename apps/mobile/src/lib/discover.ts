@@ -15,7 +15,7 @@ import type {
 import { findRecipeBySourceUrl, insertRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 
-import { getToken } from './account';
+import { getToken } from './session';
 import { OfflineError, request } from './api';
 import { saveCoverImage } from './images';
 

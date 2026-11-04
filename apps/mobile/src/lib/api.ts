@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-import type { ImportResponse } from '@ladle/shared';
+import type { ImportResponse, Ingredient, Nutrition } from '@ladle/shared';
 
 /**
  * The Ladle server. EXPO_PUBLIC_API_URL wins; in development the app talks to the
@@ -31,5 +31,44 @@ export async function importFromLink(url: string): Promise<ImportResponse> {
     throw new OfflineError(err instanceof Error ? err.message : String(err));
   } finally {
     clearTimeout(timer);
+  }
+}
+
+async function post<T>(path: string, body: unknown, timeoutMs: number): Promise<{ status: number; json: T | null }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    return { status: res.status, json: (await res.json().catch(() => null)) as T | null };
+  } catch (err) {
+    if (ctrl.signal.aborted) return { status: 504, json: null };
+    throw new OfflineError(err instanceof Error ? err.message : String(err));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Screenshots of a post or photos of a cookbook page, as base64 JPEGs. */
+export async function importFromImages(kind: 'screenshots' | 'cookbook', images: string[]): Promise<ImportResponse> {
+  const { json } = await post<ImportResponse>('/import/images', { kind, images }, 120_000);
+  return json ?? { ok: false, error: 'failed', message: 'No answer' };
+}
+
+/** Per-serving estimate for a typed-in or edited recipe. Null when the server can't help. */
+export async function estimateNutrition(input: {
+  title: string;
+  servings: number;
+  ingredients: Ingredient[];
+}): Promise<Nutrition | null> {
+  try {
+    const { json } = await post<{ ok: boolean; nutrition?: Nutrition }>('/nutrition', input, 60_000);
+    return json?.ok && json.nutrition ? json.nutrition : null;
+  } catch {
+    return null;
   }
 }

@@ -18,9 +18,15 @@ export function useDbQuery<T>(query: (db: SQLiteDatabase) => Promise<T>, deps: u
 
   useEffect(() => {
     let alive = true;
-    query(db).then((result) => {
-      if (alive) setData(result);
-    });
+    query(db).then(
+      (result) => {
+        if (alive) setData(result);
+      },
+      (err) => {
+        // After unmount (a reload closes the database first) the answer no longer matters.
+        if (alive) console.error('Database query failed', err);
+      },
+    );
     return () => {
       alive = false;
     };

@@ -51,8 +51,8 @@ In development, a fresh install fills the library with sample recipes (see `apps
 ## Build plan
 
 1. Foundation: monorepo, design tokens, Library and Recipe on local SQLite, server skeleton. **Done.**
-2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle. **Link import done; Share → Ladle needs Xcode 26.4+.**
-3. Screenshots, cookbook scan, typing a recipe in, editing.
+2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle. **Link import done and verified live; Share → Ladle needs Xcode 26.4+.**
+3. Screenshots, cookbook scan, typing a recipe in, editing. **Done.**
 4. Cook mode with timers, including on the Lock Screen.
 5. Meals and calories, groceries, onboarding.
 6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow.

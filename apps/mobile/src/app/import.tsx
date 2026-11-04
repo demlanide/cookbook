@@ -8,21 +8,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@ladle/shared';
 
-import { Check, Close, Warning } from '@/components/icons';
+import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Warning } from '@/components/icons';
+import { PhotoImport, type PhotoKind } from '@/components/photo-import';
+import { CollectionPicker } from '@/components/collection-picker';
 import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
-import {
-  addRecipeToCollections,
-  findRecipeBySourceUrl,
-  insertRecipe,
-  listCollections,
-  type CollectionWithCount,
-} from '@/db/repo';
+import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { importFromLink, OfflineError } from '@/lib/api';
 import { collectionsLabel, recipeMeta } from '@/lib/format';
 import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
+import { takeCookbookPhoto, type PickedImage } from '@/lib/photos';
 import { color, font, space, type } from '@/theme';
 
 type Phase =
@@ -48,6 +45,12 @@ export default function ImportScreen() {
     setPhase(phaseFor(sharedUrl));
   }
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [mode, setMode] = useState<'link' | 'photos'>('link');
+  const [photos, setPhotos] = useState<{ kind: PhotoKind; seed: PickedImage[]; run: number }>({
+    kind: 'screenshots',
+    seed: [],
+    run: 0,
+  });
   const [saving, setSaving] = useState(false);
   // Ignore a server answer that arrives after the person moved on to another link.
   const runId = useRef(0);
@@ -103,6 +106,14 @@ export default function ImportScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sharedUrl]);
 
+  const scanCookbook = async () => {
+    const photo = await takeCookbookPhoto();
+    if (!photo) return;
+    runId.current++;
+    setPhotos((p) => ({ kind: 'cookbook', seed: [photo], run: p.run + 1 }));
+    setMode('photos');
+  };
+
   const paste = async () => {
     const clip = (await Clipboard.getStringAsync()).trim();
     if (!clip) return;
@@ -156,92 +167,199 @@ export default function ImportScreen() {
         <View style={{ width: 52 }} />
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+      <View style={styles.top}>
         <Display size={38}>
-          Save from <Italic>a link</Italic>
+          Save from{' '}
+          <Italic>{mode === 'link' ? 'a link' : photos.kind === 'cookbook' ? 'a cookbook' : 'screenshots'}</Italic>
         </Display>
-
-        <View style={[styles.field, (phase.kind !== 'idle' || text) && styles.fieldActive]}>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={() => text.trim() && read(text)}
-            placeholder="Paste a TikTok, Instagram or web link"
-            placeholderTextColor={color.muted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            returnKeyType="go"
-            editable={!busy}
-            accessibilityLabel="Recipe link"
-            style={styles.input}
+        <View accessibilityRole="tablist" style={styles.segment}>
+          <SegmentTab
+            label="Link"
+            icon={<LinkIcon size={15} color={mode === 'link' ? color.onInk : color.muted} />}
+            on={mode === 'link'}
+            onPress={() => setMode('link')}
           />
-          {text ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear link"
-              onPress={clear}
-              style={styles.clearBtn}
-            >
-              <Close size={12} strokeWidth={2.4} />
-            </Pressable>
-          ) : (
-            <Pressable accessibilityRole="button" onPress={paste} style={styles.pasteBtn}>
-              <Text style={styles.pasteText}>Paste</Text>
-            </Pressable>
-          )}
+          <SegmentTab
+            label="Screenshot"
+            icon={<Phone size={15} color={mode === 'photos' ? color.onInk : color.muted} />}
+            on={mode === 'photos'}
+            onPress={() => {
+              runId.current++;
+              setPhotos((p) =>
+                p.kind === 'screenshots' && mode === 'photos' ? p : { kind: 'screenshots', seed: [], run: p.run + 1 },
+              );
+              setMode('photos');
+            }}
+          />
         </View>
-
-        {phase.kind === 'idle' && (
-          <Text style={styles.hint}>
-            Copy a link in TikTok, Instagram, YouTube or any recipe site, then tap Paste. We find the recipe for you.
-          </Text>
-        )}
-        {phase.kind === 'reading' && <Reading url={phase.url} />}
-        {phase.kind === 'found' && <Found draft={phase.draft} thumbnailUrl={phase.thumbnailUrl} />}
-        {phase.kind === 'error' && <Problem problem={phase.problem} />}
-        {phase.kind === 'duplicate' && <Duplicate existing={phase.existing} />}
-
-        {(phase.kind === 'found' || phase.kind === 'duplicate' || phase.kind === 'idle' || busy) && (
-          <CollectionPicker
-            collections={collections}
-            picked={picked}
-            onToggle={toggle}
-            label={phase.kind === 'duplicate' ? 'Also add to' : 'Save to collections'}
-          />
-        )}
-      </ScrollView>
-
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
-        {phase.kind === 'found' && (
-          <PrimaryButton
-            label={saving ? 'Saving…' : `Save to ${collectionsLabel(pickedNames)}`}
-            onPress={save}
-            disabled={saving}
-          />
-        )}
-        {phase.kind === 'duplicate' && (
-          <>
-            <PrimaryButton label="Open my recipe" onPress={openExisting} />
-            <Pressable accessibilityRole="button" onPress={() => read(phase.url, { allowDuplicate: true })} hitSlop={8}>
-              <Text style={[type.link, { textAlign: 'center' }]}>Save a separate copy anyway</Text>
-            </Pressable>
-          </>
-        )}
-        {phase.kind === 'error' && (
-          <PrimaryButton
-            label={IMPORT_PROBLEMS[phase.problem].retry ? 'Try again' : 'Paste another link'}
-            onPress={() => (IMPORT_PROBLEMS[phase.problem].retry ? read(phase.url) : clear())}
-          />
-        )}
-        {busy && (
-          <View style={styles.busyBtn}>
-            <Text style={styles.busyText}>Reading…</Text>
-          </View>
-        )}
-        {phase.kind === 'idle' && <PrimaryButton label="Paste link" onPress={paste} />}
       </View>
+
+      {mode === 'photos' ? (
+        <PhotoImport
+          key={photos.run}
+          kind={photos.kind}
+          initialImages={photos.seed}
+          collections={collections}
+          picked={picked}
+          onToggle={toggle}
+          bottomInset={Math.max(insets.bottom, 20) + 8}
+        />
+      ) : (
+        <>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+            <View style={[styles.field, (phase.kind !== 'idle' || text) && styles.fieldActive]}>
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                onSubmitEditing={() => text.trim() && read(text)}
+                placeholder="Paste a TikTok, Instagram or web link"
+                placeholderTextColor={color.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                returnKeyType="go"
+                editable={!busy}
+                accessibilityLabel="Recipe link"
+                style={styles.input}
+              />
+              {text ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear link"
+                  onPress={clear}
+                  style={styles.clearBtn}
+                >
+                  <Close size={12} strokeWidth={2.4} />
+                </Pressable>
+              ) : (
+                <Pressable accessibilityRole="button" onPress={paste} style={styles.pasteBtn}>
+                  <Text style={styles.pasteText}>Paste</Text>
+                </Pressable>
+              )}
+            </View>
+
+            {phase.kind === 'idle' && (
+              <>
+                <Text style={styles.hint}>
+                  Copy a link in TikTok, Instagram, YouTube or any recipe site, then tap Paste. We find the recipe for
+                  you.
+                </Text>
+                <View>
+                  <OtherWay
+                    icon={<Camera size={20} />}
+                    label="Scan a cookbook page"
+                    note="Take a photo, we type it up"
+                    onPress={scanCookbook}
+                  />
+                  <OtherWay
+                    icon={<Pencil size={20} />}
+                    label="Type it in"
+                    note="Your own or family recipes"
+                    onPress={() => router.replace('/recipe/new')}
+                    last
+                  />
+                </View>
+              </>
+            )}
+            {phase.kind === 'reading' && <Reading url={phase.url} />}
+            {phase.kind === 'found' && <Found draft={phase.draft} thumbnailUrl={phase.thumbnailUrl} />}
+            {phase.kind === 'error' && <Problem problem={phase.problem} />}
+            {phase.kind === 'duplicate' && <Duplicate existing={phase.existing} />}
+
+            {(phase.kind === 'found' || phase.kind === 'duplicate' || phase.kind === 'idle' || busy) && (
+              <CollectionPicker
+                collections={collections}
+                picked={picked}
+                onToggle={toggle}
+                label={phase.kind === 'duplicate' ? 'Also add to' : 'Save to collections'}
+              />
+            )}
+          </ScrollView>
+
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+            {phase.kind === 'found' && (
+              <PrimaryButton
+                label={saving ? 'Saving…' : `Save to ${collectionsLabel(pickedNames)}`}
+                onPress={save}
+                disabled={saving}
+              />
+            )}
+            {phase.kind === 'duplicate' && (
+              <>
+                <PrimaryButton label="Open my recipe" onPress={openExisting} />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => read(phase.url, { allowDuplicate: true })}
+                  hitSlop={8}
+                >
+                  <Text style={[type.link, { textAlign: 'center' }]}>Save a separate copy anyway</Text>
+                </Pressable>
+              </>
+            )}
+            {phase.kind === 'error' && (
+              <PrimaryButton
+                label={IMPORT_PROBLEMS[phase.problem].retry ? 'Try again' : 'Paste another link'}
+                onPress={() => (IMPORT_PROBLEMS[phase.problem].retry ? read(phase.url) : clear())}
+              />
+            )}
+            {busy && (
+              <View style={styles.busyBtn}>
+                <Text style={styles.busyText}>Reading…</Text>
+              </View>
+            )}
+            {phase.kind === 'idle' && <PrimaryButton label="Paste link" onPress={paste} />}
+          </View>
+        </>
+      )}
     </View>
+  );
+}
+
+function SegmentTab({
+  label,
+  icon,
+  on,
+  onPress,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  on: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={[styles.segTab, on && { backgroundColor: color.ink }]}
+    >
+      {icon}
+      <Text style={[styles.segLabel, on && { color: color.onInk }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function OtherWay({
+  icon,
+  label,
+  note,
+  onPress,
+  last,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  note: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.otherRow, last && { borderBottomWidth: 0 }]}>
+      {icon}
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={type.bodyMedium}>{label}</Text>
+        <Text style={type.small}>{note}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -359,53 +477,6 @@ function Duplicate({ existing }: { existing: Recipe }) {
   );
 }
 
-function CollectionPicker({
-  collections,
-  picked,
-  onToggle,
-  label,
-}: {
-  collections: CollectionWithCount[];
-  picked: Set<string>;
-  onToggle: (id: string) => void;
-  label: string;
-}) {
-  if (collections.length === 0) return null;
-  return (
-    <View style={{ gap: 10 }}>
-      <Text style={type.eyebrow}>
-        {label} <Text style={styles.pickAny}>· pick any</Text>
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -space.gutter }}
-        contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 14, paddingVertical: 4 }}
-        accessibilityLabel="Collections, pick any"
-      >
-        {collections.map((c) => {
-          const on = picked.has(c.id);
-          return (
-            <Pressable
-              key={c.id}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={c.name}
-              onPress={() => onToggle(c.id)}
-              style={styles.col}
-            >
-              <View style={[styles.colRing, { borderColor: on ? color.ink : color.border }]}>
-                <View style={[styles.colDot, { backgroundColor: c.tone }]} />
-              </View>
-              <Text style={[styles.colName, on && { fontFamily: font.semibold }]}>{c.name}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
@@ -416,7 +487,34 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cancel: { fontFamily: font.medium, fontSize: 15, color: color.ink, textDecorationLine: 'underline' },
-  body: { paddingHorizontal: space.gutter, paddingTop: 10, paddingBottom: 40, gap: 18 },
+  top: { paddingHorizontal: space.gutter, paddingTop: 10, paddingBottom: 18, gap: 18 },
+  segment: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: color.borderSoft,
+  },
+  segTab: {
+    flex: 1,
+    height: 40,
+    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  segLabel: { fontFamily: font.medium, fontSize: 14, color: color.muted },
+  otherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 60,
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+  },
+  body: { paddingHorizontal: space.gutter, paddingTop: 0, paddingBottom: 40, gap: 18 },
   field: {
     height: 54,
     borderRadius: 27,
@@ -480,11 +578,6 @@ const styles = StyleSheet.create({
   foundTitle: { fontFamily: font.display, fontSize: 21, lineHeight: 26, color: color.ink },
   problem: { padding: 20, borderRadius: 24, backgroundColor: color.surface, gap: 8 },
   problemBody: { fontFamily: font.body, fontSize: 14, lineHeight: 21, color: color.body },
-  pickAny: { fontFamily: font.body, fontSize: 12, letterSpacing: 0, textTransform: 'none' },
-  col: { minWidth: 58, alignItems: 'center', gap: 6 },
-  colRing: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, padding: 2 },
-  colDot: { flex: 1, borderRadius: 26 },
-  colName: { fontFamily: font.medium, fontSize: 11, color: color.ink },
   busyBtn: {
     height: 56,
     borderRadius: 28,

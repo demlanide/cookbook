@@ -9,6 +9,7 @@ import { parsePage } from './website';
 
 const RECIPE: Extraction = {
   status: 'recipe',
+  creditedTo: null,
   title: 'Crispy Gochujang Salmon Bowl',
   servings: 2,
   totalMinutes: 25,
@@ -196,10 +197,59 @@ describe('POST /import', () => {
       body: JSON.stringify({ url: 'https://www.tiktok.com/@cookwithmaya/video/7341' }),
     });
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, via: 'caption', draft: { title: 'Crispy Gochujang Salmon Bowl' } });
+    expect(await res.json()).toMatchObject({
+      ok: true,
+      via: 'caption',
+      draft: { title: 'Crispy Gochujang Salmon Bowl' },
+    });
   });
   it('rejects a malformed body', async () => {
     const res = await createApp({ importDeps: deps() }).request('/import', { method: 'POST', body: 'nope' });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('POST /import/images', () => {
+  const body = (kind: string, images: string[]) => ({
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ kind, images }),
+  });
+  const img = 'A'.repeat(200);
+
+  it('reads screenshots and credits the creator seen in them', async () => {
+    const extract = vi.fn<ImportDeps['extract']>().mockResolvedValue({ ...RECIPE, creditedTo: '@honeyandgarlic' });
+    const res = await createApp({ importDeps: deps({ extract }) }).request(
+      '/import/images',
+      body('screenshots', [img, img]),
+    );
+    const json = await res.json();
+    expect(json).toMatchObject({
+      ok: true,
+      via: 'images',
+      draft: { source: { platform: 'screenshot', url: null, author: '@honeyandgarlic' } },
+    });
+    expect(extract.mock.calls[0][0]).toMatchObject({ imagesAre: 'screenshots', frames: [img, img] });
+  });
+
+  it('marks cookbook photos and rejects too many images', async () => {
+    const app = createApp({ importDeps: deps() });
+    const ok = await (await app.request('/import/images', body('cookbook', [img]))).json();
+    expect(ok.draft.source.platform).toBe('cookbook');
+    const tooMany = await app.request('/import/images', body('screenshots', Array(7).fill(img)));
+    expect(tooMany.status).toBe(400);
+  });
+});
+
+describe('POST /nutrition', () => {
+  it('returns the estimate', async () => {
+    const nutrition = { kcal: 400, protein: 20, carbs: 40, fat: 15, fiber: 5, sodium: 600 };
+    const app = createApp({ estimateNutrition: async () => nutrition });
+    const res = await app.request('/nutrition', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Soup', servings: 2, ingredients: [{ name: 'Carrot', quantity: 2, unit: '' }] }),
+    });
+    expect(await res.json()).toEqual({ ok: true, nutrition });
   });
 });

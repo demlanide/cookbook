@@ -32,7 +32,9 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="recipe/[id]" />
+        <Stack.Screen name="recipe/[id]/index" />
+        <Stack.Screen name="recipe/[id]/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="import" options={{ presentation: 'modal' }} />
       </Stack>
     </SQLiteProvider>

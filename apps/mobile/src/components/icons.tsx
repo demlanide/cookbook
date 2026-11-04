@@ -36,6 +36,21 @@ export const Basket = (p: IconProps) =>
   stroke(p, ['M5 8h14l-1.4 10.2a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8z', 'M9 8V6a3 3 0 0 1 6 0v2'], 1.6);
 export const Pencil = (p: IconProps) => stroke(p, ['M4 20h4L19 9l-4-4L4 16z'], 1.6);
 export const Trash = (p: IconProps) => stroke(p, ['M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'], 1.6);
+export const ShareIcon = (p: IconProps) =>
+  stroke(p, ['M12 15V3M7.5 7.5 12 3l4.5 4.5', 'M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'], 1.6);
+export const Copy = (p: IconProps) =>
+  stroke(
+    p,
+    [
+      'M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z',
+      'M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
+    ],
+    1.6,
+  );
+export const Camera = (p: IconProps) =>
+  stroke(p, ['M4 8h3l2-3h6l2 3h3v11H4z', 'M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'], 1.6);
+export const Phone = (p: IconProps) =>
+  stroke(p, ['M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z', 'M10 18.5h4'], 1.8);
 export const Warning = (p: IconProps) => stroke(p, ['M12 3 2.5 20h19z', 'M12 10v4M12 17h.01']);
 
 export function Search(p: IconProps) {

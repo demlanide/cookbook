@@ -36,7 +36,15 @@
           "imageWidth": 76
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ladle opens your photos when you pick screenshots of a recipe or a cover photo.",
+          "cameraPermission": "Ladle uses the camera to scan a page of a cookbook.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

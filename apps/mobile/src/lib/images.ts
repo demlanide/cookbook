@@ -23,6 +23,20 @@ export async function saveCoverImage(remoteUrl: string | null, recipeId: string)
   }
 }
 
+/** Copies a photo picked on the phone (screenshot, cookbook page, new cover) into the app's own folder. */
+export function saveLocalCover(localUri: string | null, recipeId: string): string | null {
+  if (!localUri) return null;
+  try {
+    const folder = dir();
+    folder.create({ idempotent: true, intermediates: true });
+    const target = new File(folder, `${recipeId}-${Date.now()}.jpg`);
+    new File(localUri).copy(target);
+    return target.uri;
+  } catch {
+    return null;
+  }
+}
+
 export function deleteCoverImage(uri: string | null) {
   if (!uri) return;
   try {

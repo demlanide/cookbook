@@ -2,16 +2,10 @@ import type { RecipeDraft } from './recipe';
 
 /** Why an import did not produce a recipe. Each maps to its own copy on the error screen. */
 export type ImportErrorCode =
-  | 'invalid_link'
-  | 'no_recipe'
-  | 'private'
-  | 'not_found'
-  | 'unsupported'
-  | 'too_long'
-  | 'failed';
+  'invalid_link' | 'no_recipe' | 'private' | 'not_found' | 'unsupported' | 'too_long' | 'failed';
 
 /** How the recipe was found; the cheaper the better. */
-export type ImportVia = 'page' | 'caption' | 'linked_page' | 'video';
+export type ImportVia = 'page' | 'caption' | 'linked_page' | 'video' | 'images';
 
 /** Body of POST /import. */
 export type ImportResponse =

@@ -58,7 +58,12 @@ async function fromWebsite(url: URL, platform: Platform, deps: ImportDeps): Prom
     texts: pageTexts(page),
   });
   if (x.status !== 'recipe') return fail('no_recipe', 'No recipe on this page');
-  return done(x, { platform, url, author: page.siteName ?? page.author ?? url.hostname.replace(/^www\./, '') }, page.imageUrl, 'page');
+  return done(
+    x,
+    { platform, url, author: page.siteName ?? page.author ?? url.hostname.replace(/^www\./, '') },
+    page.imageUrl,
+    'page',
+  );
 }
 
 async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Promise<ImportResult> {
@@ -80,7 +85,10 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
     try {
       const page = parsePage(await deps.fetchPage(linked));
       if (page.recipeJsonLd) {
-        const x = await deps.extract({ sourceLabel: `${label}, linked page ${linked.hostname}`, texts: pageTexts(page) });
+        const x = await deps.extract({
+          sourceLabel: `${label}, linked page ${linked.hostname}`,
+          texts: pageTexts(page),
+        });
         if (x.status === 'recipe') return done(x, source, post.thumbnailUrl ?? page.imageUrl, 'linked_page');
       }
     } catch {
@@ -120,7 +128,8 @@ function pageTexts(page: PageContent) {
       ];
 }
 
-const SOCIAL = /(^|\.)(tiktok|instagram|youtube|youtu|facebook|fb|twitter|x|threads|pinterest|linktr|snapchat)\.[a-z]+$/i;
+const SOCIAL =
+  /(^|\.)(tiktok|instagram|youtube|youtu|facebook|fb|twitter|x|threads|pinterest|linktr|snapchat)\.[a-z]+$/i;
 
 /** First link in a caption that points to a regular website rather than another social profile. */
 export function findSiteLink(caption: string): URL | null {

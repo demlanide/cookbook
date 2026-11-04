@@ -155,6 +155,35 @@ export async function addRecipeToCollections(db: SQLiteDatabase, recipeId: strin
   }
 }
 
+/** Saves edits to a recipe's content. Notes, cooking history and creation date stay. */
+export async function updateRecipe(
+  db: SQLiteDatabase,
+  id: string,
+  draft: RecipeDraft,
+  opts: { imageUri?: string | null; collectionIds?: string[] } = {},
+) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE recipes SET title = ?, source_platform = ?, source_url = ?, source_author = ?, total_minutes = ?,
+         servings = ?, ingredients = ?, steps = ?, nutrition = ?, updated_at = ?${opts.imageUri !== undefined ? ', image_uri = ?' : ''}
+       WHERE id = ?`,
+      draft.title,
+      draft.source.platform,
+      draft.source.url,
+      draft.source.author,
+      draft.totalMinutes,
+      draft.servings,
+      JSON.stringify(draft.ingredients),
+      JSON.stringify(draft.steps),
+      draft.nutrition ? JSON.stringify(draft.nutrition) : null,
+      now(),
+      ...(opts.imageUri !== undefined ? [opts.imageUri] : []),
+      id,
+    );
+  });
+  if (opts.collectionIds) await setRecipeCollections(db, id, opts.collectionIds);
+}
+
 export async function setRecipeNotes(db: SQLiteDatabase, id: string, notes: string) {
   await db.runAsync('UPDATE recipes SET notes = ?, updated_at = ? WHERE id = ?', notes, now(), id);
 }

@@ -145,7 +145,8 @@ async function ytDlp(args: string[], timeout: number) {
     if (/private|login|log in|sign in|age.restricted|members.only|not available to you/i.test(stderr)) {
       throw new MediaError(stderr, 'private');
     }
-    if (/404|not found|removed|deleted|unavailable|does not exist/i.test(stderr)) throw new MediaError(stderr, 'not_found');
+    if (/404|not found|removed|deleted|unavailable|does not exist/i.test(stderr))
+      throw new MediaError(stderr, 'not_found');
     if (/unsupported url/i.test(stderr)) throw new MediaError(stderr, 'unsupported');
     if (/max-filesize|larger than max/i.test(stderr)) throw new MediaError(stderr, 'too_long');
     throw new MediaError(stderr, 'failed');

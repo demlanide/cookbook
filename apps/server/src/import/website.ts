@@ -34,7 +34,8 @@ export async function fetchPage(url: URL, signal?: AbortSignal): Promise<string>
       redirect: 'manual',
       signal,
       headers: {
-        'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        'user-agent':
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
         accept: 'text/html,application/xhtml+xml',
         'accept-language': 'en-US,en;q=0.9',
       },
@@ -44,7 +45,8 @@ export async function fetchPage(url: URL, signal?: AbortSignal): Promise<string>
       continue;
     }
     if (res.status === 404 || res.status === 410) throw new FetchError(`Page not found (${res.status})`, 'not_found');
-    if (res.status === 401 || res.status === 403 || res.status === 429) throw new FetchError(`Site refused (${res.status})`, 'blocked');
+    if (res.status === 401 || res.status === 403 || res.status === 429)
+      throw new FetchError(`Site refused (${res.status})`, 'blocked');
     if (!res.ok) throw new FetchError(`HTTP ${res.status}`, 'unreachable');
     const buf = await res.arrayBuffer();
     return new TextDecoder().decode(buf.slice(0, MAX_HTML_BYTES));

@@ -1,6 +1,6 @@
 import type { ImportErrorCode } from '@ladle/shared';
 
-export type ImportProblem = ImportErrorCode | 'offline';
+export type ImportProblem = ImportErrorCode | 'offline' | 'no_recipe_images';
 
 /** Copy for each way an import can fail, from the "Import failed" design. */
 export const IMPORT_PROBLEMS: Record<ImportProblem, { tag: string; title: string; body: string; retry: boolean }> = {
@@ -8,6 +8,12 @@ export const IMPORT_PROBLEMS: Record<ImportProblem, { tag: string; title: string
     tag: 'No recipe found',
     title: 'This post has no written recipe',
     body: 'We read the caption, listened to the video and looked at the text on screen, but found no ingredients. Creators often put the recipe in a comment or on their site: paste that link instead.',
+    retry: false,
+  },
+  no_recipe_images: {
+    tag: 'No recipe found',
+    title: 'We couldn’t find a recipe here',
+    body: 'Make sure the ingredient list is in the picture. For a video, screenshot the caption and the comment with the recipe.',
     retry: false,
   },
   private: {

@@ -1,0 +1,107 @@
+import { Hono, type Context } from 'hono';
+import { createMiddleware } from 'hono/factory';
+import { z } from 'zod';
+
+import {
+  appleSignIn,
+  AuthError,
+  deleteUser,
+  finishEmailSignIn,
+  signOut,
+  startEmailSignIn,
+  userForToken,
+  verifyAppleToken,
+  type AppleIdentity,
+  type User,
+} from '../auth';
+import type { Db } from '../db';
+import { signInEmail, type SendEmail } from '../email';
+
+export type Env = { Variables: { user: User; token: string } };
+
+export function bearer(c: Context): string | undefined {
+  return c.req.header('Authorization')?.match(/^Bearer (\S+)$/)?.[1];
+}
+
+/** Rejects requests without a valid session; puts the user on the context. */
+export function requireUser(db: Db) {
+  return createMiddleware<Env>(async (c, next) => {
+    const token = bearer(c);
+    const user = userForToken(db, token);
+    if (!user || !token) return c.json({ ok: false, error: 'signed_out', message: 'Sign in again' }, 401);
+    c.set('user', user);
+    c.set('token', token);
+    await next();
+  });
+}
+
+export type AccountDeps = {
+  db: Db;
+  sendEmail: SendEmail;
+  verifyApple?: (identityToken: string) => Promise<AppleIdentity>;
+};
+
+const EmailStart = z.object({ email: z.string().max(300) });
+const EmailVerify = z.object({ email: z.string().max(300), code: z.string().max(20) });
+const Apple = z.object({
+  identityToken: z.string().min(20).max(8000),
+  name: z.string().max(200).nullable().optional(),
+});
+
+/** Sign-in by emailed code or with Apple; the session is a bearer token kept in the iPhone keychain. */
+export function accountRoutes({ db, sendEmail, verifyApple = verifyAppleToken }: AccountDeps) {
+  const r = new Hono<Env>();
+  const authFail = (c: Context, err: unknown) => {
+    if (err instanceof AuthError) return c.json({ ok: false, error: err.code, message: err.message }, 400);
+    throw err;
+  };
+
+  r.post('/auth/email/start', async (c) => {
+    const body = EmailStart.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, error: 'invalid_email', message: 'Send { email }' }, 400);
+    try {
+      const { email, code } = startEmailSignIn(db, body.data.email);
+      const mail = signInEmail(code);
+      await sendEmail(email, mail.subject, mail.text);
+      return c.json({ ok: true, email });
+    } catch (err) {
+      return authFail(c, err);
+    }
+  });
+
+  r.post('/auth/email/verify', async (c) => {
+    const body = EmailVerify.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, error: 'wrong_code', message: 'Send { email, code }' }, 400);
+    try {
+      return c.json({ ok: true, ...finishEmailSignIn(db, body.data.email, body.data.code) });
+    } catch (err) {
+      return authFail(c, err);
+    }
+  });
+
+  r.post('/auth/apple', async (c) => {
+    const body = Apple.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, error: 'invalid_token', message: 'Send { identityToken }' }, 400);
+    try {
+      const identity = await verifyApple(body.data.identityToken);
+      return c.json({ ok: true, ...appleSignIn(db, identity, body.data.name?.trim() || null) });
+    } catch (err) {
+      return authFail(c, err);
+    }
+  });
+
+  r.get('/me', requireUser(db), (c) => c.json({ ok: true, user: c.get('user') }));
+
+  r.post('/auth/signout', requireUser(db), (c) => {
+    signOut(db, c.get('token'));
+    return c.json({ ok: true });
+  });
+
+  /** App Store rule: people can delete their account from inside the app. */
+  r.delete('/me', requireUser(db), (c) => {
+    deleteUser(db, c.get('user').id);
+    return c.json({ ok: true });
+  });
+
+  return r;
+}

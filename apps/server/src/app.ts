@@ -5,9 +5,15 @@ import { z } from 'zod';
 
 import { Ingredient } from '@ladle/shared';
 
+import type { AppleIdentity } from './auth';
+import { openDb, type Db } from './db';
+import { sendEmail, type SendEmail } from './email';
 import { importFromImages, MAX_IMAGES } from './import/images';
 import { estimateNutrition, type NutritionInput } from './import/nutrition';
 import { importRecipe, liveDeps, type ImportDeps } from './import/pipeline';
+import { recordImport } from './discover';
+import { accountRoutes } from './routes/account';
+import { adminRoutes, discoverRoutes } from './routes/discover';
 
 const ImportBody = z.object({ url: z.string().min(1).max(2000) });
 
@@ -24,7 +30,12 @@ const NutritionBody = z.object({
 });
 
 export type AppDeps = {
+  /** Defaults to an in-memory database, for tests. */
+  db?: Db;
+  sendEmail?: SendEmail;
+  verifyApple?: (identityToken: string) => Promise<AppleIdentity>;
   importDeps?: ImportDeps;
+  adminToken?: string | null;
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
 };
 
@@ -33,8 +44,13 @@ export function createApp(deps: AppDeps = {}) {
   const app = new Hono();
   if (process.env.NODE_ENV !== 'test') app.use(logger());
   const importDeps = deps.importDeps ?? liveDeps;
+  const db = deps.db ?? openDb(':memory:');
 
   app.get('/health', (c) => c.json({ ok: true }));
+  const mail = deps.sendEmail ?? sendEmail;
+  app.route('/', accountRoutes({ db, sendEmail: mail, verifyApple: deps.verifyApple }));
+  app.route('/', discoverRoutes({ db, sendEmail: mail }));
+  app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
 
   /**
    * Reads a recipe from a link. Answers 200 with { ok: true, draft } or { ok: false, error }
@@ -45,6 +61,8 @@ export function createApp(deps: AppDeps = {}) {
     const body = ImportBody.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, error: 'invalid_link', message: 'Send { url }' }, 400);
     const result = await importRecipe(body.data.url, importDeps);
+    // Kept for Discover; it only appears there once someone saves it.
+    if (result.ok) recordImport(db, result);
     if (!result.ok && result.error === 'failed') console.error('import failed', body.data.url, result.message);
     // The app tells people unsupported sites are logged so support can be added.
     if (!result.ok && result.error === 'unsupported') {

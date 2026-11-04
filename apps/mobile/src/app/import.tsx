@@ -17,6 +17,7 @@ import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollec
 import { useDbQuery } from '@/db/use-db-query';
 import { importFromLink, OfflineError } from '@/lib/api';
 import { collectionsLabel, recipeMeta } from '@/lib/format';
+import { publishImport } from '@/lib/discover';
 import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
 import { takePhoto, type PickedImage } from '@/lib/photos';
@@ -144,6 +145,7 @@ export default function ImportScreen() {
       const id = randomUUID();
       const imageUri = await saveCoverImage(phase.thumbnailUrl, id);
       await insertRecipe(db, phase.draft, { id, imageUri, collectionIds: [...picked] });
+      publishImport(db, phase.draft.source.url);
       router.replace(`/recipe/${id}`);
     } finally {
       setSaving(false);

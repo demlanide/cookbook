@@ -16,12 +16,15 @@ export function CollectionsSheet({
   recipeId,
   recipeTitle,
   current,
+  onSave,
 }: {
   visible: boolean;
   onClose: () => void;
-  recipeId: string;
+  recipeId?: string;
   recipeTitle: string;
   current: string[];
+  /** Instead of updating a saved recipe: e.g. save a Discover recipe into these collections. */
+  onSave?: (collectionIds: string[]) => Promise<void>;
 }) {
   const db = useSQLiteContext();
   const collections = useDbQuery(listCollections, []) ?? [];
@@ -58,7 +61,8 @@ export function CollectionsSheet({
   };
 
   const save = async () => {
-    await setRecipeCollections(db, recipeId, [...picked]);
+    if (onSave) await onSave([...picked]);
+    else if (recipeId) await setRecipeCollections(db, recipeId, [...picked]);
     onClose();
   };
 

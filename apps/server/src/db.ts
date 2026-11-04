@@ -1,0 +1,119 @@
+import Database from 'better-sqlite3';
+
+export type Db = Database.Database;
+
+/**
+ * Ordered schema migrations. Never edit a shipped entry: append a new one.
+ * The index + 1 is stored in PRAGMA user_version.
+ */
+const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY NOT NULL,
+    email TEXT UNIQUE,
+    apple_sub TEXT UNIQUE,
+    name TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  -- Bearer tokens, stored hashed.
+  CREATE TABLE sessions (
+    token_hash TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    last_used_at TEXT NOT NULL
+  );
+  CREATE INDEX sessions_user ON sessions (user_id);
+
+  -- One pending sign-in code per address, stored hashed.
+  CREATE TABLE email_codes (
+    email TEXT PRIMARY KEY NOT NULL,
+    code_hash TEXT NOT NULL,
+    sent_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0
+  );
+  `,
+  `
+  -- Recipes read from public links. 'pending' until someone saves one, 'live' in Discover,
+  -- 'removed' at the creator's request (and never brought back by a later import).
+  CREATE TABLE discover_recipes (
+    id TEXT PRIMARY KEY NOT NULL,
+    source_url TEXT NOT NULL UNIQUE,
+    platform TEXT NOT NULL,
+    author TEXT,
+    title TEXT NOT NULL,
+    servings INTEGER NOT NULL,
+    total_minutes INTEGER,
+    ingredients TEXT NOT NULL,
+    steps TEXT NOT NULL,
+    nutrition TEXT,
+    image_url TEXT,
+    view_count INTEGER,
+    posted_at TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    credit_name TEXT,
+    credit_url TEXT,
+    verified INTEGER NOT NULL DEFAULT 0,
+    save_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX discover_status ON discover_recipes (status);
+  CREATE INDEX discover_author ON discover_recipes (platform, author);
+
+  CREATE TABLE follows (
+    user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    creator TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, creator)
+  );
+
+  -- "Is this your recipe?" requests, handled by hand after the creator confirms by DM.
+  CREATE TABLE creator_requests (
+    id TEXT PRIMARY KEY NOT NULL,
+    recipe_id TEXT NOT NULL REFERENCES discover_recipes (id) ON DELETE CASCADE,
+    action TEXT NOT NULL,
+    credit_to TEXT,
+    email TEXT NOT NULL,
+    code TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL,
+    resolved_at TEXT
+  );
+
+  -- The Edit: numbered, hand-picked collections.
+  CREATE TABLE edits (
+    id TEXT PRIMARY KEY NOT NULL,
+    number INTEGER NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    blurb TEXT NOT NULL,
+    published_at TEXT NOT NULL
+  );
+  CREATE TABLE edit_recipes (
+    edit_id TEXT NOT NULL REFERENCES edits (id) ON DELETE CASCADE,
+    recipe_id TEXT NOT NULL REFERENCES discover_recipes (id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (edit_id, recipe_id)
+  );
+  `,
+];
+
+export function openDb(file: string): Db {
+  const db = new Database(file);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  migrate(db);
+  return db;
+}
+
+function migrate(db: Db) {
+  const current = db.pragma('user_version', { simple: true }) as number;
+  if (current >= MIGRATIONS.length) return;
+  db.transaction(() => {
+    for (let v = current; v < MIGRATIONS.length; v++) db.exec(MIGRATIONS[v]);
+    db.pragma(`user_version = ${MIGRATIONS.length}`);
+  })();
+}
+
+export const nowIso = () => new Date().toISOString();

@@ -1,0 +1,220 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { EditDetail } from '@ladle/shared';
+
+import { CollectionsSheet } from '@/components/collections-sheet';
+import { DiscoverArt } from '@/components/discover-cards';
+import { useDiscoverSave } from '@/components/discover-save';
+import { Bookmark, ChevronLeft } from '@/components/icons';
+import { CircleButton, Display, Eyebrow, PrimaryButton, SecondaryButton } from '@/components/ui';
+import { addRecipeToCollections, createCollection } from '@/db/repo';
+import { fetchEdit, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
+import { plural } from '@/lib/format';
+import { color, font, space, type } from '@/theme';
+
+/** The Edit: a numbered, hand-picked collection from Discover. */
+export default function EditScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const edit = useRemote(() => fetchEdit(id), [id]);
+  if (!edit.data) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingHorizontal: space.gutter, gap: 20 }]}>
+        <CircleButton onPress={() => router.back()} accessibilityLabel="Back to Discover">
+          <ChevronLeft />
+        </CircleButton>
+        {edit.error && (
+          <>
+            <Text style={type.body}>{edit.error}</Text>
+            <SecondaryButton label="Try again" onPress={edit.reload} />
+          </>
+        )}
+      </View>
+    );
+  }
+  return <EditView edit={edit.data} />;
+}
+
+function EditView({ edit }: { edit: EditDetail }) {
+  const db = useSQLiteContext();
+  const insets = useSafeAreaInsets();
+  const { save, savedId, sheet } = useDiscoverSave();
+  const [savingAll, setSavingAll] = useState(false);
+  const [allSheet, setAllSheet] = useState(false);
+  const unsaved = edit.recipes.filter((r) => !savedId(r));
+
+  /** Saves every recipe of the Edit not yet in the library. Returns the library ids. */
+  const saveAll = async (collectionIds: string[]) => {
+    setSavingAll(true);
+    try {
+      const ids: string[] = [];
+      for (const card of edit.recipes) {
+        const local = savedId(card);
+        ids.push(local ?? (await saveFromDiscover(db, await fetchRecipe(card.id), collectionIds)));
+      }
+      return ids;
+    } catch {
+      Alert.alert('Not everything was saved', 'Check your connection and try again.');
+      return null;
+    } finally {
+      setSavingAll(false);
+    }
+  };
+
+  /** Saves the Edit as a collection and opens "Plan from collection" on it. */
+  const plan = async () => {
+    const collectionId = await createCollection(db, edit.title);
+    if (await saveAll([collectionId])) {
+      for (const card of edit.recipes) {
+        const local = savedId(card);
+        if (local) await addRecipeToCollections(db, local, [collectionId]);
+      }
+      router.push({ pathname: '/meals/plan', params: { collectionId } });
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+        <View style={[styles.hero, { paddingTop: insets.top + 60 }]}>
+          {edit.recipes.slice(0, 3).map((r, i) => (
+            <DiscoverArt key={r.id} card={r} style={[styles.arch, { marginTop: [30, 0, 50][i] }]} />
+          ))}
+          <View style={[styles.heroBar, { top: insets.top + 8 }]}>
+            <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to Discover">
+              <ChevronLeft />
+            </CircleButton>
+          </View>
+        </View>
+        <View style={styles.body}>
+          <View style={{ gap: 6 }}>
+            <Text style={type.source}>The Edit · No. {edit.number}</Text>
+            <Display size={36}>{edit.title}</Display>
+            <Text style={type.small}>
+              Curated by Ladle · {plural(edit.recipeCount, 'recipe')} from {plural(edit.creatorCount, 'creator')}
+            </Text>
+          </View>
+          {edit.blurb ? <Text style={[type.body, { lineHeight: 22, color: color.body }]}>{edit.blurb}</Text> : null}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <PrimaryButton
+              label={
+                unsaved.length === 0
+                  ? `All ${edit.recipeCount} saved`
+                  : savingAll
+                    ? 'Saving…'
+                    : `Save all ${edit.recipeCount}`
+              }
+              disabled={unsaved.length === 0 || savingAll}
+              onPress={() => setAllSheet(true)}
+              style={{ flex: 1, height: 52 }}
+            />
+            <SecondaryButton
+              label="Plan a week"
+              onPress={plan}
+              disabled={savingAll}
+              style={{ flex: 1, borderColor: color.ink, borderWidth: 1.5 }}
+            />
+          </View>
+          <View>
+            {edit.recipes.map((r, i) => {
+              const saved = !!savedId(r);
+              return (
+                <View key={r.id} style={styles.row}>
+                  <Text style={styles.num}>{String(i + 1).padStart(2, '0')}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/discover/${r.id}`)}
+                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                  >
+                    <DiscoverArt card={r} style={styles.thumb} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={styles.title} numberOfLines={2}>
+                        {r.title}
+                      </Text>
+                      <Text style={type.small}>
+                        {[r.creator, r.kcal !== null ? `${r.kcal} kcal` : null].filter(Boolean).join(' · ')}
+                      </Text>
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={saved ? `${r.title} is saved, open it` : `Save ${r.title}`}
+                    onPress={() => save(r)}
+                    style={[styles.saveBtn, saved && { backgroundColor: color.ink, borderColor: color.ink }]}
+                  >
+                    <Bookmark size={14} filled={saved} color={saved ? color.onInk : color.ink} />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+          <Eyebrow style={{ textAlign: 'center' }}>Every recipe links to its creator</Eyebrow>
+        </View>
+      </ScrollView>
+      {sheet}
+      <CollectionsSheet
+        visible={allSheet}
+        onClose={() => setAllSheet(false)}
+        recipeTitle={`All ${edit.recipeCount} recipes from this Edit`}
+        current={[]}
+        onSave={async (ids) => {
+          await saveAll(ids);
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.bg },
+  hero: {
+    height: 300,
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: space.gutter,
+    backgroundColor: color.surface,
+    overflow: 'hidden',
+  },
+  arch: {
+    flex: 1,
+    height: 260,
+    borderTopLeftRadius: 80,
+    borderTopRightRadius: 80,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+  },
+  heroBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
+  body: {
+    marginTop: -28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: color.bg,
+    paddingTop: 22,
+    paddingHorizontal: space.gutter,
+    gap: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+  },
+  num: { width: 24, fontFamily: font.displayItalic, fontSize: 18, color: color.accent },
+  thumb: { width: 52, height: 52, borderRadius: 26 },
+  title: { fontFamily: font.display, fontSize: 16, lineHeight: 19, color: color.ink },
+  saveBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: color.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

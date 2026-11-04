@@ -55,6 +55,11 @@ export default function RootLayout() {
           <Stack.Screen name="shared" options={{ animation: 'none' }} />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
           <Stack.Screen name="profile" />
+          <Stack.Screen name="account/email" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="discover/list" />
+          <Stack.Screen name="discover/[id]" />
+          <Stack.Screen name="discover/edit/[id]" />
+          <Stack.Screen name="discover/claim/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="meals/add" options={{ presentation: 'modal' }} />
           <Stack.Screen name="meals/quick" options={{ presentation: 'modal' }} />
           <Stack.Screen name="meals/plan" options={{ presentation: 'modal' }} />

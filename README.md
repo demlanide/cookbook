@@ -49,6 +49,28 @@ pnpm typecheck   # all packages
 
 In development, a fresh install fills the library with sample recipes (see `apps/mobile/src/db/seed.ts`). To start over, delete the app from the simulator.
 
+## Accounts and Discover
+
+- **Sign-in**: Sign in with Apple, or a 6-digit code by email. Without `RESEND_API_KEY` the code is printed in the server log. On a real iPhone, Sign in with Apple needs a paid Apple Developer membership.
+- **Data**: the server keeps accounts and Discover in SQLite at `apps/server/data/ladle.db` (not committed).
+- **Discover** only shows recipes people saved from public links. The server keeps what it read itself, credits the creator and links to the original post. Saving from a link publishes it anonymously; people can turn that off in Profile.
+- **Creators** ask to remove, fix the credit or claim from "Is this your recipe?". You confirm it is them by DM with the code from the request, then apply it. Set `LADLE_ADMIN_TOKEN` in `apps/server/.env` (and `LADLE_ADMIN_EMAIL` to get an email per request):
+
+```sh
+T=your-admin-token
+curl -H "Authorization: Bearer $T" localhost:8787/admin/creator-requests
+curl -H "Authorization: Bearer $T" -H 'content-type: application/json' \
+  -d '{"approve":true}' localhost:8787/admin/creator-requests/<id>
+```
+
+- **The Edit**: create one from Discover recipe ids (`GET /admin/discover` lists them):
+
+```sh
+curl -H "Authorization: Bearer $T" -H 'content-type: application/json' \
+  -d '{"title":"Cozy soups, under 500 kcal","blurb":"…","recipeIds":["…","…"]}' localhost:8787/admin/edits
+```
+
+
 ## Build plan
 
 1. Foundation: monorepo, design tokens, Library and Recipe on local SQLite, server skeleton. **Done.**
@@ -56,5 +78,5 @@ In development, a fresh install fills the library with sample recipes (see `apps
 3. Screenshots, cookbook scan, typing a recipe in, editing. **Done.**
 4. Cook mode with timers, including on the Lock Screen. **Done: notifications when a timer ends and a Live Activity on the Lock Screen.**
 5. Meals and calories, groceries, onboarding. **Done: week plan with the calorie ring, quick add, plan from a collection, a merged grocery list by aisle, diet and allergy warnings, Profile.**
-6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow.
+6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow. **Accounts and Discover done; sync next.**
 7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units.

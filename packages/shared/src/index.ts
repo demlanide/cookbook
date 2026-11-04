@@ -8,3 +8,4 @@ export * from './week';
 export * from './goals';
 export * from './dietary';
 export * from './groceries';
+export * from './discover';

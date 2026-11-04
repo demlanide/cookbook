@@ -77,7 +77,8 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
 
   // 1. The caption. Most creators who write the recipe down put it here.
   const fromCaption = await deps.extract({ sourceLabel: label, texts: captionTexts });
-  if (fromCaption.status === 'recipe') return done(fromCaption, source, post.thumbnailUrl, 'caption');
+  const stats = { viewCount: post.viewCount ?? null, postedAt: post.postedAt ?? null };
+  if (fromCaption.status === 'recipe') return done(fromCaption, source, post.thumbnailUrl, 'caption', stats);
 
   // 2. A link in the caption to the creator's own site ("full recipe on my blog").
   const linked = findSiteLink(post.caption);
@@ -89,7 +90,7 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
           sourceLabel: `${label}, linked page ${linked.hostname}`,
           texts: pageTexts(page),
         });
-        if (x.status === 'recipe') return done(x, source, post.thumbnailUrl ?? page.imageUrl, 'linked_page');
+        if (x.status === 'recipe') return done(x, source, post.thumbnailUrl ?? page.imageUrl, 'linked_page', stats);
       }
     } catch {
       // The video itself is still worth trying.
@@ -104,7 +105,7 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
     frames: video.frames,
   });
   if (fromVideo.status !== 'recipe') return fail('no_recipe', 'No recipe in the caption or the video');
-  return done(fromVideo, source, post.thumbnailUrl, 'video');
+  return done(fromVideo, source, post.thumbnailUrl, 'video', stats);
 }
 
 function canonical(href: string | null | undefined): URL | null {
@@ -149,11 +150,13 @@ function done(
   source: { platform: Platform; url: URL; author: string | null },
   thumbnailUrl: string | null,
   via: ImportVia,
+  stats: { viewCount: number | null; postedAt: string | null } = { viewCount: null, postedAt: null },
 ): ImportResult {
   return {
     ok: true,
     via,
     thumbnailUrl,
+    stats,
     draft: { ...toDraftParts(x), source: { platform: source.platform, url: source.url.href, author: source.author } },
   };
 }

@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ALLERGEN_LABEL, DIET_LABEL, MACRO_SPLIT_LABEL, clampGoal, macroGoals, type MacroSplit } from '@ladle/shared';
 
+import { AppleButton } from '@/components/apple-button';
 import { ChevronLeft, ChevronRight } from '@/components/icons';
-import { Chip, CircleButton, Display, Eyebrow, Italic, Stepper, SwitchRow } from '@/components/ui';
+import { Chip, CircleButton, Display, Eyebrow, Italic, SecondaryButton, Stepper, SwitchRow } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings, saveSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { deleteAccount, signInWithApple, signOut } from '@/lib/account';
 import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
@@ -22,6 +24,19 @@ export default function ProfileScreen() {
   if (!settings || !recipes || !collections) return <View style={styles.screen} />;
 
   const cooked = recipes.reduce((s, r) => s + r.cookedCount, 0);
+  const account = settings.account;
+  const displayName = account?.name ?? account?.email?.split('@')[0] ?? null;
+  const fail = (err: unknown) => Alert.alert('That didn’t work', (err as Error).message);
+  const apple = () => signInWithApple(db).catch(fail);
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete your account?',
+      'Your backup and account are deleted from Ladle’s server. Recipes on this iPhone stay.',
+      [
+        { text: 'Keep it', style: 'cancel' },
+        { text: 'Delete account', style: 'destructive', onPress: () => deleteAccount(db).catch(fail) },
+      ],
+    );
   const m = macroGoals(settings.kcalGoal, settings.macroSplit);
   const diet = [
     ...settings.diets.map((d) => DIET_LABEL[d]),
@@ -48,12 +63,18 @@ export default function ProfileScreen() {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View style={styles.avatar} accessibilityElementsHidden>
-          <Text style={{ fontFamily: font.displayItalic, fontSize: 30, color: color.onInk }}>L</Text>
+          <Text style={{ fontFamily: font.displayItalic, fontSize: 30, color: color.onInk }}>
+            {(displayName ?? 'L').charAt(0).toUpperCase()}
+          </Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Display size={30}>
-            Your <Italic>kitchen</Italic>
-          </Display>
+          {displayName ? (
+            <Display size={30}>{displayName}</Display>
+          ) : (
+            <Display size={30}>
+              Your <Italic>kitchen</Italic>
+            </Display>
+          )}
           <Text style={type.small}>
             {plural(recipes.length, 'recipe')} · {plural(collections.length, 'collection')} · {cooked} cooked
           </Text>
@@ -124,11 +145,41 @@ export default function ProfileScreen() {
           note="How to use Save to Ladle in the Share menu"
           onPress={() => router.push('/onboarding/share?edit=1')}
         />
+        <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }}>
+          <SwitchRow
+            title="Share link imports to Discover"
+            note="Recipes you save from public posts appear in Discover, credited to their creator. Nobody sees who saved them."
+            value={settings.shareImports}
+            onChange={(shareImports) => saveSettings(db, { shareImports })}
+          />
+        </View>
         <LinkRow
           title="Always at home"
           note={settings.staples.length ? settings.staples.join(', ') : 'Nothing skipped on grocery lists'}
           onPress={() => router.navigate('/groceries')}
         />
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Display size={22}>Account</Display>
+        {account ? (
+          <>
+            <Text style={type.small}>
+              Signed in{account.email ? ` as ${account.email}` : ''}
+              {account.hasApple ? ' with Apple' : ''}. Your recipes are backed up.
+            </Text>
+            <SecondaryButton label="Sign out" onPress={() => signOut(db).catch(fail)} />
+            <Pressable accessibilityRole="button" onPress={confirmDelete} hitSlop={6} style={{ alignSelf: 'center' }}>
+              <Text style={[type.link, { color: color.accent, lineHeight: 32 }]}>Delete account</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Text style={type.small}>Sign in to back up your recipes and use them on your other devices.</Text>
+            <AppleButton onPress={apple} />
+            <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
+          </>
+        )}
       </View>
     </ScrollView>
   );

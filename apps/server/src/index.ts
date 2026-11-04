@@ -1,10 +1,18 @@
 import './env';
 
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+
 import { serve } from '@hono/node-server';
 
 import { createApp } from './app';
 import { config } from './config';
+import { openDb } from './db';
 
-serve({ fetch: createApp().fetch, port: config.port }, (info) => {
+mkdirSync(path.dirname(config.dbPath), { recursive: true });
+mkdirSync(config.dataDir, { recursive: true });
+const db = openDb(config.dbPath);
+
+serve({ fetch: createApp({ db }).fetch, port: config.port }, (info) => {
   console.log(`Ladle server on http://localhost:${info.port}`);
 });

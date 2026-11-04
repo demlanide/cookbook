@@ -1,0 +1,377 @@
+import { randomInt, randomUUID } from 'node:crypto';
+
+import {
+  findConflicts,
+  type CreatorRequestAction,
+  type DiscoverCard,
+  type DiscoverCategory,
+  type DiscoverCreator,
+  type DiscoverHome,
+  type DiscoverRecipe,
+  type DiscoverSort,
+  type EditDetail,
+  type EditSummary,
+  type ImportResponse,
+  type Ingredient,
+  type Nutrition,
+  type SourcePlatform,
+  type Step,
+} from '@ladle/shared';
+
+import { nowIso, type Db } from './db';
+
+type Row = {
+  id: string;
+  source_url: string;
+  platform: SourcePlatform;
+  author: string | null;
+  title: string;
+  servings: number;
+  total_minutes: number | null;
+  ingredients: string;
+  steps: string;
+  nutrition: string | null;
+  image_url: string | null;
+  view_count: number | null;
+  posted_at: string | null;
+  status: 'pending' | 'live' | 'removed';
+  credit_name: string | null;
+  credit_url: string | null;
+  verified: number;
+  save_count: number;
+  created_at: string;
+};
+
+/** Who the recipe is credited to: a correction from the creator wins over what the post said. */
+const creatorOf = (r: Row) => r.credit_name ?? r.author;
+const creatorKey = (platform: string, handle: string) => `${platform}:${handle.toLowerCase()}`;
+
+function card(r: Row): DiscoverCard {
+  const n = r.nutrition ? (JSON.parse(r.nutrition) as Nutrition) : null;
+  return {
+    id: r.id,
+    title: r.title,
+    creator: creatorOf(r),
+    platform: r.platform,
+    sourceUrl: r.source_url,
+    imageUrl: r.image_url,
+    totalMinutes: r.total_minutes,
+    kcal: n ? Math.round(n.kcal) : null,
+    protein: n ? Math.round(n.protein) : null,
+    viewCount: r.view_count,
+    saveCount: r.save_count,
+  };
+}
+
+/**
+ * Keeps what the server read from a public link, so Discover never relies on the phone's copy.
+ * A recipe the creator had removed stays removed.
+ */
+export function recordImport(db: Db, result: ImportResponse) {
+  if (!result.ok || !result.draft.source.url) return;
+  const d = result.draft;
+  const at = nowIso();
+  db.prepare(
+    `INSERT INTO discover_recipes (id, source_url, platform, author, title, servings, total_minutes, ingredients, steps,
+       nutrition, image_url, view_count, posted_at, created_at, updated_at)
+     VALUES (@id, @url, @platform, @author, @title, @servings, @minutes, @ingredients, @steps, @nutrition, @image, @views,
+       @posted, @at, @at)
+     ON CONFLICT (source_url) DO UPDATE SET
+       view_count = coalesce(excluded.view_count, view_count),
+       image_url = coalesce(excluded.image_url, image_url),
+       updated_at = excluded.updated_at`,
+  ).run({
+    id: randomUUID(),
+    url: d.source.url,
+    platform: d.source.platform,
+    author: d.source.author,
+    title: d.title,
+    servings: d.servings,
+    minutes: d.totalMinutes,
+    ingredients: JSON.stringify(d.ingredients),
+    steps: JSON.stringify(d.steps),
+    nutrition: d.nutrition ? JSON.stringify(d.nutrition) : null,
+    image: result.thumbnailUrl,
+    views: result.stats?.viewCount ?? null,
+    posted: result.stats?.postedAt ?? null,
+    at,
+  });
+}
+
+/** Someone saved a recipe they imported: it goes live in Discover. Returns its Discover id. */
+export function publishImport(db: Db, sourceUrl: string): string | null {
+  const row = db.prepare('SELECT id, status FROM discover_recipes WHERE source_url = ?').get(sourceUrl) as
+    { id: string; status: string } | undefined;
+  if (!row || row.status === 'removed') return null;
+  db.prepare(
+    `UPDATE discover_recipes SET status = 'live', save_count = save_count + 1, updated_at = ? WHERE id = ?`,
+  ).run(nowIso(), row.id);
+  return row.id;
+}
+
+/** Someone saved a recipe from Discover into their library. */
+export function countSave(db: Db, id: string) {
+  db.prepare(`UPDATE discover_recipes SET save_count = save_count + 1 WHERE id = ? AND status = 'live'`).run(id);
+}
+
+function liveRows(db: Db): Row[] {
+  return db.prepare(`SELECT * FROM discover_recipes WHERE status = 'live'`).all() as Row[];
+}
+
+/** Popular now: views and saves count, older posts fade. */
+function score(r: Row, now: number): number {
+  const age = (now - Date.parse(r.posted_at ?? r.created_at)) / 86_400_000;
+  return Math.log10((r.view_count ?? 0) + 1) + 2 * Math.log2(r.save_count + 1) - Math.max(0, age) / 30;
+}
+
+const nutritionOf = (r: Row) => (r.nutrition ? (JSON.parse(r.nutrition) as Nutrition) : null);
+
+const CATEGORY_TEST: Record<DiscoverCategory, (r: Row) => boolean> = {
+  trending: () => true,
+  quick: (r) => r.total_minutes !== null && r.total_minutes <= 30,
+  high_protein: (r) => {
+    const n = nutritionOf(r);
+    return !!n && (n.protein >= 30 || (n.kcal > 0 && (n.protein * 4) / n.kcal >= 0.3));
+  },
+  light: (r) => {
+    const n = nutritionOf(r);
+    return !!n && n.kcal < 500;
+  },
+  vegetarian: (r) =>
+    findConflicts(JSON.parse(r.ingredients) as Ingredient[], { diets: ['vegetarian'], allergies: [] }).length === 0,
+  air_fryer: (r) => /air[- ]?fr(y|ie)/i.test(`${r.title} ${r.steps}`),
+};
+
+export type ListQuery = {
+  category?: DiscoverCategory;
+  sort?: DiscoverSort;
+  q?: string;
+  /** Creator key from DiscoverCreator.key. */
+  creator?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { total: number; items: DiscoverCard[] } {
+  const q = query.q?.trim().toLowerCase();
+  let rows = liveRows(db).filter(CATEGORY_TEST[query.category ?? 'trending']);
+  if (query.creator) rows = rows.filter((r) => creatorOf(r) && creatorKey(r.platform, creatorOf(r)!) === query.creator);
+  if (q) {
+    rows = rows.filter((r) =>
+      [r.title, creatorOf(r) ?? '', ...(JSON.parse(r.ingredients) as Ingredient[]).map((i) => i.name)]
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    );
+  }
+  const sort = query.sort ?? 'views';
+  rows.sort((a, b) =>
+    sort === 'saves'
+      ? b.save_count - a.save_count
+      : sort === 'quickest'
+        ? (a.total_minutes ?? 999) - (b.total_minutes ?? 999)
+        : score(b, now) - score(a, now),
+  );
+  const offset = query.offset ?? 0;
+  return { total: rows.length, items: rows.slice(offset, offset + (query.limit ?? 40)).map(card) };
+}
+
+export function discoverHome(db: Db, userId: string | null, now = Date.now()): DiscoverHome {
+  const rows = liveRows(db);
+  const ranked = [...rows].sort((a, b) => score(b, now) - score(a, now));
+  const following = userId ? followedKeys(db, userId) : new Set<string>();
+  const byCreator = new Map<string, DiscoverCreator>();
+  for (const r of rows) {
+    const handle = creatorOf(r);
+    // Social handles only; websites are credited but not "followed".
+    if (!handle?.startsWith('@')) continue;
+    const key = creatorKey(r.platform, handle);
+    const c = byCreator.get(key) ?? {
+      key,
+      handle,
+      platform: r.platform,
+      recipeCount: 0,
+      following: following.has(key),
+    };
+    c.recipeCount++;
+    byCreator.set(key, c);
+  }
+  const creators = [...byCreator.values()].sort(
+    (a, b) => Number(b.following) - Number(a.following) || b.recipeCount - a.recipeCount,
+  );
+  return {
+    edits: listEdits(db).slice(0, 4),
+    trending: ranked.slice(0, 10).map(card),
+    quick: ranked.filter(CATEGORY_TEST.quick).slice(0, 4).map(card),
+    creators: creators.slice(0, 10),
+  };
+}
+
+export function getDiscoverRecipe(db: Db, id: string): DiscoverRecipe | null {
+  const r = db.prepare(`SELECT * FROM discover_recipes WHERE id = ? AND status = 'live'`).get(id) as Row | undefined;
+  if (!r) return null;
+  const handle = creatorOf(r);
+  const same = handle
+    ? (db
+        .prepare(
+          `SELECT * FROM discover_recipes WHERE status = 'live' AND platform = ? AND lower(coalesce(credit_name, author)) = ?`,
+        )
+        .all(r.platform, handle.toLowerCase()) as Row[])
+    : [r];
+  return {
+    ...card(r),
+    servings: r.servings,
+    ingredients: JSON.parse(r.ingredients) as Ingredient[],
+    steps: JSON.parse(r.steps) as Step[],
+    nutrition: nutritionOf(r),
+    postedAt: r.posted_at,
+    creditUrl: r.credit_url ?? r.source_url,
+    verified: r.verified === 1,
+    creatorRecipeCount: same.length,
+    moreFromCreator: same
+      .filter((x) => x.id !== r.id)
+      .sort((a, b) => b.save_count - a.save_count)
+      .slice(0, 6)
+      .map(card),
+  };
+}
+
+// ---------- Follows ----------
+
+function followedKeys(db: Db, userId: string): Set<string> {
+  const rows = db.prepare('SELECT creator FROM follows WHERE user_id = ?').all(userId) as { creator: string }[];
+  return new Set(rows.map((r) => r.creator));
+}
+
+export function setFollow(db: Db, userId: string, creator: string, on: boolean) {
+  if (on) {
+    db.prepare('INSERT OR IGNORE INTO follows (user_id, creator, created_at) VALUES (?, ?, ?)').run(
+      userId,
+      creator,
+      nowIso(),
+    );
+  } else {
+    db.prepare('DELETE FROM follows WHERE user_id = ? AND creator = ?').run(userId, creator);
+  }
+}
+
+// ---------- Creators ----------
+
+/**
+ * Records "Is this your recipe?". The code is sent to the credited account by DM by hand,
+ * and the request is applied once the creator confirms it (see the admin routes).
+ */
+export function createCreatorRequest(
+  db: Db,
+  input: { recipeId: string; action: CreatorRequestAction; creditTo: string | null; email: string },
+): { id: string; code: string } | null {
+  const exists = db.prepare(`SELECT 1 FROM discover_recipes WHERE id = ? AND status = 'live'`).get(input.recipeId);
+  if (!exists) return null;
+  const id = randomUUID();
+  const code = String(randomInt(100_000, 1_000_000));
+  db.prepare(
+    `INSERT INTO creator_requests (id, recipe_id, action, credit_to, email, code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, input.recipeId, input.action, input.creditTo, input.email, code, nowIso());
+  return { id, code };
+}
+
+export function listCreatorRequests(db: Db) {
+  return db
+    .prepare(
+      `SELECT q.*, r.title, r.platform, coalesce(r.credit_name, r.author) AS credited, r.source_url
+       FROM creator_requests q JOIN discover_recipes r ON r.id = q.recipe_id
+       WHERE q.status = 'pending' ORDER BY q.created_at`,
+    )
+    .all();
+}
+
+/** Applies a confirmed request. Remove and claim cover every recipe credited to the same account. */
+export function resolveCreatorRequest(db: Db, id: string, approve: boolean): boolean {
+  const q = db.prepare(`SELECT * FROM creator_requests WHERE id = ? AND status = 'pending'`).get(id) as
+    { recipe_id: string; action: CreatorRequestAction; credit_to: string | null } | undefined;
+  if (!q) return false;
+  db.transaction(() => {
+    if (approve) {
+      const at = nowIso();
+      if (q.action === 'remove') {
+        db.prepare(`UPDATE discover_recipes SET status = 'removed', updated_at = ? WHERE id = ?`).run(at, q.recipe_id);
+      } else if (q.action === 'fix' && q.credit_to) {
+        const isLink = /^https?:\/\//i.test(q.credit_to);
+        db.prepare(
+          `UPDATE discover_recipes SET ${isLink ? 'credit_url' : 'credit_name'} = ?, verified = 1, updated_at = ? WHERE id = ?`,
+        ).run(q.credit_to.trim(), at, q.recipe_id);
+      } else if (q.action === 'claim') {
+        const r = db
+          .prepare('SELECT platform, coalesce(credit_name, author) AS handle FROM discover_recipes WHERE id = ?')
+          .get(q.recipe_id) as { platform: string; handle: string | null };
+        db.prepare(
+          `UPDATE discover_recipes SET verified = 1, updated_at = ?
+           WHERE platform = ? AND lower(coalesce(credit_name, author)) = lower(?)`,
+        ).run(at, r.platform, r.handle);
+      }
+    }
+    db.prepare(`UPDATE creator_requests SET status = ?, resolved_at = ? WHERE id = ?`).run(
+      approve ? 'done' : 'rejected',
+      nowIso(),
+      id,
+    );
+  })();
+  return true;
+}
+
+// ---------- The Edit ----------
+
+export function listEdits(db: Db): EditSummary[] {
+  const edits = db.prepare('SELECT * FROM edits ORDER BY number DESC').all() as {
+    id: string;
+    number: number;
+    title: string;
+    blurb: string;
+  }[];
+  return edits
+    .map((e) => {
+      const rows = editRows(db, e.id);
+      return {
+        id: e.id,
+        number: e.number,
+        title: e.title,
+        blurb: e.blurb,
+        recipeCount: rows.length,
+        creatorCount: new Set(rows.map((r) => creatorOf(r)).filter(Boolean)).size,
+        imageUrl: rows.find((r) => r.image_url)?.image_url ?? null,
+      };
+    })
+    .filter((e) => e.recipeCount > 0);
+}
+
+function editRows(db: Db, editId: string): Row[] {
+  return db
+    .prepare(
+      `SELECT r.* FROM edit_recipes e JOIN discover_recipes r ON r.id = e.recipe_id
+       WHERE e.edit_id = ? AND r.status = 'live' ORDER BY e.position`,
+    )
+    .all(editId) as Row[];
+}
+
+export function getEdit(db: Db, id: string): EditDetail | null {
+  const summary = listEdits(db).find((e) => e.id === id);
+  return summary ? { ...summary, recipes: editRows(db, id).map(card) } : null;
+}
+
+export function createEdit(db: Db, input: { title: string; blurb: string; recipeIds: string[] }): string {
+  const id = randomUUID();
+  const next = (db.prepare('SELECT coalesce(max(number), 0) + 1 AS n FROM edits').get() as { n: number }).n;
+  db.transaction(() => {
+    db.prepare('INSERT INTO edits (id, number, title, blurb, published_at) VALUES (?, ?, ?, ?, ?)').run(
+      id,
+      next,
+      input.title,
+      input.blurb,
+      nowIso(),
+    );
+    input.recipeIds.forEach((rid, i) =>
+      db.prepare('INSERT OR IGNORE INTO edit_recipes (edit_id, recipe_id, position) VALUES (?, ?, ?)').run(id, rid, i),
+    );
+  })();
+  return id;
+}

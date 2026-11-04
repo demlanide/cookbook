@@ -11,4 +11,12 @@ export const config = {
   whisperModel: process.env.LADLE_WHISPER_MODEL ?? path.join(root, 'models', 'ggml-base.bin'),
   /** Longer videos are rarely single recipes and cost more to read. */
   maxVideoSeconds: Number(process.env.LADLE_MAX_VIDEO_SECONDS ?? 600),
+  /** SQLite file with accounts, Discover and synced libraries. */
+  dbPath: process.env.LADLE_DB ?? path.join(root, 'data', 'ladle.db'),
+  /** Where synced recipe photos are kept. */
+  dataDir: process.env.LADLE_DATA_DIR ?? path.join(root, 'data'),
+  /** Sign in with Apple tokens must be issued for this app. */
+  appleBundleId: process.env.LADLE_APPLE_BUNDLE_ID ?? 'app.ladle.ios',
+  /** Unlocks the /admin routes (claims, Edits). Unset: admin is off. */
+  adminToken: process.env.LADLE_ADMIN_TOKEN ?? null,
 };

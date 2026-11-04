@@ -1,0 +1,131 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+
+import { DISCOVER_CATEGORIES, DISCOVER_SORTS } from '@ladle/shared';
+
+import { userForToken } from '../auth';
+import { config } from '../config';
+import type { Db } from '../db';
+import {
+  countSave,
+  createCreatorRequest,
+  createEdit,
+  discoverHome,
+  getDiscoverRecipe,
+  getEdit,
+  listCreatorRequests,
+  listDiscover,
+  publishImport,
+  resolveCreatorRequest,
+  setFollow,
+} from '../discover';
+import type { SendEmail } from '../email';
+import { bearer, requireUser, type Env } from './account';
+
+const ListQuery = z.object({
+  category: z.enum(DISCOVER_CATEGORIES).optional(),
+  sort: z.enum(DISCOVER_SORTS).optional(),
+  q: z.string().max(100).optional(),
+  creator: z.string().max(200).optional(),
+  offset: z.coerce.number().int().min(0).max(10_000).optional(),
+});
+
+const Publish = z.object({ url: z.url().max(2000) });
+const Follow = z.object({ creator: z.string().min(3).max(200), on: z.boolean() });
+const CreatorRequest = z.object({
+  action: z.enum(['remove', 'fix', 'claim']),
+  creditTo: z.string().trim().max(300).nullable().optional(),
+  email: z.email().max(300),
+});
+
+/** Discover is free and needs no account; following creators does. */
+export function discoverRoutes({ db, sendEmail }: { db: Db; sendEmail: SendEmail }) {
+  const r = new Hono<Env>();
+
+  r.get('/discover', (c) => c.json({ ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null) }));
+
+  r.get('/discover/list', (c) => {
+    const q = ListQuery.safeParse(c.req.query());
+    if (!q.success) return c.json({ ok: false, message: 'Bad query' }, 400);
+    return c.json({ ok: true, ...listDiscover(db, q.data) });
+  });
+
+  r.get('/discover/recipes/:id', (c) => {
+    const recipe = getDiscoverRecipe(db, c.req.param('id'));
+    return recipe ? c.json({ ok: true, recipe }) : c.json({ ok: false, message: 'Not in Discover' }, 404);
+  });
+
+  r.get('/discover/edits/:id', (c) => {
+    const edit = getEdit(db, c.req.param('id'));
+    return edit ? c.json({ ok: true, edit }) : c.json({ ok: false, message: 'No such Edit' }, 404);
+  });
+
+  /** The phone saved a recipe it imported from this link. Anonymous: who saved it is not kept. */
+  r.post('/discover/publish', async (c) => {
+    const body = Publish.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, message: 'Send { url }' }, 400);
+    return c.json({ ok: true, id: publishImport(db, body.data.url) });
+  });
+
+  r.post('/discover/recipes/:id/save', (c) => {
+    countSave(db, c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  r.post('/discover/follow', requireUser(db), async (c) => {
+    const body = Follow.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, message: 'Send { creator, on }' }, 400);
+    setFollow(db, c.get('user').id, body.data.creator, body.data.on);
+    return c.json({ ok: true });
+  });
+
+  r.post('/discover/recipes/:id/creator-request', async (c) => {
+    const body = CreatorRequest.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, message: 'Check the email address' }, 400);
+    const { action, creditTo, email } = body.data;
+    if (action === 'fix' && !creditTo) return c.json({ ok: false, message: 'Say who to credit' }, 400);
+    const req = createCreatorRequest(db, { recipeId: c.req.param('id'), action, creditTo: creditTo ?? null, email });
+    if (!req) return c.json({ ok: false, message: 'Not in Discover' }, 404);
+    console.log(`creator request ${req.id}: ${action} for ${c.req.param('id')}, DM code ${req.code}`);
+    const admin = process.env.LADLE_ADMIN_EMAIL;
+    if (admin) {
+      await sendEmail(
+        admin,
+        `Creator request: ${action}`,
+        `Recipe ${c.req.param('id')}\nAction: ${action}\nCredit to: ${creditTo ?? '-'}\nReply to: ${email}\nDM code: ${req.code}\nRequest: ${req.id}`,
+      ).catch((err) => console.error('admin email failed', err));
+    }
+    return c.json({ ok: true });
+  });
+
+  return r;
+}
+
+const Resolve = z.object({ approve: z.boolean() });
+const NewEdit = z.object({
+  title: z.string().min(3).max(120),
+  blurb: z.string().max(600),
+  recipeIds: z.array(z.string()).min(1).max(40),
+});
+
+/** Owner-only routes. Off unless LADLE_ADMIN_TOKEN is set; send it as `Authorization: Bearer <token>`. */
+export function adminRoutes({ db, adminToken = config.adminToken }: { db: Db; adminToken?: string | null }) {
+  const r = new Hono();
+  r.use('/admin/*', async (c, next) => {
+    if (!adminToken || bearer(c) !== adminToken) return c.json({ ok: false }, 404);
+    await next();
+  });
+  r.get('/admin/creator-requests', (c) => c.json({ ok: true, requests: listCreatorRequests(db) }));
+  r.post('/admin/creator-requests/:id', async (c) => {
+    const body = Resolve.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, message: 'Send { approve }' }, 400);
+    return c.json({ ok: resolveCreatorRequest(db, c.req.param('id'), body.data.approve) });
+  });
+  r.post('/admin/edits', async (c) => {
+    const body = NewEdit.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, message: 'Send { title, blurb, recipeIds }' }, 400);
+    return c.json({ ok: true, id: createEdit(db, body.data) });
+  });
+  r.get('/admin/discover', (c) => c.json({ ok: true, ...listDiscover(db, { limit: 500 }) }));
+  return r;
+}

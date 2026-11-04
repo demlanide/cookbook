@@ -1,9 +1,12 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppleButton } from '@/components/apple-button';
 import { NumberedList } from '@/components/onboarding';
-import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import { Display, Eyebrow, Italic, SecondaryButton } from '@/components/ui';
+import { signInWithApple } from '@/lib/account';
 import { color, space, type } from '@/theme';
 
 const ARCH = {
@@ -13,9 +16,17 @@ const ARCH = {
   borderBottomRightRadius: 12,
 };
 
-/** First launch. Sign in with Apple or email arrives with accounts; until then recipes live on this iPhone. */
+/** First launch: sign in to back up and sync, or keep everything on this iPhone. */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
+  const db = useSQLiteContext();
+  const apple = async () => {
+    try {
+      if (await signInWithApple(db)) router.push('/onboarding/diet');
+    } catch (err) {
+      Alert.alert('Sign in didn’t work', (err as Error).message);
+    }
+  };
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <View
@@ -58,9 +69,17 @@ export default function WelcomeScreen() {
         />
       </View>
       <View style={{ paddingHorizontal: space.gutter, paddingBottom: Math.max(insets.bottom, 20) + 8, gap: 10 }}>
-        <PrimaryButton label="Get started" onPress={() => router.push('/onboarding/diet')} />
+        <AppleButton onPress={apple} />
+        <SecondaryButton
+          label="Continue with email"
+          onPress={() => router.push({ pathname: '/account/email', params: { next: 'onboarding' } })}
+          style={{ height: 56, borderRadius: 28, borderWidth: 1.5, borderColor: color.ink }}
+        />
+        <Pressable accessibilityRole="button" hitSlop={6} onPress={() => router.push('/onboarding/diet')}>
+          <Text style={[type.link, { lineHeight: 32, textAlign: 'center' }]}>Not now, keep recipes on this iPhone</Text>
+        </Pressable>
         <Text style={[type.small, { fontSize: 11, textAlign: 'center', lineHeight: 16 }]}>
-          Your recipes are saved on this iPhone.
+          An account backs up your recipes and syncs them across devices.
         </Text>
       </View>
     </View>

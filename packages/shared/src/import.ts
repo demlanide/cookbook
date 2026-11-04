@@ -9,5 +9,12 @@ export type ImportVia = 'page' | 'caption' | 'linked_page' | 'video' | 'images';
 
 /** Body of POST /import. */
 export type ImportResponse =
-  | { ok: true; draft: RecipeDraft; thumbnailUrl: string | null; via: ImportVia }
+  | {
+      ok: true;
+      draft: RecipeDraft;
+      thumbnailUrl: string | null;
+      via: ImportVia;
+      /** Public numbers about the post, for Discover. */
+      stats?: { viewCount: number | null; postedAt: string | null };
+    }
   | { ok: false; error: ImportErrorCode; message: string };

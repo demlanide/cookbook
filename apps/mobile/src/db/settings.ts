@@ -2,8 +2,12 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { DEFAULT_STAPLES, type Allergen, type BodyStats, type Diet, type MacroSplit } from '@ladle/shared';
 
-/** What the cook told us about themselves. Lives on this iPhone until accounts arrive. */
+/** The signed-in account, mirrored here so screens update; the session token is in the keychain. */
+export type Account = { id: string; email: string | null; name: string | null; hasApple: boolean };
+
+/** What the cook told us about themselves. */
 export type Settings = {
+  account: Account | null;
   onboarded: boolean;
   diets: Diet[];
   allergies: Allergen[];
@@ -16,9 +20,12 @@ export type Settings = {
   /** "Always at home": left off grocery lists. */
   staples: string[];
   notifyImports: boolean;
+  /** Recipes saved from public links appear in Discover, credited to their creator. Anonymous. */
+  shareImports: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
+  account: null,
   onboarded: false,
   diets: [],
   allergies: [],
@@ -28,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   body: null,
   staples: DEFAULT_STAPLES,
   notifyImports: false,
+  shareImports: true,
 };
 
 export async function getSettings(db: SQLiteDatabase): Promise<Settings> {

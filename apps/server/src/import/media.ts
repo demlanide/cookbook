@@ -16,6 +16,9 @@ export type PostInfo = {
   durationSeconds: number | null;
   /** Full post address after short links (vm.tiktok.com, youtu.be) are resolved. */
   canonicalUrl?: string | null;
+  /** Views and posting date, shown on Discover ("2.4M views", "post of Oct 12"). */
+  viewCount?: number | null;
+  postedAt?: string | null;
 };
 
 export class MediaError extends Error {
@@ -43,7 +46,15 @@ export async function getPostInfo(url: URL): Promise<PostInfo> {
     thumbnailUrl: str('thumbnail'),
     durationSeconds: typeof info.duration === 'number' ? info.duration : null,
     canonicalUrl: str('webpage_url'),
+    viewCount: typeof info.view_count === 'number' ? info.view_count : null,
+    postedAt: postedAt(info),
   };
+}
+
+function postedAt(info: Record<string, unknown>): string | null {
+  if (typeof info.timestamp === 'number') return new Date(info.timestamp * 1000).toISOString();
+  const d = typeof info.upload_date === 'string' ? info.upload_date.match(/^(\d{4})(\d{2})(\d{2})$/) : null;
+  return d ? `${d[1]}-${d[2]}-${d[3]}T12:00:00.000Z` : null;
 }
 
 export type VideoEvidence = {

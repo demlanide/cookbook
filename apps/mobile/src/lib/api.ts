@@ -72,3 +72,35 @@ export async function estimateNutrition(input: {
     return null;
   }
 }
+
+export type ApiResult<T> = { status: number; json: (T & { ok?: boolean; error?: string; message?: string }) | null };
+
+/**
+ * JSON request to the server with an optional session token. Throws OfflineError when
+ * the server can't be reached; any HTTP answer comes back with its status.
+ */
+export async function request<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  opts: { body?: unknown; token?: string | null; timeoutMs?: number } = {},
+): Promise<ApiResult<T>> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 30_000);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+      },
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: ctrl.signal,
+    });
+    return { status: res.status, json: (await res.json().catch(() => null)) as ApiResult<T>['json'] };
+  } catch (err) {
+    if (ctrl.signal.aborted) return { status: 504, json: null };
+    throw new OfflineError(err instanceof Error ? err.message : String(err));
+  } finally {
+    clearTimeout(timer);
+  }
+}

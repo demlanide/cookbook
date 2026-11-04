@@ -15,7 +15,12 @@ export const sendEmail: SendEmail = async (to, subject, text) => {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.LADLE_EMAIL_FROM ?? 'Ladle <hello@ladle.app>', to, subject, text }),
+    body: JSON.stringify({
+      from: process.env.LADLE_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
+      to,
+      subject,
+      text,
+    }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Resend answered ${res.status}: ${await res.text()}`);
@@ -24,7 +29,7 @@ export const sendEmail: SendEmail = async (to, subject, text) => {
 export function signInEmail(code: string) {
   const minutes = CODE_TTL_MS / 60_000;
   return {
-    subject: `${code} is your Ladle code`,
-    text: `Your Ladle sign-in code is ${code}.\n\nIt works for ${minutes} minutes. If you didn’t ask for it, ignore this email.`,
+    subject: `${code} is your Dinner Shelf code`,
+    text: `Your Dinner Shelf sign-in code is ${code}.\n\nIt works for ${minutes} minutes. If you didn’t ask for it, ignore this email.`,
   };
 }

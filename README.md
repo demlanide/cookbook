@@ -1,4 +1,4 @@
-# Ladle
+# Dinner Shelf
 
 An iPhone app for saving recipes from TikTok, Instagram, YouTube and recipe sites: library and collections, cook mode, meal plan with calories, groceries and Discover.
 
@@ -37,7 +37,7 @@ How a link is read, cheapest first:
 pnpm install
 
 # iPhone simulator: a development build (Xcode 26.4+), first run takes a few minutes.
-# Expo Go is not enough: Share → Ladle and the Lock Screen timer are native.
+# Expo Go is not enough: Share → Dinner Shelf and the Lock Screen timer are native.
 cd apps/mobile && npx expo run:ios
 
 # API on http://localhost:8787
@@ -78,18 +78,30 @@ Free: 10 imports a month (links, screenshots, cookbook photos), counted on the s
 
 Payment is Stripe Checkout on the web, opened from the app. That is allowed in the US App Store only, so the app ships in the US first.
 
-1. In Stripe: a product "Ladle Premium" with a yearly price of $39.99. Turn on the customer portal (Settings › Billing › Customer portal) so people can cancel.
+1. In Stripe: a product "Dinner Shelf Premium" with a yearly price of $39.99. Turn on the customer portal (Settings › Billing › Customer portal) so people can cancel.
 2. A webhook to `https://<server>/billing/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`.
 3. In `apps/server/.env`: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `LADLE_PUBLIC_URL`.
 
 Locally, `stripe listen --forward-to localhost:8787/billing/webhook` prints a webhook secret to use.
 
+## Deploy
+
+- Server: Docker + Caddy on a Hetzner VPS, step by step in [`deploy/README.md`](deploy/README.md).
+- App: EAS Build. `eas.json` points production builds at `https://api.dinnershelf.com`.
+
+```sh
+cd apps/mobile
+npx eas-cli@latest login
+npx eas-cli@latest build -p ios --profile production    # asks for the Apple account once
+npx eas-cli@latest submit -p ios --latest               # uploads to App Store Connect → TestFlight
+```
+
 ## Build plan
 
 1. Foundation: monorepo, design tokens, Library and Recipe on local SQLite, server skeleton. **Done.**
-2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Ladle. **Done: link import verified live; Share → Ladle extension builds and installs.**
+2. Import by link through the server (Claude reads the post), review, duplicate, error and limit screens, Share → Dinner Shelf. **Done: link import verified live; Share → Dinner Shelf extension builds and installs.**
 3. Screenshots, cookbook scan, typing a recipe in, editing. **Done.**
 4. Cook mode with timers, including on the Lock Screen. **Done: notifications when a timer ends and a Live Activity on the Lock Screen.**
 5. Meals and calories, groceries, onboarding. **Done: week plan with the calorie ring, quick add, plan from a collection, a merged grocery list by aisle, diet and allergy warnings, Profile.**
 6. Accounts (Apple, email), sync, Discover with creator credit and the claim/remove flow. **Done: sign-in, Discover, creator requests, and library sync across devices (later edit wins, photos included).**
-7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units. **Done so far: free import limit, Stripe Premium, allergen swap, units.**
+7. Paywall, polish, TestFlight. Also: swapping an allergen, metric/US units. **Done: free import limit, Stripe Premium, allergen swap, units, the Dinner Shelf name and icon, server deployment files (see `deploy/README.md`). Left: deploy to Hetzner, TestFlight.**

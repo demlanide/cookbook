@@ -62,7 +62,7 @@ export default function NewRecipeScreen() {
         if (result.nutritionMissing) {
           Alert.alert(
             'Saved without nutrition',
-            'Ladle couldn’t reach the server to estimate calories. Edit the recipe later to try again.',
+            'Dinner Shelf couldn’t reach the server to estimate calories. Edit the recipe later to try again.',
           );
         }
       }}

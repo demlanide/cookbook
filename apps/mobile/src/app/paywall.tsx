@@ -22,7 +22,7 @@ const PERKS = [
   'Meals, groceries and Discover stay free for everyone',
 ];
 
-/** Ladle Premium. Payment happens on Stripe's page in a browser sheet, then comes back here. */
+/** Dinner Shelf Premium. Payment happens on Stripe's page in a browser sheet, then comes back here. */
 export default function PaywallScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
@@ -73,7 +73,7 @@ export default function PaywallScreen() {
           <Close size={14} />
         </CircleButton>
         <View style={{ gap: 8 }}>
-          <Text style={[type.source, { fontSize: 11 }]}>Ladle Premium</Text>
+          <Text style={[type.source, { fontSize: 11 }]}>Dinner Shelf Premium</Text>
           <Display size={46}>
             Cook more.{'\n'}
             <Italic>Scroll less.</Italic>

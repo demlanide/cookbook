@@ -95,7 +95,7 @@ function EditView({ edit }: { edit: EditDetail }) {
             <Text style={type.source}>The Edit · No. {edit.number}</Text>
             <Display size={36}>{edit.title}</Display>
             <Text style={type.small}>
-              Curated by Ladle · {plural(edit.recipeCount, 'recipe')} from {plural(edit.creatorCount, 'creator')}
+              Curated by Dinner Shelf · {plural(edit.recipeCount, 'recipe')} from {plural(edit.creatorCount, 'creator')}
             </Text>
           </View>
           {edit.blurb ? <Text style={[type.body, { lineHeight: 22, color: color.body }]}>{edit.blurb}</Text> : null}

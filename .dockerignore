@@ -1,0 +1,8 @@
+**/node_modules
+**/.expo
+apps/mobile
+apps/server/data
+apps/server/models
+apps/server/.env
+deploy/.env
+.git

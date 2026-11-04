@@ -109,7 +109,7 @@ export function useRemote<T>(load: () => Promise<T>, deps: unknown[]) {
           loading: false,
           error:
             err instanceof OfflineError
-              ? 'Can’t reach Ladle. Check your connection.'
+              ? 'Can’t reach Dinner Shelf. Check your connection.'
               : 'Couldn’t load this. Try again.',
         })),
     );

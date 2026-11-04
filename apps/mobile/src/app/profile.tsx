@@ -54,7 +54,7 @@ export default function ProfileScreen() {
     setSyncing(false);
     setSyncError(
       result === 'offline'
-        ? 'Can’t reach Ladle right now.'
+        ? 'Can’t reach Dinner Shelf right now.'
         : result === 'failed'
           ? 'Sync didn’t finish. Try again.'
           : null,
@@ -64,7 +64,7 @@ export default function ProfileScreen() {
   const confirmDelete = () =>
     Alert.alert(
       'Delete your account?',
-      'Your backup and account are deleted from Ladle’s server. Recipes on this iPhone stay.',
+      'Your backup and account are deleted from Dinner Shelf’s server. Recipes on this iPhone stay.',
       [
         { text: 'Keep it', style: 'cancel' },
         { text: 'Delete account', style: 'destructive', onPress: () => deleteAccount(db).catch(fail) },
@@ -97,7 +97,7 @@ export default function ProfileScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View style={styles.avatar} accessibilityElementsHidden>
           <Text style={{ fontFamily: font.displayItalic, fontSize: 30, color: color.onInk }}>
-            {(displayName ?? 'L').charAt(0).toUpperCase()}
+            {displayName ? displayName.charAt(0).toUpperCase() : 'DS'}
           </Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -116,7 +116,7 @@ export default function ProfileScreen() {
 
       {plan && (
         <View style={styles.planCard}>
-          <Text style={type.eyebrow}>{plan.premium ? 'Ladle Premium' : 'Free plan'}</Text>
+          <Text style={type.eyebrow}>{plan.premium ? 'Dinner Shelf Premium' : 'Free plan'}</Text>
           {plan.premium ? (
             <Text style={[type.body, { lineHeight: 21 }]}>
               Unlimited imports.{' '}
@@ -201,7 +201,7 @@ export default function ProfileScreen() {
         />
         <LinkRow
           title="Save from other apps"
-          note="How to use Save to Ladle in the Share menu"
+          note="How to use Save to Dinner Shelf in the Share menu"
           onPress={() => router.push('/onboarding/share?edit=1')}
         />
         <View style={[styles.row, { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }]}>

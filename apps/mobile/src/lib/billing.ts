@@ -18,7 +18,7 @@ export async function startCheckout(): Promise<boolean> {
   if (!token) throw new BillingError('Sign in first, so Premium works on all your devices.');
   const { status, json } = await request<{ url: string }>('POST', '/billing/checkout', { token });
   if (status !== 200 || !json?.url) throw new BillingError(json?.message ?? 'Couldn’t open checkout. Try again.');
-  const result = await WebBrowser.openAuthSessionAsync(json.url, 'ladle://billing');
+  const result = await WebBrowser.openAuthSessionAsync(json.url, 'dinnershelf://billing');
   return result.type === 'success' && result.url.includes('status=success');
 }
 
@@ -29,7 +29,7 @@ export async function openManageSubscription() {
   const { status, json } = await request<{ url: string }>('POST', '/billing/portal', { token });
   if (status !== 200 || !json?.url)
     throw new BillingError(json?.message ?? 'Couldn’t open your subscription. Try again.');
-  await WebBrowser.openAuthSessionAsync(json.url, 'ladle://billing');
+  await WebBrowser.openAuthSessionAsync(json.url, 'dinnershelf://billing');
 }
 
 /** "We remind you before the trial ends": a local notification two days before. */
@@ -42,7 +42,7 @@ export async function scheduleTrialReminder(trialEnd: string) {
     await Notifications.scheduleNotificationAsync({
       identifier: 'trial-reminder',
       content: {
-        title: 'Your Ladle trial ends in 2 days',
+        title: 'Your Dinner Shelf trial ends in 2 days',
         body: `Then it’s ${PRICE.year} for a year. Cancel any time in Profile › Manage subscription.`,
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },

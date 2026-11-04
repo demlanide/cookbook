@@ -1,27 +1,30 @@
 {
   "expo": {
-    "name": "Ladle",
-    "slug": "ladle",
+    "name": "Dinner Shelf",
+    "slug": "dinner-shelf",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "ladle",
+    "scheme": "dinnershelf",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
-      "bundleIdentifier": "app.ladle.ios",
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.dinnershelf.app",
       "supportsTablet": false,
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#111111",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.ladle.android"
+      "package": "com.dinnershelf.app"
     },
     "web": {
       "output": "server",
@@ -34,23 +37,23 @@
         {
           "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 96
         }
       ],
       "expo-sqlite",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ladle opens your photos when you pick screenshots of a recipe or a cover photo.",
-          "cameraPermission": "Ladle uses the camera to scan a page of a cookbook.",
+          "photosPermission": "Dinner Shelf opens your photos when you pick screenshots of a recipe or a cover photo.",
+          "cameraPermission": "Dinner Shelf uses the camera to scan a page of a cookbook.",
           "microphonePermission": false
         }
       ],
       [
         "expo-share-intent",
         {
-          "iosShareExtensionName": "Save to Ladle",
-          "iosAppGroupIdentifier": "group.app.ladle.ios",
+          "iosShareExtensionName": "Save to Dinner Shelf",
+          "iosAppGroupIdentifier": "group.com.dinnershelf.app",
           "iosActivationRules": {
             "NSExtensionActivationSupportsText": true,
             "NSExtensionActivationSupportsWebURLWithMaxCount": 1,

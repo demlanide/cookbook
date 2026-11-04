@@ -46,7 +46,7 @@ export default function LibraryScreen() {
           onPress={() => router.push('/profile')}
           style={styles.avatar}
         >
-          <Text style={styles.avatarText}>L</Text>
+          <Text style={styles.avatarText}>DS</Text>
         </Pressable>
       </View>
 
@@ -177,7 +177,8 @@ function EmptyLibrary() {
           color: color.muted,
         }}
       >
-        Copy a link in TikTok, Instagram, YouTube or any recipe site and paste it here. Ladle reads the recipe for you.
+        Copy a link in TikTok, Instagram, YouTube or any recipe site and paste it here. Dinner Shelf reads the recipe
+        for you.
       </Text>
       <PrimaryButton label="Paste a link" onPress={() => router.push('/import')} />
     </View>
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: font.displayItalic, fontSize: 18, color: color.onInk },
+  avatarText: { fontFamily: font.displayItalic, fontSize: 15, color: color.onInk },
   screen: { flex: 1, backgroundColor: color.bg },
   paste: {
     height: 54,

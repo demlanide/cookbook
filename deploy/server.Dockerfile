@@ -1,0 +1,41 @@
+# Dinner Shelf API: Node + yt-dlp + ffmpeg + whisper.cpp. Build from the repo root:
+#   docker build -f deploy/server.Dockerfile -t ladle-server .
+
+# whisper.cpp's command-line tool and the base speech model.
+FROM debian:bookworm-slim AS whisper
+RUN apt-get update && apt-get install -y --no-install-recommends git cmake build-essential ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/*
+RUN git clone --depth 1 --branch v1.9.5 https://github.com/ggml-org/whisper.cpp /whisper \
+  && cmake -S /whisper -B /whisper/build -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DWHISPER_BUILD_TESTS=OFF \
+  && cmake --build /whisper/build -j --config Release --target whisper-cli
+RUN curl -fL -o /ggml-base.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+
+# Server dependencies (better-sqlite3 compiles here).
+FROM node:22-bookworm-slim AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/* \
+  && corepack enable
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/server/package.json apps/server/
+COPY packages/shared/package.json packages/shared/
+RUN pnpm install --frozen-lockfile --filter "@ladle/server..."
+
+FROM node:22-bookworm-slim
+# yt-dlp from pip so it can be updated in place (sites change often); ffmpeg for audio and frames.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg python3 python3-pip ca-certificates tini \
+  && rm -rf /var/lib/apt/lists/* \
+  && pip3 install --break-system-packages --no-cache-dir yt-dlp
+COPY --from=whisper /whisper/build/bin/whisper-cli /usr/local/bin/whisper-cli
+COPY --from=whisper /ggml-base.bin /models/ggml-base.bin
+WORKDIR /app
+COPY --from=deps /app/node_modules node_modules
+COPY package.json pnpm-workspace.yaml ./
+COPY packages/shared packages/shared
+COPY apps/server apps/server
+ENV NODE_ENV=production PORT=8787 LADLE_WHISPER_MODEL=/models/ggml-base.bin LADLE_DB=/data/ladle.db LADLE_DATA_DIR=/data
+VOLUME /data
+EXPOSE 8787
+WORKDIR /app/apps/server
+# Freshest yt-dlp on every start, then the server.
+ENTRYPOINT ["tini", "--"]
+CMD ["sh", "-c", "pip3 install --break-system-packages --no-cache-dir -q -U yt-dlp || true; exec node --import tsx src/index.ts"]

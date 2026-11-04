@@ -50,10 +50,10 @@ export default function ShareHowToScreen() {
                 borderColor: color.accent,
               }}
             >
-              <Text style={{ fontFamily: font.displayItalic, fontSize: 26, color: color.onInk }}>L</Text>
+              <Text style={{ fontFamily: font.displayItalic, fontSize: 21, color: color.onInk }}>DS</Text>
             </View>
             <Text style={{ fontFamily: font.semibold, fontSize: 11, color: color.ink, textAlign: 'center' }}>
-              Save to Ladle
+              Save to Dinner Shelf
             </Text>
           </View>
           <ShareTile label="More" dots />
@@ -64,8 +64,8 @@ export default function ShareHowToScreen() {
         divided
         items={[
           'On a recipe video or page, tap Share',
-          'No Save to Ladle in the row? Tap More, then Edit, and turn it on',
-          'Tap Save to Ladle. Screenshots work the same way',
+          'No Save to Dinner Shelf in the row? Tap More, then Edit, and turn it on',
+          'Tap Save to Dinner Shelf. Screenshots work the same way',
         ]}
       />
     </OnboardingStep>

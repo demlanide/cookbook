@@ -138,7 +138,7 @@ describe('billing', () => {
   it('sends people back to the app after paying', async () => {
     const { app } = setup();
     const html = await (await app.request('/billing/return?status=success')).text();
-    expect(html).toContain('ladle://billing?status=success');
+    expect(html).toContain('dinnershelf://billing?status=success');
     expect(await (await app.request('/billing/return?status=<script>')).text()).toContain('status=cancel');
   });
 });

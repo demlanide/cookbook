@@ -61,7 +61,7 @@ export function finishEmailSignIn(db: Db, rawEmail: string, code: string, now = 
   const ok = safeEqual(row.code_hash, sha256(`${email}:${code.trim()}`));
   if (!ok) {
     db.prepare('UPDATE email_codes SET attempts = attempts + 1 WHERE email = ?').run(email);
-    throw new AuthError('wrong_code', 'That code isn’t right. Check the latest email from Ladle.');
+    throw new AuthError('wrong_code', 'That code isn’t right. Check the latest email from Dinner Shelf.');
   }
   db.prepare('DELETE FROM email_codes WHERE email = ?').run(email);
   let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as UserRow | undefined;

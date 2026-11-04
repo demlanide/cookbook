@@ -6,7 +6,7 @@ import { getPlan, saveSubscription } from '../plan';
 import { requireUser, type Env } from './account';
 
 export type BillingConfig = {
-  /** Stripe Price of Ladle Premium, yearly. */
+  /** Stripe Price of Dinner Shelf Premium, yearly. */
   priceId: string | null;
   webhookSecret: string | null;
   /** Public address of this server, for Stripe's return links. */
@@ -53,8 +53,8 @@ export function applySubscription(db: Db, sub: Stripe.Subscription) {
 }
 
 /**
- * Ladle Premium through Stripe Checkout on the web (allowed for the US App Store).
- * The subscription belongs to the Ladle account, so it works on every device signed in.
+ * Dinner Shelf Premium through Stripe Checkout on the web (allowed for the US App Store).
+ * The subscription belongs to the Dinner Shelf account, so it works on every device signed in.
  */
 export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLike | null; config: BillingConfig }) {
   const r = new Hono<Env>();
@@ -108,11 +108,11 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
     const status = ['success', 'cancel', 'portal'].includes(c.req.query('status') ?? '')
       ? c.req.query('status')
       : 'cancel';
-    const app = `ladle://billing?status=${status}`;
+    const app = `dinnershelf://billing?status=${status}`;
     return c.html(`<!doctype html><html><head><meta name="viewport" content="width=device-width">
-<meta http-equiv="refresh" content="0;url=${app}"><title>Ladle</title></head>
+<meta http-equiv="refresh" content="0;url=${app}"><title>Dinner Shelf</title></head>
 <body style="font-family:-apple-system,sans-serif;padding:40px 24px;text-align:center">
-<p>${status === 'success' ? 'You’re all set.' : 'Back to Ladle.'}</p><p><a href="${app}">Return to Ladle</a></p></body></html>`);
+<p>${status === 'success' ? 'You’re all set.' : 'Back to Dinner Shelf.'}</p><p><a href="${app}">Return to Dinner Shelf</a></p></body></html>`);
   });
 
   r.post('/billing/webhook', async (c) => {

@@ -5,7 +5,7 @@ import type { ImportResponse, Ingredient, Nutrition, Step } from '@ladle/shared'
 import { identityHeaders } from './session';
 
 /**
- * The Ladle server. EXPO_PUBLIC_API_URL wins; in development the app talks to the
+ * The Dinner Shelf server. EXPO_PUBLIC_API_URL wins; in development the app talks to the
  * machine running Metro on port 8787, which also works from a phone on the same Wi-Fi.
  */
 export const API_URL =

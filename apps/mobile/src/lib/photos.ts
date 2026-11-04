@@ -29,8 +29,8 @@ export async function takePhoto(): Promise<PickedImage | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) {
     Alert.alert(
-      'Camera is off for Ladle',
-      'Allow camera access in Settings to take photos in Ladle, or pick one from your library instead.',
+      'Camera is off for Dinner Shelf',
+      'Allow camera access in Settings to take photos in Dinner Shelf, or pick one from your library instead.',
     );
     return pickPhoto();
   }

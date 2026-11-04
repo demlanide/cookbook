@@ -1,0 +1,9 @@
+{$LADLE_DOMAIN} {
+	encode gzip
+	reverse_proxy server:8787 {
+		# Reading a video can take a couple of minutes.
+		transport http {
+			read_timeout 200s
+		}
+	}
+}

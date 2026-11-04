@@ -1,7 +1,7 @@
 import type { PickedImage } from './photos';
 
 /**
- * Screenshots shared into Ladle from Photos or another app, waiting for the import screen.
+ * Screenshots shared into Dinner Shelf from Photos or another app, waiting for the import screen.
  * Kept in memory: the share extension already copied the files into the app's container.
  */
 let pending: PickedImage[] = [];

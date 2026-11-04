@@ -1,6 +1,6 @@
 import type { TextStyle } from 'react-native';
 
-/** Tokens from the Ladle design canvas. Keep in sync with the design, not the other way round. */
+/** Tokens from the Dinner Shelf design canvas. Keep in sync with the design, not the other way round. */
 export const color = {
   bg: '#FFFFFF',
   ink: '#111111',

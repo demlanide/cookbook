@@ -38,7 +38,7 @@ export default function PremiumStartedScreen() {
           <Check size={28} color={color.onInk} strokeWidth={2.4} />
         </View>
         <View style={{ gap: 8 }}>
-          <Text style={[type.source, { fontSize: 11 }]}>Ladle Premium</Text>
+          <Text style={[type.source, { fontSize: 11 }]}>Dinner Shelf Premium</Text>
           <Display size={42}>
             {trial ? 'Your free week ' : 'You’re '}
             <Italic>{trial ? 'starts now' : 'all set'}</Italic>

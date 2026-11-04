@@ -41,7 +41,7 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    // Share → Ladle hands links and screenshots to the app through this provider (see /shared).
+    // Share → Dinner Shelf hands links and screenshots to the app through this provider (see /shared).
     <ShareIntentProvider>
       <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
         <StatusBar style="dark" />

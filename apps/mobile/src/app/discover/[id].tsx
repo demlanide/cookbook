@@ -210,7 +210,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
               {isVideo
                 ? `, from their ${platform} post${posted ? ` of ${posted}` : ''}`
                 : `, from ${platform.toLowerCase()}`}
-              .{r.nutrition ? ' Nutrition estimated by Ladle.' : ''}
+              .{r.nutrition ? ' Nutrition estimated by Dinner Shelf.' : ''}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, paddingTop: 2 }}>
               <Pressable accessibilityRole="link" hitSlop={6} onPress={() => open(r.creditUrl)}>

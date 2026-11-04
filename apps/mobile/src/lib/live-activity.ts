@@ -50,7 +50,7 @@ export async function syncCookActivity(recipeId: string, recipeTitle: string, ti
     };
     const stale = shown.endAt !== null ? new Date(shown.endAt) : undefined;
     if (current) await current.update(props, stale);
-    else activities.set(recipeId, f.start(props, `ladle://recipe/${recipeId}/cook?step=${shown.step}`, stale));
+    else activities.set(recipeId, f.start(props, `dinnershelf://recipe/${recipeId}/cook?step=${shown.step}`, stale));
   } catch {
     // Live Activities turned off in Settings, or not supported: the notification still rings.
   }

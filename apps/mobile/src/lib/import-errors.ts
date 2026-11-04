@@ -60,7 +60,7 @@ export const IMPORT_PROBLEMS: Record<ImportProblem, { tag: string; title: string
   },
   offline: {
     tag: 'You’re offline',
-    title: 'Can’t reach Ladle right now',
+    title: 'Can’t reach Dinner Shelf right now',
     body: 'Reading a recipe needs a connection. Your saved recipes still work offline.',
     retry: true,
   },

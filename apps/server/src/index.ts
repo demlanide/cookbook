@@ -14,5 +14,5 @@ mkdirSync(config.dataDir, { recursive: true });
 const db = openDb(config.dbPath);
 
 serve({ fetch: createApp({ db, dataDir: config.dataDir }).fetch, port: config.port }, (info) => {
-  console.log(`Ladle server on http://localhost:${info.port}`);
+  console.log(`Dinner Shelf server on http://localhost:${info.port}`);
 });

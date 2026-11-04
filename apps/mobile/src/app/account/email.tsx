@@ -27,7 +27,9 @@ export default function EmailSignInScreen() {
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof OfflineError ? 'Can’t reach Ladle. Check your connection.' : (err as Error).message);
+      setError(
+        err instanceof OfflineError ? 'Can’t reach Dinner Shelf. Check your connection.' : (err as Error).message,
+      );
     } finally {
       setBusy(false);
     }

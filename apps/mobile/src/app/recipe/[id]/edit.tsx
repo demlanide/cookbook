@@ -38,7 +38,7 @@ export default function EditRecipeScreen() {
         });
         router.back();
         if (result.nutritionMissing) {
-          Alert.alert('Nutrition not updated', 'Ladle couldn’t reach the server. The old numbers are kept.');
+          Alert.alert('Nutrition not updated', 'Dinner Shelf couldn’t reach the server. The old numbers are kept.');
         }
       }}
     />

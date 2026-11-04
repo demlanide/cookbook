@@ -1,0 +1,33 @@
+# On the server: docker compose up -d   (from this folder, with .env next to it)
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      LADLE_PUBLIC_URL: https://${LADLE_DOMAIN}
+    volumes:
+      - ladle-data:/data
+    expose:
+      - '8787'
+
+  # HTTPS with automatic certificates for LADLE_DOMAIN.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      LADLE_DOMAIN: ${LADLE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - server
+
+volumes:
+  ladle-data:
+  caddy-data:

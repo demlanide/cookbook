@@ -7,7 +7,7 @@ import { setSharedImages } from '@/lib/share-handoff';
 import { color } from '@/theme';
 
 /**
- * Landing spot for "Share → Ladle": a link opens the link import, images open the
+ * Landing spot for "Share → Dinner Shelf": a link opens the link import, images open the
  * screenshot import, anything else just opens the library.
  */
 export default function SharedScreen() {

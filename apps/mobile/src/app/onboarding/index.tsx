@@ -56,7 +56,7 @@ export default function WelcomeScreen() {
           gap: 18,
         }}
       >
-        <Eyebrow>Ladle</Eyebrow>
+        <Eyebrow>Dinner Shelf</Eyebrow>
         <Display size={40}>
           Every recipe you save, <Italic>in one place</Italic>
         </Display>

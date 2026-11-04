@@ -178,7 +178,7 @@ function recipeAsText(r: Recipe): string {
     lines.push('');
   }
   if (r.source.url) lines.push(`Original${r.source.author ? ` by ${r.source.author}` : ''}: ${r.source.url}`);
-  lines.push('Saved with Ladle');
+  lines.push('Saved with Dinner Shelf');
   return lines.join('\n');
 }
 

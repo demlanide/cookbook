@@ -117,7 +117,9 @@ export default function RecipeScreen() {
           updateRecipe(db, recipe.id, draftWith({ ingredients: res.ingredients, steps: res.steps, nutrition })),
       );
     } catch (err) {
-      setToast(err instanceof OfflineError ? 'Can’t reach Ladle to find a swap' : 'Couldn’t find a swap. Try again.');
+      setToast(
+        err instanceof OfflineError ? 'Can’t reach Dinner Shelf to find a swap' : 'Couldn’t find a swap. Try again.',
+      );
     } finally {
       setSwapping(false);
     }

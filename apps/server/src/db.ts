@@ -115,7 +115,7 @@ const MIGRATIONS: string[] = [
   INSERT INTO sync_counter VALUES (0);
   `,
   `
-  -- Ladle Premium, sold through Stripe Checkout on the web and kept in step by Stripe webhooks.
+  -- Dinner Shelf Premium, sold through Stripe Checkout on the web and kept in step by Stripe webhooks.
   CREATE TABLE subscriptions (
     user_id TEXT PRIMARY KEY NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     stripe_customer_id TEXT,

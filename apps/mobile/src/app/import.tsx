@@ -39,7 +39,7 @@ export default function ImportScreen() {
   const insets = useSafeAreaInsets();
   const collections = useDbQuery(listCollections, []) ?? [];
   const queue = useDbQuery(listQueue, []) ?? [];
-  // ladle://import?url=… (from the share extension or a deep link) starts reading right away.
+  // dinnershelf://import?url=… (from the share extension or a deep link) starts reading right away.
   const { url: sharedUrl, from } = useLocalSearchParams<{ url?: string; from?: string }>();
   const [text, setText] = useState(sharedUrl ?? '');
   const [phase, setPhase] = useState<Phase>(() => phaseFor(sharedUrl));

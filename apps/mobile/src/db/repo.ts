@@ -1,0 +1,200 @@
+import { randomUUID } from 'expo-crypto';
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+import {
+  toneFor,
+  type Collection,
+  type Ingredient,
+  type Nutrition,
+  type Recipe,
+  type RecipeDraft,
+  type SourcePlatform,
+  type Step,
+} from '@ladle/shared';
+
+type RecipeRow = {
+  id: string;
+  title: string;
+  source_platform: SourcePlatform;
+  source_url: string | null;
+  source_author: string | null;
+  total_minutes: number | null;
+  servings: number;
+  ingredients: string;
+  steps: string;
+  nutrition: string | null;
+  tone: string;
+  image_uri: string | null;
+  notes: string;
+  cooked_count: number;
+  last_cooked_at: string | null;
+  created_at: string;
+  updated_at: string;
+  collection_ids: string | null;
+};
+
+type CollectionRow = { id: string; name: string; tone: string; pinned: number; created_at: string };
+
+export type CollectionWithCount = Collection & { recipeCount: number };
+
+const RECIPE_SELECT = `
+  SELECT r.*, (
+    SELECT group_concat(rc.collection_id) FROM recipe_collections rc WHERE rc.recipe_id = r.id
+  ) AS collection_ids
+  FROM recipes r`;
+
+function toRecipe(row: RecipeRow): Recipe {
+  return {
+    id: row.id,
+    title: row.title,
+    source: { platform: row.source_platform, url: row.source_url, author: row.source_author },
+    totalMinutes: row.total_minutes,
+    servings: row.servings,
+    ingredients: JSON.parse(row.ingredients) as Ingredient[],
+    steps: JSON.parse(row.steps) as Step[],
+    nutrition: row.nutrition ? (JSON.parse(row.nutrition) as Nutrition) : null,
+    tone: row.tone,
+    imageUri: row.image_uri,
+    notes: row.notes,
+    cookedCount: row.cooked_count,
+    lastCookedAt: row.last_cooked_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    collectionIds: row.collection_ids ? row.collection_ids.split(',') : [],
+  };
+}
+
+function toCollection(row: CollectionRow): Collection {
+  return { id: row.id, name: row.name, tone: row.tone, pinned: row.pinned === 1, createdAt: row.created_at };
+}
+
+const now = () => new Date().toISOString();
+
+// ---------- Recipes ----------
+
+export async function listRecipes(db: SQLiteDatabase): Promise<Recipe[]> {
+  const rows = await db.getAllAsync<RecipeRow>(`${RECIPE_SELECT} ORDER BY r.created_at DESC`);
+  return rows.map(toRecipe);
+}
+
+export async function countRecipes(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM recipes');
+  return row?.n ?? 0;
+}
+
+export async function getRecipe(db: SQLiteDatabase, id: string): Promise<Recipe | null> {
+  const row = await db.getFirstAsync<RecipeRow>(`${RECIPE_SELECT} WHERE r.id = ?`, id);
+  return row ? toRecipe(row) : null;
+}
+
+export async function insertRecipe(
+  db: SQLiteDatabase,
+  draft: RecipeDraft,
+  opts: { collectionIds?: string[]; createdAt?: string; cookedCount?: number } = {},
+): Promise<string> {
+  const id = randomUUID();
+  const at = opts.createdAt ?? now();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT INTO recipes (id, title, source_platform, source_url, source_author, total_minutes, servings,
+        ingredients, steps, nutrition, tone, cooked_count, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      draft.title,
+      draft.source.platform,
+      draft.source.url,
+      draft.source.author,
+      draft.totalMinutes,
+      draft.servings,
+      JSON.stringify(draft.ingredients),
+      JSON.stringify(draft.steps),
+      draft.nutrition ? JSON.stringify(draft.nutrition) : null,
+      toneFor(id),
+      opts.cookedCount ?? 0,
+      at,
+      at,
+    );
+    for (const cid of opts.collectionIds ?? []) {
+      await db.runAsync(
+        'INSERT INTO recipe_collections (recipe_id, collection_id, added_at) VALUES (?, ?, ?)',
+        id,
+        cid,
+        at,
+      );
+    }
+  });
+  return id;
+}
+
+export async function setRecipeNotes(db: SQLiteDatabase, id: string, notes: string) {
+  await db.runAsync('UPDATE recipes SET notes = ?, updated_at = ? WHERE id = ?', notes, now(), id);
+}
+
+export async function markCooked(db: SQLiteDatabase, id: string) {
+  const at = now();
+  await db.runAsync(
+    'UPDATE recipes SET cooked_count = cooked_count + 1, last_cooked_at = ?, updated_at = ? WHERE id = ?',
+    at,
+    at,
+    id,
+  );
+}
+
+/** Undo the last "cooked". The previous date is not kept, so last_cooked_at clears at zero. */
+export async function unmarkCooked(db: SQLiteDatabase, id: string) {
+  await db.runAsync(
+    `UPDATE recipes SET cooked_count = max(cooked_count - 1, 0),
+       last_cooked_at = CASE WHEN cooked_count <= 1 THEN NULL ELSE last_cooked_at END,
+       updated_at = ? WHERE id = ?`,
+    now(),
+    id,
+  );
+}
+
+export async function deleteRecipe(db: SQLiteDatabase, id: string) {
+  await db.runAsync('DELETE FROM recipes WHERE id = ?', id);
+}
+
+/** Replace the set of collections a recipe belongs to. Keeps added_at for ones it stays in. */
+export async function setRecipeCollections(db: SQLiteDatabase, recipeId: string, collectionIds: string[]) {
+  const at = now();
+  await db.withTransactionAsync(async () => {
+    const keep = collectionIds.map(() => '?').join(',');
+    await db.runAsync(
+      `DELETE FROM recipe_collections WHERE recipe_id = ?${keep ? ` AND collection_id NOT IN (${keep})` : ''}`,
+      recipeId,
+      ...collectionIds,
+    );
+    for (const cid of collectionIds) {
+      await db.runAsync(
+        'INSERT OR IGNORE INTO recipe_collections (recipe_id, collection_id, added_at) VALUES (?, ?, ?)',
+        recipeId,
+        cid,
+        at,
+      );
+    }
+  });
+}
+
+// ---------- Collections ----------
+
+export async function listCollections(db: SQLiteDatabase): Promise<CollectionWithCount[]> {
+  const rows = await db.getAllAsync<CollectionRow & { n: number }>(
+    `SELECT c.*, (SELECT count(*) FROM recipe_collections rc WHERE rc.collection_id = c.id) AS n
+     FROM collections c ORDER BY c.pinned DESC, c.created_at ASC`,
+  );
+  return rows.map((r) => ({ ...toCollection(r), recipeCount: r.n }));
+}
+
+export async function createCollection(db: SQLiteDatabase, name: string, opts: { pinned?: boolean } = {}) {
+  const id = randomUUID();
+  await db.runAsync(
+    'INSERT INTO collections (id, name, tone, pinned, created_at) VALUES (?, ?, ?, ?, ?)',
+    id,
+    name.trim(),
+    toneFor(id),
+    opts.pinned ? 1 : 0,
+    now(),
+  );
+  return id;
+}

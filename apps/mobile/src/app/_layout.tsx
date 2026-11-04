@@ -1,0 +1,40 @@
+import { BodoniModa_500Medium, BodoniModa_500Medium_Italic } from '@expo-google-fonts/bodoni-moda';
+import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, useFonts } from '@expo-google-fonts/jost';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+import { migrate } from '@/db/migrate';
+import { color } from '@/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  // Jost's useFonts loads any font map, Bodoni included.
+  const [loaded, error] = useFonts({
+    BodoniModa_500Medium,
+    BodoniModa_500Medium_Italic,
+    Jost_400Regular,
+    Jost_500Medium,
+    Jost_600SemiBold,
+  });
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync();
+  }, [loaded, error]);
+
+  if (!loaded && !error) return null;
+
+  return (
+    <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="recipe/[id]" />
+        <Stack.Screen name="import" options={{ presentation: 'modal' }} />
+      </Stack>
+    </SQLiteProvider>
+  );
+}

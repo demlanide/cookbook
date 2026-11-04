@@ -1,0 +1,366 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ingredientAmount, type Nutrition, type Recipe } from '@ladle/shared';
+
+import { CollectionsSheet } from '@/components/collections-sheet';
+import { Bookmark, ChevronLeft, More, Play } from '@/components/icons';
+import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
+import { CircleButton, Display, Italic } from '@/components/ui';
+import { getRecipe, listCollections, setRecipeNotes } from '@/db/repo';
+import { useDbQuery } from '@/db/use-db-query';
+import { sourceLabel, splitTitle } from '@/lib/format';
+import { color, font, space, type } from '@/theme';
+
+type Tab = 'ing' | 'steps' | 'nut';
+const TABS: [Tab, string][] = [
+  ['ing', 'Ingredients'],
+  ['steps', 'Method'],
+  ['nut', 'Nutrition'],
+];
+
+export default function RecipeScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const recipe = useDbQuery((db) => getRecipe(db, id), [id]);
+  const collections = useDbQuery(listCollections, []) ?? [];
+  const [tab, setTab] = useState<Tab>('ing');
+  const [servings, setServings] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<'collections' | 'actions' | null>(null);
+
+  if (!recipe) return <View style={styles.screen} />;
+
+  const serv = servings ?? recipe.servings;
+  const inCollections = collections.filter((c) => recipe.collectionIds.includes(c.id)).map((c) => c.name);
+  const [head, tail] = splitTitle(recipe.title);
+  const eyebrow = [
+    sourceLabel(recipe),
+    recipe.source.author,
+    inCollections.length ? inCollections[0] + (inCollections.length > 1 ? ` +${inCollections.length - 1}` : '') : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+        <View style={[styles.hero, { backgroundColor: recipe.tone }]}>
+          <View style={[styles.heroBar, { top: insets.top + 8 }]}>
+            <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to library">
+              <ChevronLeft />
+            </CircleButton>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <CircleButton
+                filled
+                onPress={() => setSheet('collections')}
+                accessibilityLabel={`Saved to ${inCollections.join(', ') || 'Library'}, change collections`}
+              >
+                <Bookmark filled color={color.onInk} />
+              </CircleButton>
+              <CircleButton bare onPress={() => setSheet('actions')} accessibilityLabel="More: cooked, delete">
+                <More />
+              </CircleButton>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <View style={{ gap: 6 }}>
+            <Text style={type.source}>{eyebrow}</Text>
+            <Display size={32}>
+              {head}
+              <Italic>{tail}</Italic>
+            </Display>
+          </View>
+
+          <View style={styles.stats}>
+            <Stat value={recipe.totalMinutes ? String(recipe.totalMinutes) : '–'} label="min" />
+            <Stat value={String(serv)} label="servings" />
+            <Stat value={recipe.nutrition ? String(Math.round(recipe.nutrition.kcal)) : '–'} label="kcal" />
+            <Stat value={recipe.nutrition ? `${Math.round(recipe.nutrition.protein)} g` : '–'} label="protein" last />
+          </View>
+
+          <View accessibilityRole="tablist" style={styles.tabs}>
+            {TABS.map(([key, label]) => {
+              const on = tab === key;
+              return (
+                <Pressable
+                  key={key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setTab(key)}
+                  style={[styles.tab, on && { backgroundColor: color.ink }]}
+                >
+                  <Text style={[styles.tabLabel, on && { color: color.onInk }]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {tab === 'ing' && <Ingredients recipe={recipe} servings={serv} onServings={setServings} />}
+          {tab === 'steps' && <Method recipe={recipe} />}
+          {tab === 'nut' && <NutritionPanel nutrition={recipe.nutrition} />}
+
+          {recipe.source.url && <SourceCard recipe={recipe} />}
+          <Notes recipe={recipe} />
+        </View>
+      </ScrollView>
+
+      <CollectionsSheet
+        visible={sheet === 'collections'}
+        onClose={() => setSheet(null)}
+        recipeId={recipe.id}
+        recipeTitle={recipe.title}
+        current={recipe.collectionIds}
+      />
+      <RecipeActionsSheet
+        visible={sheet === 'actions'}
+        onClose={() => setSheet(null)}
+        recipe={recipe}
+        collectionNames={inCollections}
+      />
+    </View>
+  );
+}
+
+function Stat({ value, label, last }: { value: string; label: string; last?: boolean }) {
+  return (
+    <View style={[styles.stat, !last && { borderRightWidth: 1, borderRightColor: color.border }]}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={[type.small, { fontSize: 11 }]}>{label}</Text>
+    </View>
+  );
+}
+
+function Ingredients({
+  recipe,
+  servings,
+  onServings,
+}: {
+  recipe: Recipe;
+  servings: number;
+  onServings: (n: number) => void;
+}) {
+  return (
+    <View>
+      <View style={styles.servRow}>
+        <View style={{ gap: 1, flex: 1 }}>
+          <Text style={type.bodyMedium}>Servings</Text>
+          <Text style={type.small}>
+            {servings === recipe.servings
+              ? 'As in the original recipe'
+              : `Scaled from ${recipe.servings} · nutrition stays per serving`}
+          </Text>
+        </View>
+        <View style={styles.stepper}>
+          <StepperButton label="−" a11y="Fewer servings" onPress={() => onServings(Math.max(1, servings - 1))} />
+          <Text accessibilityLiveRegion="polite" style={styles.stepperValue}>
+            {servings}
+          </Text>
+          <StepperButton label="+" a11y="More servings" onPress={() => onServings(Math.min(24, servings + 1))} />
+        </View>
+      </View>
+      {recipe.ingredients.map((ing, i) => (
+        <View key={`${ing.name}-${i}`} style={styles.line}>
+          <Text style={[type.body, { flex: 1 }]}>{ing.name}</Text>
+          <Text style={[type.body, { color: color.muted }]}>{ingredientAmount(ing, recipe.servings, servings)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function StepperButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={styles.stepperBtn}>
+      <Text style={{ fontFamily: font.body, fontSize: 20, color: color.ink }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Method({ recipe }: { recipe: Recipe }) {
+  return (
+    <View style={{ gap: 14 }}>
+      {recipe.steps.map((s, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 14 }}>
+          <Text style={styles.stepNum}>{i + 1}</Text>
+          <Text style={[type.body, { flex: 1, lineHeight: 22 }]}>{s.text}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function NutritionPanel({ nutrition: n }: { nutrition: Nutrition | null }) {
+  if (!n) return <Text style={type.small}>No nutrition for this recipe yet.</Text>;
+  // Share of calories by macro: 4 kcal/g protein and carbs, 9 kcal/g fat.
+  const p = n.protein * 4;
+  const c = n.carbs * 4;
+  const f = n.fat * 9;
+  const total = p + c + f || 1;
+  const pct = (x: number) => Math.round((x / total) * 100);
+  const rows: [string, string][] = [
+    ['Calories', `${Math.round(n.kcal)} kcal`],
+    ['Protein', `${Math.round(n.protein)} g`],
+    ['Carbohydrates', `${Math.round(n.carbs)} g`],
+    ['Fat', `${Math.round(n.fat)} g`],
+  ];
+  if (n.fiber !== null) rows.push(['Fiber', `${Math.round(n.fiber)} g`]);
+  if (n.sodium !== null) rows.push(['Sodium', `${Math.round(n.sodium)} mg`]);
+  const macros: [string, number, string][] = [
+    ['Protein', p, color.ink],
+    ['Carbs', c, '#C98F6B'],
+    ['Fat', f, '#D8B79A'],
+  ];
+  return (
+    <View>
+      <View style={{ gap: 8, paddingBottom: 10 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={type.small}>Per serving · estimated</Text>
+          <Text style={type.small}>Calories by macro</Text>
+        </View>
+        <View style={styles.macroBar}>
+          {macros.map(([k, v, bg]) => (
+            <View key={k} style={{ flex: Math.max(v, 0.01), backgroundColor: bg }} />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          {macros.map(([k, v, bg]) => (
+            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: bg }} />
+              <Text style={[type.small, { color: color.ink }]}>
+                {k} {pct(v)}%
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      {rows.map(([k, v]) => (
+        <View key={k} style={styles.line}>
+          <Text style={type.body}>{k}</Text>
+          <Text style={type.bodyMedium}>{v}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function SourceCard({ recipe }: { recipe: Recipe }) {
+  const url = recipe.source.url!;
+  const isVideo = ['tiktok', 'instagram', 'youtube'].includes(recipe.source.platform);
+  return (
+    <View style={styles.source}>
+      <View style={[styles.sourceThumb, { backgroundColor: recipe.tone }]}>
+        <Play size={14} color={color.onInk} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={type.source}>{isVideo ? 'Original video' : 'Original recipe'}</Text>
+        <Text style={type.bodyMedium} numberOfLines={1}>
+          {recipe.source.author ? `${recipe.source.author} on ${sourceLabel(recipe)}` : sourceLabel(recipe)}
+        </Text>
+      </View>
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} hitSlop={8}>
+        <Text style={type.link}>{isVideo ? 'Watch' : 'Open'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function Notes({ recipe }: { recipe: Recipe }) {
+  const db = useSQLiteContext();
+  const [text, setText] = useState(recipe.notes);
+  return (
+    <View style={{ gap: 8 }}>
+      <Display size={22}>
+        Your <Italic>notes</Italic>
+      </Display>
+      <TextInput
+        multiline
+        value={text}
+        onChangeText={setText}
+        onEndEditing={() => text !== recipe.notes && setRecipeNotes(db, recipe.id, text)}
+        placeholder="Swaps, tweaks, how it turned out…"
+        placeholderTextColor={color.muted}
+        accessibilityLabel="Your notes"
+        style={styles.notes}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.bg },
+  hero: { height: 300 },
+  heroBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
+  card: {
+    marginTop: -28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: color.bg,
+    paddingTop: 22,
+    paddingHorizontal: space.gutter,
+    gap: 14,
+  },
+  stats: { flexDirection: 'row', paddingVertical: 12, borderRadius: 18, backgroundColor: color.surface },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statValue: { fontFamily: font.semibold, fontSize: 16, color: color.ink },
+  tabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 24, borderWidth: 1, borderColor: color.borderSoft },
+  tab: { flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  tabLabel: { fontFamily: font.medium, fontSize: 14, color: color.muted },
+  servRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 6 },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 3,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: color.border,
+  },
+  stepperBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: color.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperValue: { minWidth: 28, textAlign: 'center', fontFamily: font.semibold, fontSize: 16, color: color.ink },
+  line: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+  },
+  stepNum: { width: 22, fontFamily: font.displayItalic, fontSize: 22, lineHeight: 24, color: color.accent },
+  macroBar: { height: 8, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', gap: 2 },
+  source: {
+    marginTop: 6,
+    padding: 12,
+    borderRadius: 22,
+    backgroundColor: color.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  sourceThumb: { width: 56, height: 72, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  notes: {
+    minHeight: 72,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: color.borderStrong,
+    fontFamily: font.body,
+    fontSize: 14,
+    color: color.ink,
+    textAlignVertical: 'top',
+  },
+});

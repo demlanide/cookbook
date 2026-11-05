@@ -4,11 +4,22 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SLOT_LABEL, dayKey, parseDay, shortDow, weekDays, weekLabel, weekStart, type MealSlot } from '@ladle/shared';
+import {
+  SLOT_LABEL,
+  dayKey,
+  longDow,
+  parseDay,
+  shortDow,
+  weekDays,
+  weekLabel,
+  weekStart,
+  type MealSlot,
+  type Recipe,
+} from '@ladle/shared';
 
-import { ChevronLeft, ChevronRight, Close, Plus } from '@/components/icons';
+import { Check, ChevronLeft, ChevronRight, Close, Plus } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
-import { CircleButton, Display, Eyebrow, Italic, PrimaryButton, Segmented } from '@/components/ui';
+import { CircleButton, Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/components/ui';
 import { addMeal, listMeals } from '@/db/meals';
 import { listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
@@ -33,6 +44,8 @@ export default function PlanFromCollectionScreen() {
     dinner: {},
   });
   const [saving, setSaving] = useState(false);
+  // The day whose recipe is being chosen.
+  const [choosing, setChoosing] = useState<string | null>(null);
   const [start] = useState(() => weekStart(params.week ? parseDay(params.week) : new Date()));
 
   const days = weekDays(start);
@@ -115,10 +128,14 @@ export default function PlanFromCollectionScreen() {
     Object.entries(assign[s]).flatMap(([k, idx]) => (pool[idx] ? [{ slot: s, day: k, recipe: pool[idx] }] : [])),
   );
   const slotsUsed = new Set(picks.map((p) => p.slot));
+  // "Plan 5 dinners", "Plan 1 lunch", or "Plan 7 meals" across breakfasts, lunches and dinners.
   const addLabel =
     slotsUsed.size === 1
-      ? `Add ${picks.length} ${picks.length === 1 ? SLOT_LABEL[picks[0].slot].toLowerCase() : PLURAL[picks[0].slot]} to Meals`
-      : `Add ${plural(picks.length, 'meal')} to Meals`;
+      ? `Plan ${picks.length} ${picks.length === 1 ? SLOT_LABEL[picks[0].slot].toLowerCase() : PLURAL[picks[0].slot]}`
+      : `Plan ${plural(picks.length, 'meal')}`;
+  // Days this slot already uses a recipe on, for the picker.
+  const usedOn = (idx: number) =>
+    days.filter((d) => mine[dayKey(d)] === idx && dayKey(d) !== choosing).map((d) => shortDow(d));
 
   const save = async () => {
     setSaving(true);
@@ -179,8 +196,8 @@ export default function PlanFromCollectionScreen() {
                   <>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Swap ${r.title} on ${shortDow(d)}`}
-                      onPress={() => setMine({ ...mine, [k]: nextFree(idx, mine) })}
+                      accessibilityLabel={`${r.title} on ${shortDow(d)}, change`}
+                      onPress={() => setChoosing(k)}
                       style={styles.assigned}
                     >
                       <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.thumb} />
@@ -190,6 +207,7 @@ export default function PlanFromCollectionScreen() {
                         </Text>
                         <Text style={type.small}>{recipeMeta(r) || ' '}</Text>
                       </View>
+                      <Text style={[type.link, { fontSize: 13 }]}>Change</Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -209,20 +227,17 @@ export default function PlanFromCollectionScreen() {
                   <Pressable
                     accessibilityRole="button"
                     disabled={!pool.length}
-                    onPress={() => setMine({ ...mine, [k]: nextFree(-1, mine) })}
+                    onPress={() => setChoosing(k)}
                     style={styles.choose}
                   >
                     <Plus size={14} />
-                    <Text style={styles.chooseText}>Choose from {collection.name}</Text>
+                    <Text style={styles.chooseText}>Choose a recipe</Text>
                   </Pressable>
                 )}
               </View>
             );
           })}
         </View>
-        <Text style={[type.small, { textAlign: 'center' }]}>
-          Tap a recipe to swap it for another one from the collection.
-        </Text>
       </ScrollView>
       <View style={{ paddingHorizontal: space.gutter, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 20) + 8 }}>
         <PrimaryButton
@@ -232,7 +247,92 @@ export default function PlanFromCollectionScreen() {
           style={!picks.length && { opacity: 0.4 }}
         />
       </View>
+
+      <ChooseSheet
+        day={choosing}
+        slot={slot}
+        recipes={pool}
+        current={choosing ? mine[choosing] : undefined}
+        usedOn={usedOn}
+        onPick={(idx) => {
+          if (choosing) setMine({ ...mine, [choosing]: idx });
+          setChoosing(null);
+        }}
+        onClear={() => {
+          if (choosing) {
+            const m = { ...mine };
+            delete m[choosing];
+            setMine(m);
+          }
+          setChoosing(null);
+        }}
+        onClose={() => setChoosing(null)}
+      />
     </View>
+  );
+}
+
+/** Pick the recipe for one day from the collection; recipes already on other days say so. */
+function ChooseSheet({
+  day,
+  slot,
+  recipes,
+  current,
+  usedOn,
+  onPick,
+  onClear,
+  onClose,
+}: {
+  day: string | null;
+  slot: PlanSlot;
+  recipes: Recipe[];
+  current: number | undefined;
+  usedOn: (idx: number) => string[];
+  onPick: (idx: number) => void;
+  onClear: () => void;
+  onClose: () => void;
+}) {
+  // Keep the last day on screen while the sheet slides away.
+  const [shownDay, setShownDay] = useState(day);
+  if (day && day !== shownDay) setShownDay(day);
+  return (
+    <Sheet visible={day !== null} onClose={onClose} label="Choose a recipe">
+      <Display size={24}>
+        {shownDay ? `${longDow(parseDay(shownDay))} ` : ''}
+        <Italic>{SLOT_LABEL[slot].toLowerCase()}</Italic>
+      </Display>
+      <ScrollView style={{ maxHeight: 420 }}>
+        {recipes.map((r, idx) => {
+          const on = idx === current;
+          const used = usedOn(idx);
+          return (
+            <Pressable
+              key={r.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              onPress={() => onPick(idx)}
+              style={styles.pickRow}
+            >
+              <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.thumb} />
+              <View style={{ flex: 1, gap: 1 }}>
+                <Text style={styles.recipeTitle} numberOfLines={1}>
+                  {r.title}
+                </Text>
+                <Text style={type.small} numberOfLines={1}>
+                  {[recipeMeta(r), used.length ? `Also on ${used.join(', ')}` : ''].filter(Boolean).join(' · ') || ' '}
+                </Text>
+              </View>
+              {on && <Check size={16} />}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      {current !== undefined && (
+        <Pressable accessibilityRole="button" onPress={onClear} hitSlop={6} style={{ alignSelf: 'center' }}>
+          <Text style={[type.link, { color: color.accent }]}>Leave this day empty</Text>
+        </Pressable>
+      )}
+    </Sheet>
   );
 }
 
@@ -295,4 +395,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chooseText: { fontFamily: font.medium, fontSize: 14, color: color.ink },
+  pickRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+  },
 });

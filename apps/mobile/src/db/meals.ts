@@ -134,13 +134,15 @@ export async function quickAdd(
 }
 
 /** Recent quick adds, newest first, one per name. */
-export async function recentQuickAdds(db: SQLiteDatabase): Promise<{ title: string; kcal: number }[]> {
-  return db.getAllAsync<{ title: string; kcal: number }>(
-    `SELECT title, kcal FROM meal_entries m
+export type RecentQuickAdd = { title: string; kcal: number; protein: number | null; carbs: number | null; fat: number | null };
+
+export async function recentQuickAdds(db: SQLiteDatabase): Promise<RecentQuickAdd[]> {
+  return db.getAllAsync<RecentQuickAdd>(
+    `SELECT title, kcal, protein, carbs, fat FROM meal_entries m
      WHERE recipe_id IS NULL AND kcal IS NOT NULL AND created_at = (
        SELECT max(created_at) FROM meal_entries WHERE recipe_id IS NULL AND title = m.title
      )
-     ORDER BY created_at DESC LIMIT 6`,
+     ORDER BY created_at DESC LIMIT 8`,
   );
 }
 

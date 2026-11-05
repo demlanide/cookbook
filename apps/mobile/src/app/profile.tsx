@@ -4,7 +4,15 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ALLERGEN_LABEL, DIET_LABEL, MACRO_SPLIT_LABEL, clampGoal, macroGoals, type MacroSplit } from '@ladle/shared';
+import {
+  ALLERGEN_LABEL,
+  DIET_LABEL,
+  MACRO_SPLIT_LABEL,
+  WATER_GLASS_ML,
+  clampGoal,
+  macroGoals,
+  type MacroSplit,
+} from '@ladle/shared';
 
 import { AppleButton } from '@/components/apple-button';
 import { ChevronLeft, ChevronRight } from '@/components/icons';
@@ -200,6 +208,21 @@ export default function ProfileScreen() {
           value={settings.trackWater}
           onChange={(trackWater) => saveSettings(db, { trackWater })}
         />
+        {settings.trackWater && (
+          <View style={styles.row}>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={type.bodyMedium}>Water a day</Text>
+              <Text style={type.small}>Glasses of {WATER_GLASS_ML} ml</Text>
+            </View>
+            <Stepper
+              value={String(settings.waterGoal)}
+              onLess={() => saveSettings(db, { waterGoal: Math.max(4, settings.waterGoal - 1) })}
+              onMore={() => saveSettings(db, { waterGoal: Math.min(16, settings.waterGoal + 1) })}
+              lessLabel="Fewer glasses"
+              moreLabel="More glasses"
+            />
+          </View>
+        )}
       </View>
 
       <View style={{ gap: 4 }}>

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dinner Shelf",
     "slug": "dinner-shelf",
-    "version": "1.0.0",
+    "version": "1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "dinnershelf",
@@ -15,7 +15,12 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "appleTeamId": "95J7CL6449"
+      "appleTeamId": "95J7CL6449",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.dinnershelf.app"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -51,31 +56,12 @@
         }
       ],
       [
-        "expo-share-intent",
-        {
-          "iosShareExtensionName": "Save to Dinner Shelf",
-          "iosAppGroupIdentifier": "group.com.dinnershelf.app",
-          "iosActivationRules": {
-            "NSExtensionActivationSupportsText": true,
-            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
-            "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
-            "NSExtensionActivationSupportsImageWithMaxCount": 6
-          },
-          "androidIntentFilters": [
-            "text/*",
-            "image/*"
-          ],
-          "androidMultiIntentFilters": [
-            "image/*"
-          ]
-        }
-      ],
-      [
         "expo-widgets",
         {}
       ],
       "expo-secure-store",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,

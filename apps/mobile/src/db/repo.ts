@@ -285,13 +285,17 @@ export async function listCollections(db: SQLiteDatabase): Promise<CollectionWit
   return rows.map((r) => ({ ...toCollection(r), recipeCount: r.n }));
 }
 
-export async function createCollection(db: SQLiteDatabase, name: string, opts: { pinned?: boolean } = {}) {
-  const id = randomUUID();
+export async function createCollection(
+  db: SQLiteDatabase,
+  name: string,
+  opts: { pinned?: boolean; id?: string; tone?: string } = {},
+) {
+  const id = opts.id ?? randomUUID();
   await db.runAsync(
     'INSERT INTO collections (id, name, tone, pinned, created_at) VALUES (?, ?, ?, ?, ?)',
     id,
     name.trim(),
-    toneFor(id),
+    opts.tone ?? toneFor(id),
     opts.pinned ? 1 : 0,
     now(),
   );

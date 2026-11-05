@@ -3,11 +3,11 @@ import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, useFonts } from '@ex
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
-import { ShareIntentProvider } from 'expo-share-intent';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { ShareBridge } from '@/components/share-bridge';
 import { SyncRunner } from '@/components/sync-runner';
 import { migrate } from '@/db/migrate';
 import { color } from '@/theme';
@@ -41,36 +41,33 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    // Share → Dinner Shelf hands links and screenshots to the app through this provider (see /shared).
-    <ShareIntentProvider>
-      <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
-        <StatusBar style="dark" />
-        <SyncRunner />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="recipe/[id]/index" />
-          <Stack.Screen name="recipe/[id]/edit" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="recipe/[id]/cook" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-          <Stack.Screen name="recipe/[id]/done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-          <Stack.Screen name="import" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="shared" options={{ animation: 'none' }} />
-          <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
-          <Stack.Screen name="profile" />
-          <Stack.Screen name="collections" />
-          <Stack.Screen name="collection/[id]" />
-          <Stack.Screen name="account/email" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="premium" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-          <Stack.Screen name="discover/list" />
-          <Stack.Screen name="discover/[id]" />
-          <Stack.Screen name="discover/edit/[id]" />
-          <Stack.Screen name="discover/claim/[id]" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="meals/add" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="meals/quick" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="meals/plan" options={{ presentation: 'modal' }} />
-        </Stack>
-      </SQLiteProvider>
-    </ShareIntentProvider>
+    <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
+      <StatusBar style="dark" />
+      <SyncRunner />
+      <ShareBridge />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="recipe/[id]/index" />
+        <Stack.Screen name="recipe/[id]/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="recipe/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="recipe/[id]/cook" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="recipe/[id]/done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="import" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="collections" />
+        <Stack.Screen name="collection/[id]" />
+        <Stack.Screen name="account/email" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="premium" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="discover/list" />
+        <Stack.Screen name="discover/[id]" />
+        <Stack.Screen name="discover/edit/[id]" />
+        <Stack.Screen name="discover/claim/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="meals/add" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="meals/quick" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="meals/plan" options={{ presentation: 'modal' }} />
+      </Stack>
+    </SQLiteProvider>
   );
 }

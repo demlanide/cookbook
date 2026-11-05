@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Recipe } from '@ladle/shared';
 
 import { Camera, ChevronRight, Compass, Link as LinkIcon, Pencil, Phone, Plus } from '@/components/icons';
+import { NewCollectionSheet } from '@/components/new-collection-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
@@ -18,6 +19,7 @@ export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const recipes = useDbQuery(listRecipes, []);
   const collections = useDbQuery(listCollections, []);
+  const [naming, setNaming] = useState(false);
 
   if (!recipes || !collections) return <View style={styles.screen} />;
 
@@ -25,136 +27,140 @@ export default function LibraryScreen() {
   const side = rest.slice(0, 2);
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={{
-        paddingTop: insets.top + 12,
-        paddingBottom: TAB_BAR_CLEARANCE,
-        paddingHorizontal: space.gutter,
-        gap: 20,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <View style={{ gap: 4 }}>
-          <Eyebrow>{plural(recipes.length, 'recipe')}</Eyebrow>
-          <Display size={50} italic>
-            Library
-          </Display>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Profile and settings"
-          onPress={() => router.push('/profile')}
-          style={styles.avatar}
-        >
-          <Text style={styles.avatarText}>DS</Text>
-        </Pressable>
-      </View>
-
-      <Pressable accessibilityRole="button" onPress={() => router.push('/import')} style={styles.paste}>
-        <LinkIcon />
-        <Text style={styles.pasteText}>Paste a link to save a recipe</Text>
-        <View style={styles.pasteBtn}>
-          <Text style={styles.pasteBtnText}>Import</Text>
-        </View>
-      </Pressable>
-
-      {recipes.length === 0 ? (
-        <EmptyLibrary />
-      ) : (
-        <>
-          <View style={{ gap: 12 }}>
-            <View style={styles.listHead}>
-              <Eyebrow>Collections</Eyebrow>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push('/collections')}>
-                <Text style={type.link}>See all</Text>
-              </Pressable>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ marginHorizontal: -space.gutter }}
-              contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 16, paddingVertical: 4 }}
-            >
-              {collections.map((c) => (
-                <Pressable
-                  key={c.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${c.name}, ${plural(c.recipeCount, 'recipe')}`}
-                  onPress={() => router.push(`/collection/${c.id}`)}
-                  style={styles.folder}
-                >
-                  <View style={[styles.folderRing, { borderColor: c.pinned ? color.ink : color.border }]}>
-                    <View style={[styles.folderDot, { backgroundColor: c.tone }]} />
-                  </View>
-                  <Text style={styles.folderName} numberOfLines={2}>
-                    {c.name}
-                  </Text>
-                </Pressable>
-              ))}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="New collection"
-                onPress={() => router.push({ pathname: '/collections', params: { create: '1' } })}
-                style={styles.folder}
-              >
-                <View style={[styles.folderRing, styles.folderNew]}>
-                  <Plus size={18} />
-                </View>
-                <Text style={styles.folderName}>New</Text>
-              </Pressable>
-            </ScrollView>
-          </View>
-
-          <View style={{ gap: 12 }}>
-            <Display size={26}>
-              Recently <Italic>saved</Italic>
+    <>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{
+          paddingTop: insets.top + 12,
+          paddingBottom: TAB_BAR_CLEARANCE,
+          paddingHorizontal: space.gutter,
+          gap: 20,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+          <View style={{ gap: 4 }}>
+            <Eyebrow>{plural(recipes.length, 'recipe')}</Eyebrow>
+            <Display size={50} italic>
+              Library
             </Display>
-            <View style={styles.grid}>
-              <Pressable onPress={() => openRecipe(hero.id)} style={{ flex: 1.15 }}>
-                <RecipeArt imageUri={hero.imageUri} tone={hero.tone} style={styles.heroCard}>
-                  <View style={styles.heroLabel}>
-                    <Text style={type.source}>{sourceLabel(hero)}</Text>
-                    <Text style={styles.heroTitle} numberOfLines={3}>
-                      {hero.title}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Profile and settings"
+            onPress={() => router.push('/profile')}
+            style={styles.avatar}
+          >
+            <Text style={styles.avatarText}>DS</Text>
+          </Pressable>
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={() => router.push('/import')} style={styles.paste}>
+          <LinkIcon />
+          <Text style={styles.pasteText}>Paste a link to save a recipe</Text>
+          <View style={styles.pasteBtn}>
+            <Text style={styles.pasteBtnText}>Import</Text>
+          </View>
+        </Pressable>
+
+        {recipes.length === 0 ? (
+          <EmptyLibrary />
+        ) : (
+          <>
+            <View style={{ gap: 12 }}>
+              <View style={styles.listHead}>
+                <Eyebrow>Collections</Eyebrow>
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push('/collections')}>
+                  <Text style={type.link}>See all</Text>
+                </Pressable>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -space.gutter }}
+                contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 16, paddingVertical: 4 }}
+              >
+                {collections.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${c.name}, ${plural(c.recipeCount, 'recipe')}`}
+                    onPress={() => router.push(`/collection/${c.id}`)}
+                    style={styles.folder}
+                  >
+                    <View style={[styles.folderRing, { borderColor: c.pinned ? color.ink : color.border }]}>
+                      <View style={[styles.folderDot, { backgroundColor: c.tone }]} />
+                    </View>
+                    <Text style={styles.folderName} numberOfLines={2}>
+                      {c.name}
                     </Text>
-                    <Text style={type.small}>{recipeMeta(hero)}</Text>
-                  </View>
-                </RecipeArt>
-              </Pressable>
-              <View style={{ flex: 1, gap: 10 }}>
-                {side.map((r) => (
-                  <Pressable key={r.id} onPress={() => openRecipe(r.id)} style={{ flex: 1 }}>
-                    <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.sideCard}>
-                      <View style={styles.sideLabel}>
-                        <Text style={styles.sideTitle} numberOfLines={2}>
-                          {r.title}
-                        </Text>
-                        {r.nutrition && (
-                          <Text style={[type.small, { fontSize: 11 }]}>{Math.round(r.nutrition.kcal)} kcal</Text>
-                        )}
-                      </View>
-                    </RecipeArt>
                   </Pressable>
                 ))}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="New collection"
+                  onPress={() => setNaming(true)}
+                  style={styles.folder}
+                >
+                  <View style={[styles.folderRing, styles.folderNew]}>
+                    <Plus size={18} />
+                  </View>
+                  <Text style={styles.folderName}>New</Text>
+                </Pressable>
+              </ScrollView>
+            </View>
+
+            <View style={{ gap: 12 }}>
+              <Display size={26}>
+                Recently <Italic>saved</Italic>
+              </Display>
+              <View style={styles.grid}>
+                <Pressable onPress={() => openRecipe(hero.id)} style={{ flex: 1.15 }}>
+                  <RecipeArt imageUri={hero.imageUri} tone={hero.tone} style={styles.heroCard}>
+                    <View style={styles.heroLabel}>
+                      <Text style={type.source}>{sourceLabel(hero)}</Text>
+                      <Text style={styles.heroTitle} numberOfLines={3}>
+                        {hero.title}
+                      </Text>
+                      <Text style={type.small}>{recipeMeta(hero)}</Text>
+                    </View>
+                  </RecipeArt>
+                </Pressable>
+                <View style={{ flex: 1, gap: 10 }}>
+                  {side.map((r) => (
+                    <Pressable key={r.id} onPress={() => openRecipe(r.id)} style={{ flex: 1 }}>
+                      <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.sideCard}>
+                        <View style={styles.sideLabel}>
+                          <Text style={styles.sideTitle} numberOfLines={2}>
+                            {r.title}
+                          </Text>
+                          {r.nutrition && (
+                            <Text style={[type.small, { fontSize: 11 }]}>{Math.round(r.nutrition.kcal)} kcal</Text>
+                          )}
+                        </View>
+                      </RecipeArt>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
             </View>
-          </View>
 
-          <View>
-            <View style={styles.listHead}>
-              <Display size={26}>
-                All <Italic>recipes</Italic>
-              </Display>
-              <Text style={[type.small, { fontSize: 13 }]}>Newest first</Text>
+            <View>
+              <View style={styles.listHead}>
+                <Display size={26}>
+                  All <Italic>recipes</Italic>
+                </Display>
+                <Text style={[type.small, { fontSize: 13 }]}>Newest first</Text>
+              </View>
+              {recipes.map((r) => (
+                <RecipeRow key={r.id} recipe={r} />
+              ))}
             </View>
-            {recipes.map((r) => (
-              <RecipeRow key={r.id} recipe={r} />
-            ))}
-          </View>
-        </>
-      )}
-    </ScrollView>
+          </>
+        )}
+      </ScrollView>
+      {/* Right here over the library, then straight into the new collection. */}
+      <NewCollectionSheet visible={naming} onClose={() => setNaming(false)} />
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
 import {
+  DISCOVER_CATEGORIES,
   findConflicts,
   type CreatorRequestAction,
   type DiscoverCard,
@@ -176,6 +177,14 @@ export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { tota
   return { total: rows.length, items: rows.slice(offset, offset + (query.limit ?? 40)).map(card) };
 }
 
+export function categoryCounts(db: Db): Record<DiscoverCategory, number> {
+  const rows = liveRows(db);
+  return Object.fromEntries(DISCOVER_CATEGORIES.map((c) => [c, rows.filter(CATEGORY_TEST[c]).length])) as Record<
+    DiscoverCategory,
+    number
+  >;
+}
+
 export function discoverHome(db: Db, userId: string | null, now = Date.now()): DiscoverHome {
   const rows = liveRows(db);
   const ranked = [...rows].sort((a, b) => score(b, now) - score(a, now));
@@ -204,6 +213,7 @@ export function discoverHome(db: Db, userId: string | null, now = Date.now()): D
     trending: ranked.slice(0, 10).map(card),
     quick: ranked.filter(CATEGORY_TEST.quick).slice(0, 4).map(card),
     creators: creators.slice(0, 10),
+    categoryCounts: categoryCounts(db),
   };
 }
 

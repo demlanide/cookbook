@@ -1,15 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   CATEGORY_LABEL,
-  DISCOVER_CATEGORIES,
   DISCOVER_SORTS,
   SORT_LABEL,
   formatCount,
+  visibleCategories,
   type DiscoverCategory,
+  type DiscoverHome,
   type DiscoverSort,
 } from '@ladle/shared';
 
@@ -37,6 +38,13 @@ export default function DiscoverListScreen() {
     () => fetchList({ category, sort, q, creator: params.creator }),
     [category, sort, q, params.creator],
   );
+
+  const [counts, setCounts] = useState<DiscoverHome['categoryCounts']>();
+  const latestCounts = list.data?.categoryCounts;
+  useEffect(() => {
+    if (latestCounts) setCounts(latestCounts);
+  }, [latestCounts]);
+  const pills = visibleCategories(counts, category);
 
   const [head, tail] = params.title
     ? [params.title, '']
@@ -95,14 +103,14 @@ export default function DiscoverListScreen() {
           />
         </View>
 
-        {!params.creator && (
+        {!params.creator && pills.length > 1 && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             style={{ marginHorizontal: -space.gutter }}
             contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
           >
-            {DISCOVER_CATEGORIES.map((c) => {
+            {pills.map((c) => {
               const on = c === category;
               return (
                 <Pressable

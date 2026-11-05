@@ -36,7 +36,10 @@ export default function CollectionScreen() {
   if (!c) return <View style={styles.screen} />;
 
   const mine = recipes.filter((r) => r.collectionIds.includes(c.id));
-  const shown = mine.filter(FILTERS.find(([f]) => f === filter)![2]);
+  // Only filters that match something here; a filter that emptied out falls back to All.
+  const pills = FILTERS.filter(([f, , test]) => f === 'all' || mine.some(test));
+  const active = pills.some(([f]) => f === filter) ? filter : 'all';
+  const shown = mine.filter(FILTERS.find(([f]) => f === active)![2]);
   const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
   const avgMin = avg(mine.flatMap((r) => (r.totalMinutes ? [r.totalMinutes] : [])));
   const avgKcal = avg(mine.flatMap((r) => (r.nutrition ? [r.nutrition.kcal] : [])));
@@ -116,15 +119,15 @@ export default function CollectionScreen() {
           />
         </View>
 
-        {mine.length > 0 && (
+        {pills.length > 1 && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             style={{ marginHorizontal: -space.gutter }}
             contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
           >
-            {FILTERS.map(([f, label]) => {
-              const on = f === filter;
+            {pills.map(([f, label]) => {
+              const on = f === active;
               return (
                 <Pressable
                   key={f}

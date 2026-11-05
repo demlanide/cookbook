@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DiscoverHome, DiscoverRecipe, ImportResponse } from '@ladle/shared';
+import { visibleCategories, type DiscoverHome, type DiscoverRecipe, type ImportResponse } from '@ladle/shared';
 
 import { createApp } from '../app';
 import { openDb } from '../db';
@@ -63,6 +63,17 @@ describe('discover', () => {
     expect(home.trending[0]).toMatchObject({ creator: '@pastaqueen', viewCount: 2_400_000, saveCount: 1, kcal: 480 });
     expect(home.quick.map((r) => r.title)).toEqual(['Feta Pasta']);
     expect(home.creators.map((c) => c.handle).sort()).toEqual(['@pastaqueen', '@tacotuesday']);
+    // Empty categories get no pill in the app.
+    expect(home.categoryCounts).toEqual({
+      trending: 2,
+      quick: 1,
+      high_protein: 1,
+      light: 1,
+      vegetarian: 1,
+      air_fryer: 0,
+    });
+    expect(visibleCategories(home.categoryCounts, 'trending')).not.toContain('air_fryer');
+    expect(visibleCategories(home.categoryCounts, 'air_fryer')).toContain('air_fryer');
   });
 
   it('filters, searches and credits', async () => {

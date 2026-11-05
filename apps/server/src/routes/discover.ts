@@ -7,6 +7,7 @@ import { userForToken } from '../auth';
 import { config } from '../config';
 import type { Db } from '../db';
 import {
+  categoryCounts,
   countSave,
   createCreatorRequest,
   createEdit,
@@ -47,7 +48,7 @@ export function discoverRoutes({ db, sendEmail }: { db: Db; sendEmail: SendEmail
   r.get('/discover/list', (c) => {
     const q = ListQuery.safeParse(c.req.query());
     if (!q.success) return c.json({ ok: false, message: 'Bad query' }, 400);
-    return c.json({ ok: true, ...listDiscover(db, q.data) });
+    return c.json({ ok: true, ...listDiscover(db, q.data), categoryCounts: categoryCounts(db) });
   });
 
   r.get('/discover/recipes/:id', (c) => {

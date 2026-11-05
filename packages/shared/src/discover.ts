@@ -57,12 +57,22 @@ export type DiscoverHome = {
   trending: DiscoverCard[];
   quick: DiscoverCard[];
   creators: DiscoverCreator[];
+  /** Live recipes per category, so empty categories aren't offered. */
+  categoryCounts?: Record<DiscoverCategory, number>;
 };
 
 export type EditDetail = EditSummary & { recipes: DiscoverCard[] };
 
 export const DISCOVER_CATEGORIES = ['trending', 'quick', 'high_protein', 'light', 'vegetarian', 'air_fryer'] as const;
 export type DiscoverCategory = (typeof DISCOVER_CATEGORIES)[number];
+
+/** Categories worth a pill: those with recipes, plus the one already picked. Unknown counts show all. */
+export function visibleCategories(
+  counts: Partial<Record<DiscoverCategory, number>> | undefined,
+  picked?: DiscoverCategory,
+): DiscoverCategory[] {
+  return DISCOVER_CATEGORIES.filter((c) => !counts || (counts[c] ?? 0) > 0 || c === picked);
+}
 
 export const CATEGORY_LABEL: Record<DiscoverCategory, string> = {
   trending: 'Trending',

@@ -33,7 +33,10 @@ export default function CollectionsScreen() {
   const [naming, setNaming] = useState(create === '1');
   if (!collections || !recipes) return <View style={styles.screen} />;
 
-  const current = SMART.find(([id]) => id === smart)!;
+  // Only filters that match something; a filter that emptied out falls back to All.
+  const pills = SMART.filter(([id, , test]) => id === null || recipes.some(test));
+  const active = pills.some(([id]) => id === smart) ? smart : null;
+  const current = SMART.find(([id]) => id === active)!;
   const filtered = recipes.filter(current[2]);
   const nameOf = (r: Recipe) => collections.find((c) => r.collectionIds.includes(c.id))?.name ?? 'Library';
 
@@ -63,34 +66,36 @@ export default function CollectionsScreen() {
           </Display>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -space.gutter }}
-          contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
-        >
-          {SMART.map(([id, label, test]) => {
-            const on = id === smart;
-            return (
-              <Pressable
-                key={label}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => setSmart(id)}
-                style={[styles.chip, on && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, on && { color: color.onInk }]}>{label}</Text>
-                {id && (
-                  <Text style={[styles.chipCount, on && { color: color.onInkMuted }]}>
-                    {recipes.filter(test).length}
-                  </Text>
-                )}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        {pills.length > 1 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -space.gutter }}
+            contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
+          >
+            {pills.map(([id, label, test]) => {
+              const on = id === active;
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setSmart(id)}
+                  style={[styles.chip, on && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, on && { color: color.onInk }]}>{label}</Text>
+                  {id && (
+                    <Text style={[styles.chipCount, on && { color: color.onInkMuted }]}>
+                      {recipes.filter(test).length}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
 
-        {smart === null ? (
+        {active === null ? (
           <Grid collections={collections} recipes={recipes} onNew={() => setNaming(true)} />
         ) : (
           <View>

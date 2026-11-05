@@ -31,7 +31,7 @@ export const fetchHome = () => get<DiscoverHome>('/discover', true);
 export function fetchList(q: { category?: DiscoverCategory; sort?: DiscoverSort; q?: string; creator?: string }) {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
-  return get<{ total: number; items: DiscoverCard[] }>(`/discover/list?${params}`);
+  return get<{ total: number; items: DiscoverCard[]; categoryCounts?: DiscoverHome['categoryCounts'] }>(`/discover/list?${params}`);
 }
 
 export const fetchRecipe = (id: string) =>

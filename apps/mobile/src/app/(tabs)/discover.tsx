@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CATEGORY_LABEL, DISCOVER_CATEGORIES, toneFor, type DiscoverCreator } from '@ladle/shared';
+import { CATEGORY_LABEL, visibleCategories, toneFor, type DiscoverCreator } from '@ladle/shared';
 
 import { DiscoverArt, Grid, TrendingCard } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
@@ -74,7 +74,7 @@ export default function DiscoverScreen() {
           style={{ marginHorizontal: -space.gutter }}
           contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
         >
-          {DISCOVER_CATEGORIES.map((c) => (
+          {(data ? visibleCategories(data.categoryCounts) : []).map((c) => (
             <Pressable
               key={c}
               accessibilityRole="button"

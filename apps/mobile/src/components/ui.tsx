@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   StyleSheet,
@@ -139,19 +141,29 @@ export function Sheet({
   label: string;
 }) {
   const insets = useSafeAreaInsets();
+  // Sits on top of the keyboard when a field in it is focused ("New collection", quick add).
+  const [keyboard, setKeyboard] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setKeyboard(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.scrim}>
+      <KeyboardAvoidingView behavior="padding" style={styles.scrim}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
         <View
           accessibilityViewIsModal
           accessibilityLabel={label}
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}
+          style={[styles.sheet, { paddingBottom: keyboard ? 16 : Math.max(insets.bottom, 20) + 16 }]}
         >
           <View style={styles.grabber} />
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -367,6 +367,13 @@ const MIGRATIONS: string[] = [
     INSERT INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
   END;
   `,
+  `
+  -- Authors saved as numeric account ids ("@6823910912191529990") before handles were read right.
+  -- TikTok links carry the handle; other posts lose the number and show the platform instead.
+  UPDATE recipes SET source_author = '@' || substr(substr(source_url, instr(source_url, '/@') + 2), 1, instr(substr(source_url, instr(source_url, '/@') + 2), '/') - 1)
+    WHERE source_author GLOB '@[0-9]*' AND NOT source_author GLOB '@*[^0-9]*' AND source_platform = 'tiktok' AND instr(source_url, '/@') > 0 AND instr(substr(source_url, instr(source_url, '/@') + 2), '/') > 1;
+  UPDATE recipes SET source_author = NULL WHERE source_author GLOB '@[0-9]*' AND NOT source_author GLOB '@*[^0-9]*';
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

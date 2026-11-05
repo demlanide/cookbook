@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  Animated,
+  Easing,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Pressable,
   StyleSheet,
@@ -129,6 +130,9 @@ export function CircleButton({
 }
 
 /** Bottom sheet with the design's grabber, 28pt top corners and dimmed backdrop. */
+/** Close to the iOS keyboard's own curve, so the sheet and the keyboard move as one. */
+const KEYBOARD_EASE = Easing.bezier(0.2, 0.9, 0.3, 1);
+
 export function Sheet({
   visible,
   onClose,
@@ -141,29 +145,66 @@ export function Sheet({
   label: string;
 }) {
   const insets = useSafeAreaInsets();
-  // Sits on top of the keyboard when a field in it is focused ("New collection", quick add).
-  const [keyboard, setKeyboard] = useState(false);
+  const bottomPad = Math.max(insets.bottom, 20) + 16;
+  // Kept mounted while it slides away.
+  const [mounted, setMounted] = useState(visible);
+  const shown = useRef(new Animated.Value(0)).current;
+  const lift = useRef(new Animated.Value(0)).current;
+  const translateY = useMemo(
+    () => Animated.add(lift, shown.interpolate({ inputRange: [0, 1], outputRange: [480, 0] })),
+    [lift, shown],
+  );
+
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardWillShow', () => setKeyboard(true));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(false));
+    if (visible) {
+      setMounted(true);
+      Animated.timing(shown, {
+        toValue: 1,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(shown, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(
+        ({ finished }) => finished && setMounted(false),
+      );
+    }
+  }, [visible, shown]);
+
+  // Rides on top of the keyboard, in step with it, when a field in the sheet is focused.
+  useEffect(() => {
+    if (!mounted) return;
+    const above = (height: number) => -Math.max(0, height - (bottomPad - 16));
+    const move = (to: number, duration?: number) =>
+      Animated.timing(lift, { toValue: to, duration: duration || 250, easing: KEYBOARD_EASE, useNativeDriver: true }).start();
+    const open = Keyboard.metrics();
+    if (open) lift.setValue(above(open.height));
+    const show = Keyboard.addListener('keyboardWillShow', (e) => move(above(e.endCoordinates.height), e.duration));
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => move(0, e.duration));
     return () => {
       show.remove();
       hide.remove();
+      lift.setValue(0);
     };
-  }, []);
+  }, [mounted, lift, bottomPad]);
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={styles.scrim}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.sheetRoot}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: shown }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        </Animated.View>
+        <Animated.View
           accessibilityViewIsModal
           accessibilityLabel={label}
-          style={[styles.sheet, { paddingBottom: keyboard ? 16 : Math.max(insets.bottom, 20) + 16 }]}
+          style={[styles.sheet, { paddingBottom: bottomPad, transform: [{ translateY }] }]}
         >
+          {/* White under the sheet, so the keyboard's rounded corners show white, not the scrim. */}
+          <View style={styles.skirt} />
           <View style={styles.grabber} />
           {children}
-        </View>
-      </KeyboardAvoidingView>
+        </Animated.View>
+      </View>
     </Modal>
   );
 }
@@ -337,7 +378,9 @@ const styles = StyleSheet.create({
   },
   secondaryLabel: { fontFamily: font.medium, fontSize: 15, color: color.ink },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  scrim: { flex: 1, backgroundColor: color.scrim, justifyContent: 'flex-end' },
+  sheetRoot: { flex: 1, justifyContent: 'flex-end' },
+  scrim: { backgroundColor: color.scrim },
+  skirt: { position: 'absolute', left: 0, right: 0, top: '100%', height: 1000, backgroundColor: color.bg },
   sheet: {
     backgroundColor: color.bg,
     borderTopLeftRadius: 28,

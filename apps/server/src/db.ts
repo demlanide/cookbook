@@ -136,6 +136,13 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (subject, month)
   );
   `,
+  `
+  -- Authors saved as numeric account ids ("@6823910912191529990") before handles were read right.
+  -- TikTok links carry the handle; other posts lose the number and show the platform instead.
+  UPDATE discover_recipes SET author = '@' || substr(substr(source_url, instr(source_url, '/@') + 2), 1, instr(substr(source_url, instr(source_url, '/@') + 2), '/') - 1)
+    WHERE author GLOB '@[0-9]*' AND NOT author GLOB '@*[^0-9]*' AND platform = 'tiktok' AND instr(source_url, '/@') > 0 AND instr(substr(source_url, instr(source_url, '/@') + 2), '/') > 1;
+  UPDATE discover_recipes SET author = NULL WHERE author GLOB '@[0-9]*' AND NOT author GLOB '@*[^0-9]*';
+  `,
 ];
 
 export function openDb(file: string): Db {

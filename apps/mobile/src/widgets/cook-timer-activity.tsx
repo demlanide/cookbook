@@ -1,5 +1,13 @@
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { font, foregroundStyle, padding } from '@expo/ui/swift-ui/modifiers';
+import {
+  font,
+  foregroundStyle,
+  frame,
+  lineLimit,
+  monospacedDigit,
+  multilineTextAlignment,
+  padding,
+} from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity } from 'expo-widgets';
 
 export type CookTimerProps = {
@@ -26,11 +34,31 @@ const CookTimerActivity = (props: CookTimerProps) => {
   'widget';
   const accent = '#9C4126';
   const range = { lower: new Date(props.startedAt), upper: new Date(props.endsAt) };
-  const clock = props.pausedAt ? (
-    <Text modifiers={[font({ design: 'serif', size: 34 }), foregroundStyle('#111111')]}>{props.pausedAt}</Text>
-  ) : (
-    <Text timerInterval={range} countsDown modifiers={[font({ design: 'serif', size: 34 })]} />
-  );
+  // A counting-down Text asks for all the width it can get; fixed widths keep the island tight.
+  const countdown = (size: number, width: number) =>
+    props.pausedAt ? (
+      <Text
+        modifiers={[
+          font({ size }),
+          monospacedDigit(),
+          multilineTextAlignment('trailing'),
+          frame({ width, alignment: 'trailing' }),
+        ]}
+      >
+        {props.pausedAt}
+      </Text>
+    ) : (
+      <Text
+        timerInterval={range}
+        countsDown
+        modifiers={[
+          font({ size }),
+          monospacedDigit(),
+          multilineTextAlignment('trailing'),
+          frame({ width, alignment: 'trailing' }),
+        ]}
+      />
+    );
   const caption = props.pausedAt
     ? `Paused · ${props.label}`
     : props.others > 0
@@ -41,30 +69,26 @@ const CookTimerActivity = (props: CookTimerProps) => {
       <HStack modifiers={[padding({ all: 16 })]}>
         <VStack alignment="leading">
           <Text modifiers={[font({ weight: 'semibold', size: 11 }), foregroundStyle(accent)]}>
-            {`LADLE · STEP ${props.step}`}
+            {`DINNER SHELF · STEP ${props.step}`}
           </Text>
-          <Text modifiers={[font({ design: 'serif', size: 17 })]}>{props.title}</Text>
-          <Text modifiers={[font({ size: 13 }), foregroundStyle('#666660')]}>{caption}</Text>
+          <Text modifiers={[font({ design: 'serif', size: 17 }), lineLimit(1)]}>{props.title}</Text>
+          <Text modifiers={[font({ size: 13 }), foregroundStyle('#666660'), lineLimit(1)]}>{caption}</Text>
         </VStack>
         <Spacer />
-        {clock}
+        {countdown(34, 116)}
       </HStack>
     ),
     compactLeading: <Image systemName="timer" color={accent} />,
-    compactTrailing: props.pausedAt ? (
-      <Text>{props.pausedAt}</Text>
-    ) : (
-      <Text timerInterval={range} countsDown modifiers={[font({ size: 14 })]} />
-    ),
+    compactTrailing: countdown(14, 46),
     minimal: <Image systemName="timer" color={accent} />,
-    expandedLeading: <Image systemName="timer" color={accent} />,
-    expandedCenter: <Text modifiers={[font({ design: 'serif', size: 15 })]}>{props.title}</Text>,
-    expandedTrailing: props.pausedAt ? (
-      <Text>{props.pausedAt}</Text>
-    ) : (
-      <Text timerInterval={range} countsDown modifiers={[font({ size: 18 })]} />
+    expandedLeading: <Image systemName="timer" color={accent} modifiers={[padding({ leading: 6 })]} />,
+    expandedCenter: <Text modifiers={[font({ design: 'serif', size: 15 }), lineLimit(1)]}>{props.title}</Text>,
+    expandedTrailing: countdown(18, 72),
+    expandedBottom: (
+      <Text modifiers={[font({ size: 13 }), foregroundStyle('#9A9A94'), lineLimit(1)]}>
+        {`Step ${props.step} · ${caption}`}
+      </Text>
     ),
-    expandedBottom: <Text modifiers={[font({ size: 13 })]}>{`Step ${props.step} · ${caption}`}</Text>,
   };
 };
 

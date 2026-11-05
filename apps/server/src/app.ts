@@ -10,6 +10,7 @@ import { Ingredient, Step } from '@ladle/shared';
 
 import { userForToken, type AppleIdentity } from './auth';
 import { openDb, type Db } from './db';
+import { estimateFood, type FoodInput } from './food';
 import { sendEmail, type SendEmail } from './email';
 import { importFromImages, MAX_IMAGES } from './import/images';
 import { estimateNutrition, type NutritionInput } from './import/nutrition';
@@ -28,6 +29,11 @@ import { syncRoutes } from './routes/sync';
 import { deleteUserFiles } from './sync';
 
 const ImportBody = z.object({ url: z.string().min(1).max(2000) });
+const FoodBody = z.object({
+  text: z.string().max(600).default(''),
+  images: z.array(z.string().min(100).max(4_000_000)).max(3).default([]),
+});
+const FOOD_DAILY_LIMIT = 150;
 
 /** Base64 JPEGs, resized on the phone to about 1280px wide. */
 const ImagesBody = z.object({
@@ -63,6 +69,7 @@ export type AppDeps = {
   billing?: Partial<BillingConfig>;
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
   swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
+  estimateFood?: typeof estimateFood;
 };
 
 /** The HTTP app, separate from the listener so tests can call it directly. */
@@ -167,6 +174,33 @@ export function createApp(deps: AppDeps = {}) {
     } catch (err) {
       console.error('nutrition failed', err instanceof Error ? err.message : err);
       return c.json({ ok: false, message: 'Something went wrong' }, 502);
+    }
+  });
+
+  /**
+   * Quick add: calories and macros from "2 eggs and toast" and/or photos of the plate. Free, like
+   * the rest of Meals, with a daily cap per person so it can't be used as a free model endpoint.
+   */
+  const foodCalls = new Map<string, { day: string; count: number }>();
+  app.post('/food/estimate', bodyLimit({ maxSize: 12 * 1024 * 1024 }), async (c) => {
+    const body = FoodBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success || (!body.data.text.trim() && body.data.images.length === 0))
+      return c.json({ ok: false, message: 'Send { text } or { images }' }, 400);
+    const { subject } = quota(c);
+    const day = new Date().toISOString().slice(0, 10);
+    const used = foodCalls.get(subject);
+    const count = used?.day === day ? used.count : 0;
+    if (count >= FOOD_DAILY_LIMIT)
+      return c.json({ ok: false, error: 'limit', message: 'That’s a lot of logging for one day' });
+    foodCalls.set(subject, { day, count: count + 1 });
+    try {
+      const estimate = await (deps.estimateFood ?? estimateFood)(body.data as FoodInput);
+      return estimate
+        ? c.json({ ok: true, estimate })
+        : c.json({ ok: false, error: 'not_food', message: 'No food or drink found' });
+    } catch (err) {
+      console.error('food estimate failed', err instanceof Error ? err.message : err);
+      return c.json({ ok: false, error: 'failed', message: 'Something went wrong' }, 502);
     }
   });
 

@@ -47,6 +47,9 @@ const SYNCED_SETTINGS = [
   'staples',
   'shareImports',
   'units',
+  'trackWater',
+  'waterGoal',
+  'water',
 ];
 
 type Row = Record<string, unknown>;

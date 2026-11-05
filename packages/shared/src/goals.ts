@@ -52,3 +52,19 @@ export function macroGoals(kcal: number, split: MacroSplit): { protein: number; 
   const [p, c, f] = SPLITS[split];
   return { protein: Math.round((kcal * p) / 4), carbs: Math.round((kcal * c) / 4), fat: Math.round((kcal * f) / 9) };
 }
+
+/** One food or drink in a quick-add estimate. */
+export type FoodItem = { name: string; portion: string; kcal: number; protein: number; carbs: number; fat: number };
+
+/** What the server reads from "2 eggs and toast" or a photo of a plate. */
+export type FoodEstimate = { title: string; items: FoodItem[] };
+
+export function foodTotals(items: FoodItem[]): { kcal: number; protein: number; carbs: number; fat: number } {
+  return items.reduce(
+    (t, i) => ({ kcal: t.kcal + i.kcal, protein: t.protein + i.protein, carbs: t.carbs + i.carbs, fat: t.fat + i.fat }),
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+}
+
+/** Water is counted in glasses of this size. */
+export const WATER_GLASS_ML = 250;

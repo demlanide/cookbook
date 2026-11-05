@@ -51,6 +51,7 @@ export const Camera = (p: IconProps) =>
   stroke(p, ['M4 8h3l2-3h6l2 3h3v11H4z', 'M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'], 1.6);
 export const Phone = (p: IconProps) =>
   stroke(p, ['M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z', 'M10 18.5h4'], 1.8);
+export const Drop = (p: IconProps) => stroke(p, ['M12 3.5s6 6.6 6 10.9a6 6 0 0 1-12 0c0-4.3 6-10.9 6-10.9z'], 1.6);
 export const Warning = (p: IconProps) => stroke(p, ['M12 3 2.5 20h19z', 'M12 10v4M12 17h.01']);
 
 export function Search(p: IconProps) {

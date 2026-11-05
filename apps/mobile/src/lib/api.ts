@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-import type { ImportResponse, Ingredient, Nutrition, Step } from '@ladle/shared';
+import type { FoodEstimate, ImportResponse, Ingredient, Nutrition, Step } from '@ladle/shared';
 
 import { identityHeaders } from './session';
 
@@ -122,4 +122,19 @@ export async function swapIngredients(input: {
     60_000,
   );
   return json?.ok ? json : null;
+}
+
+export type FoodResult =
+  | { ok: true; estimate: FoodEstimate }
+  | { ok: false; error: 'not_food' | 'limit' | 'failed' | 'offline'; message: string };
+
+/** Quick add: what's in "2 eggs and toast" or a photo of the plate, with calories and macros. */
+export async function estimateFood(text: string, images: string[]): Promise<FoodResult> {
+  try {
+    const { json } = await post<FoodResult>('/food/estimate', { text, images }, 60_000);
+    return json ?? { ok: false, error: 'failed', message: 'No answer' };
+  } catch (err) {
+    if (err instanceof OfflineError) return { ok: false, error: 'offline', message: 'You’re offline' };
+    throw err;
+  }
 }

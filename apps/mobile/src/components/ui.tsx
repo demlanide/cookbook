@@ -39,6 +39,8 @@ export function Display({
           fontSize: size,
           lineHeight: Math.round(size * 1.22),
           letterSpacing: size >= 30 ? -0.02 * size : 0,
+          // Bodoni italic leans past the end of its box; room on the right keeps the last letter whole.
+          paddingRight: Math.round(size * (italic ? 0.12 : 0.08)),
           color: color.ink,
         },
         style,

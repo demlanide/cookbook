@@ -190,6 +190,16 @@ export default function ProfileScreen() {
             </View>
           </>
         )}
+        <SwitchRow
+          title="Track water"
+          note={
+            settings.trackWater
+              ? `${settings.waterGoal} glasses a day, logged in Quick add`
+              : 'Count glasses in Quick add'
+          }
+          value={settings.trackWater}
+          onChange={(trackWater) => saveSettings(db, { trackWater })}
+        />
       </View>
 
       <View style={{ gap: 4 }}>

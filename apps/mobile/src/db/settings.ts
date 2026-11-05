@@ -31,6 +31,12 @@ export type Settings = {
   shareImports: boolean;
   /** Show amounts and oven temperatures in these units; null keeps them as the recipe wrote them. */
   units: UnitSystem | null;
+  /** Count glasses of water in Quick add. */
+  trackWater: boolean;
+  /** Glasses a day. */
+  waterGoal: number;
+  /** Glasses drunk, by day key; only recent days are kept. */
+  water: Record<string, number>;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -46,6 +52,9 @@ export const DEFAULT_SETTINGS: Settings = {
   notifyImports: false,
   shareImports: true,
   units: null,
+  trackWater: false,
+  waterGoal: 8,
+  water: {},
 };
 
 export async function getSettings(db: SQLiteDatabase): Promise<Settings> {
@@ -71,4 +80,14 @@ export async function saveSettings(db: SQLiteDatabase, patch: Partial<Settings>)
       );
     }
   });
+}
+
+/** Sets the glasses of water for a day, keeping the last two months. */
+export async function setWater(db: SQLiteDatabase, day: string, glasses: number) {
+  const { water } = await getSettings(db);
+  const cutoff = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10);
+  const next = Object.fromEntries(Object.entries(water).filter(([d]) => d >= cutoff));
+  if (glasses > 0) next[day] = Math.min(glasses, 40);
+  else delete next[day];
+  await saveSettings(db, { water: next });
 }

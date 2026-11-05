@@ -374,6 +374,27 @@ const MIGRATIONS: string[] = [
     WHERE source_author GLOB '@[0-9]*' AND NOT source_author GLOB '@*[^0-9]*' AND source_platform = 'tiktok' AND instr(source_url, '/@') > 0 AND instr(substr(source_url, instr(source_url, '/@') + 2), '/') > 1;
   UPDATE recipes SET source_author = NULL WHERE source_author GLOB '@[0-9]*' AND NOT source_author GLOB '@*[^0-9]*';
   `,
+  `
+  -- Water tracking syncs with the other settings.
+  DROP TRIGGER settings_sync_insert;
+  CREATE TRIGGER settings_sync_insert AFTER INSERT ON settings WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units', 'trackWater', 'waterGoal', 'water')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER settings_sync_update;
+  CREATE TRIGGER settings_sync_update AFTER UPDATE ON settings WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units', 'trackWater', 'waterGoal', 'water')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER settings_sync_delete;
+  CREATE TRIGGER settings_sync_delete AFTER DELETE ON settings WHEN (SELECT applying FROM sync_state) = 0 AND OLD.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units', 'trackWater', 'waterGoal', 'water')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = OLD.key;
+    INSERT INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

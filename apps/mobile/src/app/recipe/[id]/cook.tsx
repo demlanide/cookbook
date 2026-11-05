@@ -26,6 +26,8 @@ export default function CookScreen() {
   const [step, setStep] = useState(() => Math.max(0, Number(params.step ?? 0) || 0));
   const [showIng, setShowIng] = useState(false);
   const [startedAt] = useState(() => Date.now());
+  // Timer lengths changed before starting, by step.
+  const [lengths, setLengths] = useState<Record<number, number>>({});
   const timers = useTimers(params.id);
   const now = useNow();
 
@@ -132,17 +134,18 @@ export default function CookScreen() {
 
             {s.timerSeconds && (
               <TimerCard
-                seconds={s.timerSeconds}
+                seconds={lengths[i] ?? s.timerSeconds}
                 label={s.timerLabel ?? 'Timer'}
-                left={timer ? secondsLeft(timer, now) : s.timerSeconds}
+                left={timer ? secondsLeft(timer, now) : (lengths[i] ?? s.timerSeconds)}
                 state={timer ? status(timer, now) : 'idle'}
+                onAdjust={(seconds) => setLengths({ ...lengths, [i]: seconds })}
                 onToggle={() =>
                   toggleTimer({
                     recipeId: recipe.id,
                     recipeTitle: recipe.title,
                     step: i,
                     label: s.timerLabel ?? `Step ${i + 1}`,
-                    seconds: s.timerSeconds!,
+                    seconds: lengths[i] ?? s.timerSeconds!,
                   })
                 }
               />
@@ -188,31 +191,66 @@ export default function CookScreen() {
   );
 }
 
+/** Minutes under an hour step by one, longer ones by five; short ones by 30 seconds. */
+function nudge(seconds: number, dir: 1 | -1): number {
+  const step = seconds < 180 ? 30 : seconds < 3600 ? 60 : 300;
+  const next = dir > 0 ? Math.floor(seconds / step) * step + step : Math.ceil(seconds / step) * step - step;
+  return Math.min(Math.max(next, 30), 6 * 3600);
+}
+
 function TimerCard({
   seconds,
   label,
   left,
   state,
+  onAdjust,
   onToggle,
 }: {
   seconds: number;
   label: string;
   left: number;
   state: 'idle' | 'running' | 'paused' | 'done';
+  onAdjust: (seconds: number) => void;
   onToggle: () => void;
 }) {
+  const idle = state === 'idle';
   const caption = state === 'running' ? `Running · ${label}` : state === 'done' ? `Done · ${label}` : label;
   const button =
     state === 'running' ? 'Pause timer' : state === 'paused' ? 'Resume' : state === 'done' ? 'Restart' : 'Start timer';
   return (
     <View style={[styles.timer, state === 'done' && { borderColor: color.accent }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.timerClock} accessibilityLabel={`${formatClock(left)} left`}>
-          {formatClock(state === 'idle' ? seconds : left)}
-        </Text>
-        <Text style={type.small}>{caption}</Text>
+      <View style={styles.timerRow}>
+        {idle && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Shorter"
+            disabled={seconds <= 30}
+            onPress={() => onAdjust(nudge(seconds, -1))}
+            hitSlop={6}
+            style={[styles.adjust, seconds <= 30 && { opacity: 0.35 }]}
+          >
+            <Text style={styles.adjustText}>−</Text>
+          </Pressable>
+        )}
+        <View style={{ flex: 1, alignItems: idle ? 'center' : 'flex-start' }}>
+          <Text style={styles.timerClock} accessibilityLabel={`${formatClock(idle ? seconds : left)} ${idle ? '' : 'left'}`}>
+            {formatClock(idle ? seconds : left)}
+          </Text>
+          <Text style={type.small}>{caption}</Text>
+        </View>
+        {idle && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Longer"
+            onPress={() => onAdjust(nudge(seconds, 1))}
+            hitSlop={6}
+            style={styles.adjust}
+          >
+            <Text style={styles.adjustText}>+</Text>
+          </Pressable>
+        )}
       </View>
-      <Pressable accessibilityRole="button" onPress={onToggle} style={styles.timerBtn}>
+      <Pressable accessibilityRole="button" onPress={onToggle} style={[styles.timerBtn, idle && styles.timerBtnWide]}>
         <Text style={styles.timerBtnText}>{button}</Text>
       </Pressable>
     </View>
@@ -264,7 +302,16 @@ const styles = StyleSheet.create({
     borderBottomColor: color.borderSoft,
   },
   // Bodoni's digits sit high in the line box; pull the step text up under the number.
-  bigNum: { fontFamily: font.displayItalic, fontSize: 96, lineHeight: 104, color: color.accent, marginBottom: -28 },
+  bigNum: {
+    fontFamily: font.displayItalic,
+    fontSize: 96,
+    lineHeight: 104,
+    color: color.accent,
+    marginBottom: -28,
+    // The italic digits lean out of their box; this keeps "4" and "7" whole.
+    alignSelf: 'flex-start',
+    paddingRight: 20,
+  },
   stepText: { fontFamily: font.display, fontSize: 30, lineHeight: 37, color: color.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
@@ -276,16 +323,28 @@ const styles = StyleSheet.create({
   },
   chipText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   timer: {
-    paddingVertical: 14,
-    paddingRight: 14,
+    padding: 14,
     paddingLeft: 20,
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: color.ink,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
   },
+  timerRow: { flex: 1, minWidth: 160, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  adjust: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: color.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adjustText: { fontFamily: font.medium, fontSize: 22, lineHeight: 26, color: color.ink },
+  timerBtnWide: { flexBasis: '100%', alignItems: 'center' },
   timerClock: {
     fontFamily: font.display,
     fontSize: 38,

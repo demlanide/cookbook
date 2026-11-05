@@ -38,17 +38,36 @@ export async function getPostInfo(url: URL): Promise<PostInfo> {
   const { stdout } = await ytDlp([...YTDLP_BASE, '--dump-single-json', '--skip-download', '--', url.href], 30_000);
   const info = JSON.parse(stdout) as Record<string, unknown>;
   const str = (k: string) => (typeof info[k] === 'string' && info[k] ? (info[k] as string) : null);
-  const handle = str('uploader_id') ?? str('channel') ?? str('uploader');
+  const handle = pickHandle(url, str);
   return {
     caption: str('description') ?? '',
     title: str('title'),
-    author: handle ? (handle.startsWith('@') ? handle : `@${handle}`) : null,
+    author: handle ? `@${handle}` : null,
     thumbnailUrl: str('thumbnail'),
     durationSeconds: typeof info.duration === 'number' ? info.duration : null,
     canonicalUrl: str('webpage_url'),
     viewCount: typeof info.view_count === 'number' ? info.view_count : null,
     postedAt: postedAt(info),
   };
+}
+
+/**
+ * The @handle, never a numeric account id. yt-dlp puts it in different fields per site:
+ * TikTok `uploader`, Instagram `channel`, YouTube `uploader_id` ("@name").
+ */
+function pickHandle(url: URL, str: (k: string) => string | null): string | null {
+  const fromUrl = str('uploader_url')?.match(/\/@([\w.-]+)/)?.[1] ?? null;
+  const host = url.hostname;
+  const options = /tiktok/.test(host)
+    ? [fromUrl, str('uploader')]
+    : /instagram/.test(host)
+      ? [str('channel'), str('uploader_id')]
+      : [str('uploader_id'), fromUrl, str('channel')];
+  for (const o of options) {
+    const h = o?.replace(/^@/, '');
+    if (h && /^[\w.-]{2,40}$/.test(h) && !/^\d+$/.test(h)) return h;
+  }
+  return null;
 }
 
 function postedAt(info: Record<string, unknown>): string | null {

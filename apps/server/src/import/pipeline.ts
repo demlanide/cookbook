@@ -10,6 +10,7 @@ import {
   type Platform,
 } from '@ladle/shared';
 
+import { findOnCreatorSite, isSite, pointsToSite } from './creator-site';
 import { extractRecipe, toDraftParts, type Extraction, type ExtractInput } from './extract';
 import { getPostInfo, MediaError, readVideo, type PostInfo, type VideoEvidence } from './media';
 import { fetchPage, FetchError, parsePage, type PageContent } from './website';
@@ -97,15 +98,50 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
     }
   }
 
-  // 3. The video: what is said and what is written on screen.
+  // 3. The creator's site, when the caption says the recipe lives there ("full recipe linked in bio").
+  let siteTried = false;
+  const fromSite = async (dish: string) => {
+    siteTried = true;
+    const hit = await findOnCreatorSite(
+      { caption: post.caption, platform, handle: post.author, dish },
+      { fetchPage: deps.fetchPage },
+    ).catch(() => null);
+    if (!hit) return null;
+    const x = await deps.extract({
+      sourceLabel: `${label}, the creator's site ${hit.url.hostname}`,
+      texts: pageTexts(hit.page),
+    });
+    return x.status === 'recipe' ? done(x, source, post.thumbnailUrl ?? hit.page.imageUrl, 'linked_page', stats) : null;
+  };
+  if (pointsToSite(post.caption)) {
+    const found = await fromSite(dishName(fromCaption.title, post.title, post.caption));
+    if (found) return found;
+  }
+
+  // 4. The video: what is said and what is written on screen.
   const video = await deps.readVideo(url, post.durationSeconds);
   const fromVideo = await deps.extract({
     sourceLabel: label,
     texts: [...captionTexts, { label: 'speech_transcript', body: video.transcript }],
     frames: video.frames,
   });
-  if (fromVideo.status !== 'recipe') return fail('no_recipe', 'No recipe in the caption or the video');
-  return done(fromVideo, source, post.thumbnailUrl, 'video', stats);
+  if (fromVideo.status === 'recipe') return done(fromVideo, source, post.thumbnailUrl, 'video', stats);
+
+  // 5. Last try: the video named the dish but left out the amounts; the creator may have it written up.
+  if (!siteTried) {
+    const found = await fromSite(dishName(fromVideo.title, fromCaption.title, post.title, post.caption));
+    if (found) return found;
+  }
+  return fail('no_recipe', 'No recipe in the caption or the video');
+}
+
+/** The dish to look for: the model's best guess, else the post title or the caption's first line. */
+function dishName(...options: (string | null | undefined)[]): string {
+  for (const o of options) {
+    const t = o?.split('\n')[0]?.replace(/#\S+/g, '').trim();
+    if (t && !/^untitled/i.test(t)) return t.slice(0, 120);
+  }
+  return '';
 }
 
 function canonical(href: string | null | undefined): URL | null {
@@ -129,15 +165,12 @@ function pageTexts(page: PageContent) {
       ];
 }
 
-const SOCIAL =
-  /(^|\.)(tiktok|instagram|youtube|youtu|facebook|fb|twitter|x|threads|pinterest|linktr|snapchat)\.[a-z]+$/i;
-
 /** First link in a caption that points to a regular website rather than another social profile. */
 export function findSiteLink(caption: string): URL | null {
   for (const m of caption.matchAll(/https?:\/\/[^\s)]+/gi)) {
     try {
       const u = parseRecipeUrl(m[0]);
-      if (!SOCIAL.test(u.hostname)) return u;
+      if (isSite(u)) return u;
     } catch {
       // not a usable link
     }

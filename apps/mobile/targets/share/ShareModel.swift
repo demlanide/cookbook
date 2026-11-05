@@ -79,6 +79,9 @@ final class ShareModel: ObservableObject {
     didSet { if let id = savedId, case .saved(let r) = phase { writeRecipe(id: id, recipe: r) } }
   }
 
+  /// The card is on screen; false slides it away before the extension closes.
+  @Published var visible = false
+
   var close: () -> Void = {}
   var openApp: (URL) -> Void = { _ in }
 
@@ -203,6 +206,13 @@ final class ShareModel: ObservableObject {
     if let path, let url = URL(string: "dinnershelf://\(path(id))") { openApp(url) }
   }
 
+  /// Slides the card down, then closes the extension.
+  func dismiss() {
+    guard visible else { return }
+    visible = false
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.close() }
+  }
+
   func open(_ path: String) {
     if let url = URL(string: "dinnershelf://\(path)") { openApp(url) }
   }
@@ -210,7 +220,7 @@ final class ShareModel: ObservableObject {
   /// Over the free limit: keep the link for later.
   func queueForLater(_ url: String) {
     write(name: "\(UUID().uuidString.lowercased()).json", ["queuedUrl": url])
-    close()
+    dismiss()
   }
 
   private func writeRecipe(id: String, recipe r: FoundRecipe) {

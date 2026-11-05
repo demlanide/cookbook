@@ -7,14 +7,28 @@ import UniformTypeIdentifiers
 final class ShareViewController: UIViewController {
   private let model = ShareModel()
 
+  // Over the app the person shares from, so it stays visible behind our own bottom card,
+  // instead of the system's full-height sheet.
+  override init(nibName: String?, bundle: Bundle?) {
+    super.init(nibName: nibName, bundle: bundle)
+    modalPresentationStyle = .overFullScreen
+  }
+
+  required init?(coder: NSCoder) {
+    super.init(coder: coder)
+    modalPresentationStyle = .overFullScreen
+  }
+
   override func viewDidLoad() {
     super.viewDidLoad()
+    view.backgroundColor = .clear
     model.close = { [weak self] in
       self?.extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
     }
     model.openApp = { [weak self] url in self?.openHostApp(url) }
 
     let host = UIHostingController(rootView: ShareView(model: model))
+    host.view.backgroundColor = .clear
     addChild(host)
     view.addSubview(host.view)
     host.view.translatesAutoresizingMaskIntoConstraints = false

@@ -34,18 +34,35 @@ struct ShareView: View {
   @ObservedObject var model: ShareModel
   @State private var naming = false
   @State private var newName = ""
+  @State private var drag: CGFloat = 0
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      header
-      content
+    ZStack(alignment: .bottom) {
+      // The app the person shares from stays visible behind, dimmed; tapping it closes.
+      Color.black.opacity(model.visible ? 0.35 : 0)
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .onTapGesture { model.dismiss() }
+        .accessibilityHidden(true)
+      if model.visible {
+        card
+          .offset(y: max(drag, 0))
+          .gesture(
+            DragGesture()
+              .onChanged { drag = $0.translation.height }
+              .onEnded { v in
+                if v.translation.height > 120 || v.predictedEndTranslation.height > 280 {
+                  model.dismiss()
+                } else {
+                  withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { drag = 0 }
+                }
+              }
+          )
+          .transition(.move(edge: .bottom))
+      }
     }
-    .padding(.horizontal, 20)
-    .padding(.top, 18)
-    .padding(.bottom, 24)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .background(Color.white)
-    .foregroundStyle(C.ink)
+    .animation(.spring(response: 0.38, dampingFraction: 0.9), value: model.visible)
+    .onAppear { model.visible = true }
     .alert("New collection", isPresented: $naming) {
       TextField("e.g. Sunday brunch", text: $newName)
       Button("Cancel", role: .cancel) { newName = "" }
@@ -54,6 +71,28 @@ struct ShareView: View {
         newName = ""
       }
     }
+  }
+
+  /// Sized to what it shows, like a system sheet at its smallest height.
+  private var card: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Capsule().fill(C.border).frame(width: 36, height: 5)
+        .frame(maxWidth: .infinity)
+        .padding(.top, -8)
+        .accessibilityHidden(true)
+      header
+      content
+    }
+    .padding(.horizontal, 20)
+    .padding(.top, 18)
+    .padding(.bottom, 12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(
+      UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
+        .fill(Color.white)
+        .ignoresSafeArea(edges: .bottom)
+    )
+    .foregroundStyle(C.ink)
   }
 
   // MARK: Header
@@ -69,7 +108,7 @@ struct ShareView: View {
       (Text("Save to ").font(F.display(24)) + Text("Dinner Shelf").font(F.italic(24)))
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityAddTraits(.isHeader)
-      Button(action: model.close) {
+      Button(action: model.dismiss) {
         Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
           .frame(width: 40, height: 40)
           .overlay(Circle().stroke(C.border, lineWidth: 1))
@@ -83,9 +122,7 @@ struct ShareView: View {
   @ViewBuilder private var content: some View {
     switch model.phase {
     case .loading:
-      Spacer()
-      ProgressView().frame(maxWidth: .infinity)
-      Spacer()
+      ProgressView().frame(maxWidth: .infinity).padding(.vertical, 60)
     case .reading(let images):
       reading(images: images)
     case .found(let r):
@@ -158,9 +195,8 @@ struct ShareView: View {
           }
         }
       }
-      Spacer()
       bigButton("Save", enabled: false) {}
-      linkButton("Cancel", action: model.close)
+      linkButton("Cancel", action: model.dismiss)
     }
   }
 
@@ -228,7 +264,6 @@ struct ShareView: View {
       }
       .buttonStyle(.plain)
 
-      Spacer(minLength: 0)
       bigButton("Save to \(model.pickedNames)") { model.save() }
       linkButton("Not right? Edit details") { model.save(thenOpen: { "recipe/\($0)/edit" }) }
     }
@@ -268,7 +303,6 @@ struct ShareView: View {
       .tint(C.ink)
       .padding(.horizontal, 4)
 
-      Spacer(minLength: 0)
       HStack(spacing: 10) {
         bigButton("Add to Meals") { if let id = model.savedId { model.open("meals/add?recipeId=\(id)") } }
         Button {
@@ -279,7 +313,7 @@ struct ShareView: View {
         }
         .buttonStyle(.plain)
       }
-      linkButton("Done", action: model.close)
+      linkButton("Done", action: model.dismiss)
     }
   }
 
@@ -299,7 +333,6 @@ struct ShareView: View {
       }
       tick("Your saved recipes, cook mode and lists stay free")
       tick("Typing a recipe in never counts")
-      Spacer(minLength: 0)
       bigButton("Unlimited imports · try 7 days free") { model.open("paywall") }
       if let url {
         Button {
@@ -317,9 +350,8 @@ struct ShareView: View {
     VStack(alignment: .leading, spacing: 12) {
       Text(title).font(F.display(28)).fixedSize(horizontal: false, vertical: true)
       Text(body).font(F.body(15)).foregroundStyle(C.muted).fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
       if let primary { bigButton(primary.0, action: primary.1) }
-      linkButton("Close", action: model.close)
+      linkButton("Close", action: model.dismiss)
     }
   }
 

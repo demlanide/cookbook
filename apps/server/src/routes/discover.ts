@@ -52,6 +52,8 @@ const CreatorRequest = z.object({
   action: z.enum(['remove', 'fix', 'claim']),
   creditTo: z.string().trim().max(300).nullable().optional(),
   email: z.email().max(300),
+  message: z.string().trim().max(2000).nullable().optional(),
+  source: z.enum(['app', 'web', 'email']).optional(),
 });
 
 /** Discover is free and needs no account; following creators does. */
@@ -141,9 +143,16 @@ export function discoverRoutes({
   r.post('/discover/recipes/:id/creator-request', async (c) => {
     const body = CreatorRequest.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, message: 'Check the email address' }, 400);
-    const { action, creditTo, email } = body.data;
+    const { action, creditTo, email, message, source } = body.data;
     if (action === 'fix' && !creditTo) return c.json({ ok: false, message: 'Say who to credit' }, 400);
-    const req = createCreatorRequest(db, { recipeId: c.req.param('id'), action, creditTo: creditTo ?? null, email });
+    const req = createCreatorRequest(db, {
+      recipeId: c.req.param('id'),
+      action,
+      creditTo: creditTo ?? null,
+      email,
+      message: message ?? null,
+      source: source ?? 'app',
+    });
     if (!req) return c.json({ ok: false, message: 'Not in Discover' }, 404);
     console.log(`creator request ${req.id}: ${action} for ${c.req.param('id')}, DM code ${req.code}`);
     const admin = process.env.LADLE_ADMIN_EMAIL;

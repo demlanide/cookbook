@@ -348,6 +348,15 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX transactions_at ON transactions (at);
   `,
+  `
+  -- Creator claims (A6): what the claimant wrote, and the old statuses mapped to the new ones
+  -- (pending → new; done/rejected → resolved with a resolution).
+  ALTER TABLE creator_requests ADD COLUMN message TEXT;
+  UPDATE creator_requests SET status = 'new' WHERE status = 'pending';
+  UPDATE creator_requests SET resolution = CASE action WHEN 'remove' THEN 'removed' WHEN 'fix' THEN 'credited' ELSE 'page_created' END,
+    status = 'resolved' WHERE status = 'done';
+  UPDATE creator_requests SET resolution = 'rejected', status = 'resolved' WHERE status = 'rejected';
+  `,
 ];
 
 export function openDb(file: string): Db {

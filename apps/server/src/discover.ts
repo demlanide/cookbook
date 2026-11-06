@@ -22,6 +22,7 @@ import {
   type Step,
 } from '@ladle/shared';
 
+import { orderedEdits } from './admin/collections-rank';
 import { newRcpId } from './admin/rcp';
 import { coverRoute } from './covers';
 import { nowIso, type Db } from './db';
@@ -295,6 +296,9 @@ export function getDiscoverRecipe(db: Db, id: string): DiscoverRecipe | null {
     creditUrl: r.credit_url ?? r.source_url,
     verified: r.verified === 1,
     creatorRecipeCount: same.length,
+    // Saved copies follow the shared recipe (fixes, credit changes) by this id.
+    rcpId: (r as Row & { rcp_id?: string | null }).rcp_id ?? undefined,
+    version: (r as Row & { version?: number | null }).version ?? 1,
     moreFromCreator: same
       .filter((x) => x.id !== r.id)
       .sort((a, b) => b.save_count - a.save_count)
@@ -330,15 +334,31 @@ export function setFollow(db: Db, userId: string, creator: string, on: boolean) 
  */
 export function createCreatorRequest(
   db: Db,
-  input: { recipeId: string; action: CreatorRequestAction; creditTo: string | null; email: string },
+  input: {
+    recipeId: string;
+    action: CreatorRequestAction;
+    creditTo: string | null;
+    email: string;
+    message?: string | null;
+    source?: 'app' | 'web' | 'email';
+  },
 ): { id: string; code: string } | null {
   const exists = db.prepare(`SELECT 1 FROM discover_recipes WHERE id = ? AND status = 'live'`).get(input.recipeId);
   if (!exists) return null;
   const id = randomUUID();
-  const code = String(randomInt(100_000, 1_000_000));
+  // The creator puts this in their bio or sends it by DM from the credited account (A6 verification).
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code = `DS-${Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')}`;
+  const at = nowIso();
   db.prepare(
-    `INSERT INTO creator_requests (id, recipe_id, action, credit_to, email, code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, input.recipeId, input.action, input.creditTo, input.email, code, nowIso());
+    `INSERT INTO creator_requests (id, recipe_id, action, credit_to, email, code, message, source, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`,
+  ).run(id, input.recipeId, input.action, input.creditTo, input.email, code, input.message ?? null, input.source ?? 'app', at, at);
+  db.prepare(`INSERT INTO claim_events (claim_id, at, action, note) VALUES (?, ?, 'received', ?)`).run(
+    id,
+    at,
+    input.source === 'web' ? 'web form' : input.source === 'email' ? 'email' : 'the “Is this your recipe?” form',
+  );
   return { id, code };
 }
 
@@ -347,14 +367,14 @@ export function listCreatorRequests(db: Db) {
     .prepare(
       `SELECT q.*, r.title, r.platform, coalesce(r.credit_name, r.author) AS credited, r.source_url
        FROM creator_requests q JOIN discover_recipes r ON r.id = q.recipe_id
-       WHERE q.status = 'pending' ORDER BY q.created_at`,
+       WHERE q.status IN ('new', 'in_review') ORDER BY q.created_at`,
     )
     .all();
 }
 
 /** Applies a confirmed request. Remove and claim cover every recipe credited to the same account. */
 export function resolveCreatorRequest(db: Db, id: string, approve: boolean): boolean {
-  const q = db.prepare(`SELECT * FROM creator_requests WHERE id = ? AND status = 'pending'`).get(id) as
+  const q = db.prepare(`SELECT * FROM creator_requests WHERE id = ? AND status IN ('new', 'in_review')`).get(id) as
     { recipe_id: string; action: CreatorRequestAction; credit_to: string | null } | undefined;
   if (!q) return false;
   db.transaction(() => {
@@ -377,8 +397,16 @@ export function resolveCreatorRequest(db: Db, id: string, approve: boolean): boo
         ).run(at, r.platform, r.handle);
       }
     }
-    db.prepare(`UPDATE creator_requests SET status = ?, resolved_at = ? WHERE id = ?`).run(
-      approve ? 'done' : 'rejected',
+    const resolution = !approve
+      ? 'rejected'
+      : q.action === 'remove'
+        ? 'removed'
+        : q.action === 'fix'
+          ? 'credited'
+          : 'page_created';
+    db.prepare(`UPDATE creator_requests SET status = 'resolved', resolution = ?, resolved_at = ?, updated_at = ? WHERE id = ?`).run(
+      resolution,
+      nowIso(),
       nowIso(),
       id,
     );
@@ -388,13 +416,14 @@ export function resolveCreatorRequest(db: Db, id: string, approve: boolean): boo
 
 // ---------- The Edit ----------
 
-export function listEdits(db: Db): EditSummary[] {
-  const edits = db.prepare('SELECT * FROM edits ORDER BY number DESC').all() as {
-    id: string;
-    number: number;
-    title: string;
-    blurb: string;
-  }[];
+/** Live collections, in the order the admin picked (manual or by score, A5); empty ones left out. */
+export function listEdits(db: Db, now = Date.now()): EditSummary[] {
+  const byId = new Map(
+    (db.prepare(`SELECT * FROM edits WHERE status = 'live'`).all() as { id: string; number: number; title: string; blurb: string }[]).map(
+      (e) => [e.id, e],
+    ),
+  );
+  const edits = orderedEdits(db, { liveOnly: true, now }).flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   return edits
     .map((e) => {
       const rows = editRows(db, e.id);

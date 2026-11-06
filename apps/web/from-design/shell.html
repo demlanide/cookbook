@@ -149,5 +149,97 @@ details.faq[open] .faq-icon{transform:rotate(45deg)}
   });
 })();
 </script>
+<script>
+// Visit analytics for the admin's landing screen: no cookies, no third parties. A random visitor id
+// (this browser) and session id (this tab) go to our own server with sendBeacon.
+(() => {
+  if (navigator.webdriver || !navigator.sendBeacon) return;
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '');
+  const keep = (store, key) => {
+    try {
+      let v = store.getItem(key);
+      if (!v) store.setItem(key, (v = rid()));
+      return v;
+    } catch {
+      return rid();
+    }
+  };
+  const visitor = keep(localStorage, 'ds_vid');
+  const session = keep(sessionStorage, 'ds_sid');
+  const q = new URLSearchParams(location.search);
+  const base = {
+    visitor_id: visitor,
+    session_id: session,
+    path: location.pathname,
+    referrer: document.referrer && !document.referrer.startsWith(location.origin) ? document.referrer.slice(0, 500) : undefined,
+    utm_source: q.get('utm_source') || undefined,
+    utm_medium: q.get('utm_medium') || undefined,
+    utm_campaign: q.get('utm_campaign') || undefined,
+  };
+  let queue = [];
+  const flush = () => {
+    if (!queue.length) return;
+    navigator.sendBeacon('/e', new Blob([JSON.stringify(queue.splice(0, 20))], { type: 'text/plain' }));
+    if (queue.length) flush();
+  };
+  const send = (name, extra) => {
+    queue.push({ name, ...base, ...extra });
+    clearTimeout(send.t);
+    send.t = setTimeout(flush, 800);
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
+
+  send('page_view');
+
+  // A section counts as seen once half of it has been on screen for a second.
+  const seen = new Set();
+  const timers = new Map();
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const id = e.target.dataset.section;
+        if (seen.has(id)) continue;
+        // Tall sections can never be 50% visible: then half the screen filled counts.
+        const enough = e.intersectionRatio >= 0.5 || e.intersectionRect.height >= innerHeight * 0.5;
+        if (e.isIntersecting && enough) {
+          if (!timers.has(id))
+            timers.set(id, setTimeout(() => {
+              seen.add(id);
+              io.unobserve(e.target);
+              send('section_view', { section: id });
+            }, 1000));
+        } else {
+          clearTimeout(timers.get(id));
+          timers.delete(id);
+        }
+      }
+    },
+    { threshold: [0, 0.25, 0.5, 0.75, 1] },
+  );
+  for (const el of document.querySelectorAll('[data-section]')) io.observe(el);
+
+  // Store buttons go through /go/…, which counts the click; it learns the visit from s and v.
+  // Buttons that only scroll to the download block are counted here.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a');
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('/go/')) {
+      const u = new URL(href, location.origin);
+      u.searchParams.set('s', session);
+      u.searchParams.set('v', visitor);
+      a.setAttribute('href', u.pathname + u.search);
+      flush();
+    } else if (a.dataset.p) send('store_click', { store: 'other', placement: a.dataset.p });
+  }, true);
+
+  // FAQ: which questions get opened. Clicks on the summary, since browsers also fire "toggle"
+  // for the question that starts open.
+  document.querySelectorAll('details.faq').forEach((d, i) =>
+    d.querySelector('summary')?.addEventListener('click', () => !d.open && send('faq_open', { question_id: 'q' + (i + 1) })),
+  );
+})();
+</script>
 </body>
 </html>

@@ -30,6 +30,11 @@ export function requireUser(db: Db) {
     const token = bearer(c);
     const user = userForToken(db, token);
     if (!user || !token) return c.json({ ok: false, error: 'signed_out', message: 'Sign in again' }, 401);
+    // "Last active" for the admin's users table; written at most every 10 minutes.
+    const now = new Date();
+    db.prepare(
+      'UPDATE users SET last_active_at = ? WHERE id = ? AND (last_active_at IS NULL OR last_active_at < ?)',
+    ).run(now.toISOString(), user.id, new Date(now.getTime() - 600_000).toISOString());
     c.set('user', user);
     c.set('token', token);
     await next();

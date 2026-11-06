@@ -54,11 +54,17 @@ function prepare(tpl) {
     ['onClick="{{closeMenu}}"', 'data-menu-close'],
     ['<span style="{{s.style}}">{{s.label}}</span>', '<span class="rot-item" style="{{s.style}}">{{s.label}}</span>'],
     ['<sc-for list="{{dayMeals}}"', '<div data-day-meals><sc-for list="{{dayMeals}}"'],
-    ['<span style="color: #666660">{{dayLabel}}</span><span style="font-weight: 600">{{dayTotal}}</span>', '<span style="color: #666660" data-day-label>{{dayLabel}}</span><span style="font-weight: 600" data-day-total>{{dayTotal}}</span>'],
+    [
+      '<span style="color: #666660">{{dayLabel}}</span><span style="font-weight: 600">{{dayTotal}}</span>',
+      '<span style="color: #666660" data-day-label>{{dayLabel}}</span><span style="font-weight: 600" data-day-total>{{dayTotal}}</span>',
+    ],
     ['width: {{dayPct}}; background: #111111"></span>', 'width: {{dayPct}}; background: #111111" data-day-pct></span>'],
     ['<sc-if value="{{isPhoto}}" hint-placeholder-val="{{ true }}">', '<sc-if value="{{true}}">'],
     ['<sc-if value="{{isText}}" hint-placeholder-val="{{ false }}">', '<sc-if value="{{true}}">'],
-    ['<div style="position: relative; height: 150px;', '<div data-mode-panel="photo" style="position: relative; height: 150px;'],
+    [
+      '<div style="position: relative; height: 150px;',
+      '<div data-mode-panel="photo" style="position: relative; height: 150px;',
+    ],
     ['<div style="min-height: 150px;', '<div data-mode-panel="text" hidden style="min-height: 150px;'],
     ['<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">', '<sc-if value="{{true}}">'],
     [
@@ -86,7 +92,12 @@ function prepare(tpl) {
   return tpl;
 }
 
-const esc = (s) => s.replace(/&(?!#?\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s) =>
+  s
+    .replace(/&(?!#?\w+;)/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
 function lookup(path, scope) {
   path = path.trim();
@@ -164,9 +175,39 @@ const mv = values(M.code);
 const ds = sections(prepare(D.markup));
 const ms = sections(prepare(M.markup));
 
+// Analytics (admin A1): each block is a `data-section` for scroll depth, and every store button
+// goes through /go/<store>?p=<placement> so the server counts the click before redirecting.
+// Buttons that only scroll to #download carry their placement in data-p.
+const SECTION = {
+  hero: 'hero',
+  rot: 'sources',
+  two: 'two_in_one',
+  how: 'how',
+  plan: 'plan',
+  track: 'track',
+  feat: 'features',
+  wid: 'widgets',
+  stmt: 'statement',
+  price: 'pricing',
+  journal: 'journal',
+  faq: 'faq',
+  cta: 'cta',
+  foot: 'footer',
+};
+const PLACEMENT = { hdr: 'header', hero: 'hero', stmt: 'statement', price: 'pricing', cta: 'cta', foot: 'footer' };
+const scope = (vals, key) => {
+  // On the phone the header's store buttons sit in the menu.
+  const p = key === 'hdr' ? 'menu' : (PLACEMENT[key] ?? key);
+  return { ...vals, appStoreUrl: `/go/ios?p=${p}`, playStoreUrl: `/go/android?p=${p}` };
+};
+const draw = (key, mobile) => {
+  const html = mobile ? render(ms[key], scope(mv, key)) : render(ds[key], scope(dv, key));
+  return html.replaceAll('href="#download"', `href="#download" data-p="${PLACEMENT[key] ?? key}"`);
+};
+const tag = (key, html) => (SECTION[key] ? `<div data-section="${SECTION[key]}">\n${html}\n</div>` : html);
 const both = (key) =>
-  `<div class="d-only">\n${render(ds[key], dv)}\n</div>\n<div class="m-only">\n${render(ms[key], mv)}\n</div>`;
-const one = (key) => render(ds[key], dv);
+  tag(key, `<div class="d-only">\n${draw(key, false)}\n</div>\n<div class="m-only">\n${draw(key, true)}\n</div>`);
+const one = (key) => tag(key, draw(key, false));
 
 let body = [
   both('hdr'),
@@ -183,12 +224,20 @@ let body = [
   one('price'),
   one('journal'),
   one('faq'),
-  one('cta')
-    .replace('<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">', '<div class="cta-stores" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">'),
+  one('cta').replace(
+    '<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">',
+    '<div class="cta-stores" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">',
+  ),
   `</main>`,
   one('foot')
-    .replace('<div style="display: flex; flex-wrap: wrap; gap: 40px 48px">', '<div class="foot-cols" style="display: flex; flex-wrap: wrap; gap: 40px 48px">')
-    .replaceAll('style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"', 'class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"'),
+    .replace(
+      '<div style="display: flex; flex-wrap: wrap; gap: 40px 48px">',
+      '<div class="foot-cols" style="display: flex; flex-wrap: wrap; gap: 40px 48px">',
+    )
+    .replaceAll(
+      'style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"',
+      'class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"',
+    ),
 ].join('\n\n');
 
 // The logo (an SVG on the canvas) is served from the site root.

@@ -11,10 +11,19 @@
 # The landing page: plain files from apps/web/public.
 {$LADLE_SITE_DOMAIN} {
 	encode zstd gzip
-	root * /srv/site
-	@images path /img/*
-	header @images Cache-Control "public, max-age=2592000"
-	file_server
+	# Visit analytics and the store-button redirect live on the server (admin A1).
+	handle /e {
+		reverse_proxy server:8787
+	}
+	handle /go/* {
+		reverse_proxy server:8787
+	}
+	handle {
+		root * /srv/site
+		@images path /img/*
+		header @images Cache-Control "public, max-age=2592000"
+		file_server
+	}
 }
 
 www.{$LADLE_SITE_DOMAIN} {

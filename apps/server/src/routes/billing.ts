@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type Stripe from 'stripe';
 
 import { nowIso, type Db } from '../db';
-import { getPlan, saveSubscription } from '../plan';
+import { getPlan, isPremium, saveSubscription } from '../plan';
 import { requireUser, type Env } from './account';
 
 export type BillingConfig = {
@@ -38,6 +38,17 @@ export function applySubscription(db: Db, sub: Stripe.Subscription) {
         { user_id: string } | undefined
     )?.user_id;
   if (!userId || !db.prepare('SELECT 1 FROM users WHERE id = ?').get(userId)) return false;
+  // A year of Premium given from the admin (promo) isn't undone by news of an old, ended Stripe
+  // subscription; a live one replaces the gift.
+  const gift = db
+    .prepare(
+      'SELECT status, trial_end, current_period_end, cancel_at_period_end FROM subscriptions WHERE user_id = ? AND promo = 1',
+    )
+    .get(userId) as
+    | { status: string; trial_end: string | null; current_period_end: string | null; cancel_at_period_end: number }
+    | undefined;
+  const live = sub.status === 'active' || sub.status === 'trialing';
+  if (gift && isPremium(gift) && !live) return false;
   // Newer Stripe API versions keep the period on the subscription item.
   const item = sub.items?.data?.[0] as { current_period_end?: number } | undefined;
   const legacy = sub as unknown as { current_period_end?: number };
@@ -49,6 +60,7 @@ export function applySubscription(db: Db, sub: Stripe.Subscription) {
     currentPeriodEnd: iso(item?.current_period_end ?? legacy.current_period_end),
     cancelAtPeriodEnd: sub.cancel_at_period_end,
   });
+  if (gift) db.prepare('UPDATE subscriptions SET promo = 0 WHERE user_id = ?').run(userId);
   return true;
 }
 
@@ -150,12 +162,97 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted':
         applySubscription(db, event.data.object);
+        recordTrialStart(db, event.data.object);
+        break;
+      // Money movements, for the admin's payments and revenue (A2).
+      case 'invoice.paid':
+        recordInvoice(db, event.data.object, 'paid');
+        break;
+      case 'invoice.payment_failed':
+        recordInvoice(db, event.data.object, 'failed');
+        break;
+      case 'charge.refunded':
+        recordRefund(db, event.data.object);
         break;
     }
     return c.json({ ok: true });
   });
 
   return r;
+}
+
+const customerOf = (x: string | { id: string } | null | undefined) => (typeof x === 'string' ? x : (x?.id ?? null));
+
+function userForCustomer(db: Db, customerId: string | null): string | null {
+  if (!customerId) return null;
+  const row = db.prepare('SELECT user_id FROM subscriptions WHERE stripe_customer_id = ?').get(customerId) as
+    { user_id: string } | undefined;
+  return row?.user_id ?? null;
+}
+
+/** A trial's start, once per subscription: the admin's funnel counts trials from these. */
+export function recordTrialStart(db: Db, sub: Stripe.Subscription) {
+  if (!sub.trial_start && sub.status !== 'trialing') return;
+  const at = iso(sub.trial_start ?? sub.created) ?? nowIso();
+  db.prepare(
+    `INSERT OR IGNORE INTO transactions (id, user_id, kind, status, amount_cents, net_cents, currency, description, at)
+     VALUES (?, ?, 'trial_start', 'trialing', 0, 0, ?, 'Free trial started', ?)`,
+  ).run(
+    `trial_${sub.id}`,
+    sub.metadata?.userId ?? userForCustomer(db, customerOf(sub.customer)),
+    sub.currency ?? 'usd',
+    at,
+  );
+}
+
+/**
+ * A paid or failed invoice. The first paid one after a trial is "trial_converted", later ones
+ * "renewal"; zero-amount invoices (the trial itself) aren't money and are skipped.
+ */
+export function recordInvoice(db: Db, invoice: Stripe.Invoice, status: 'paid' | 'failed') {
+  const amount = status === 'paid' ? invoice.amount_paid : invoice.amount_due;
+  if (!amount || !invoice.id) return;
+  const userId = userForCustomer(db, customerOf(invoice.customer));
+  const earlier = userId
+    ? (db
+        .prepare(
+          `SELECT kind FROM transactions WHERE user_id = ? AND id != ? AND (status = 'paid' OR kind = 'trial_start')`,
+        )
+        .all(userId, invoice.id) as { kind: string }[])
+    : [];
+  const paidBefore = earlier.some((t) => t.kind !== 'trial_start');
+  const hadTrial = earlier.some((t) => t.kind === 'trial_start');
+  const kind = paidBefore ? 'renewal' : hadTrial ? 'trial_converted' : 'subscription';
+  db.prepare(
+    `INSERT INTO transactions (id, user_id, kind, status, amount_cents, net_cents, currency, description, at)
+     VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET status = excluded.status, amount_cents = excluded.amount_cents`,
+  ).run(
+    invoice.id,
+    userId,
+    kind,
+    status,
+    amount,
+    invoice.currency ?? 'usd',
+    invoice.number ?? null,
+    iso(invoice.status_transitions?.paid_at ?? invoice.created) ?? nowIso(),
+  );
+}
+
+/** A refund: a negative movement against the charge. */
+export function recordRefund(db: Db, charge: Stripe.Charge) {
+  if (!charge.amount_refunded) return;
+  db.prepare(
+    `INSERT INTO transactions (id, user_id, kind, status, amount_cents, net_cents, currency, description, at)
+     VALUES (?, ?, 'refund', 'refunded', ?, NULL, ?, 'Refund', ?)
+     ON CONFLICT (id) DO UPDATE SET amount_cents = excluded.amount_cents`,
+  ).run(
+    `re_${charge.id}`,
+    userForCustomer(db, customerOf(charge.customer)),
+    -charge.amount_refunded,
+    charge.currency ?? 'usd',
+    nowIso(),
+  );
 }
 
 /** Account deletion ends the subscription too, so nobody is billed for an account that's gone. */

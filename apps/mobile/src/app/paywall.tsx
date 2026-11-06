@@ -16,9 +16,9 @@ import { fetchPlan } from '@/lib/plan';
 import { color, font, type } from '@/theme';
 
 const PERKS = [
-  'Unlimited imports from any app',
-  'Screenshots and cookbook pages, as many as you like',
-  'Videos read for you, even with no written recipe',
+  'Unlimited imports from TikTok, Instagram, YouTube and any site',
+  'Log food from a photo or a few words',
+  'Calories counted for the recipes you type in',
   'Meals, groceries and Discover stay free for everyone',
 ];
 
@@ -142,7 +142,7 @@ export default function PaywallScreen() {
         )}
         <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
           Free for {PRICE.trialDays} days, then {PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile
-          › Manage subscription before the trial ends.
+          › Cancel subscription before the trial ends.
         </Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
           <Pressable accessibilityRole="button" hitSlop={8} onPress={restore}>

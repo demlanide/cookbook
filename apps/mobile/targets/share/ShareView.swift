@@ -321,7 +321,7 @@ struct ShareView: View {
     let day = Self.shortDay(resetsAt)
     return VStack(alignment: .leading, spacing: 16) {
       Text("FREE PLAN").font(F.medium(11)).tracking(2.4).foregroundStyle(C.muted)
-      (Text("That’s all \(limit) free imports ").font(F.display(30)) + Text("this month").font(F.italic(30)))
+      (Text("That’s all \(limit) free AI uses ").font(F.display(30)) + Text("this month").font(F.italic(30)))
       VStack(alignment: .leading, spacing: 6) {
         Capsule().fill(C.ink).frame(height: 8)
         HStack {
@@ -331,9 +331,9 @@ struct ShareView: View {
         }
         .font(F.body(12)).foregroundStyle(C.muted)
       }
-      tick("Your saved recipes, cook mode and lists stay free")
+      tick("Your recipes, Meals, groceries and Discover stay free")
       tick("Typing a recipe in never counts")
-      bigButton("Unlimited imports · try 7 days free") { model.open("paywall") }
+      bigButton("Unlimited AI · try 7 days free") { model.open("paywall") }
       if let url {
         Button {
           model.queueForLater(url)

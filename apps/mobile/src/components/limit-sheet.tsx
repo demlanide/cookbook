@@ -6,7 +6,10 @@ import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from 
 import { shortDay } from '@/lib/plan';
 import { color, font, type } from '@/theme';
 
-/** "That's all 10 free imports this month": the link waits in the queue, nothing is lost. */
+/**
+ * "That's all 10 free AI uses this month". Imports, food logged from a photo or text and calorie
+ * estimates share them; a link that couldn't be imported waits in the queue, nothing is lost.
+ */
 export function LimitSheet({
   visible,
   onClose,
@@ -22,11 +25,11 @@ export function LimitSheet({
 }) {
   const day = shortDay(resetsAt);
   return (
-    <Sheet visible={visible} onClose={onClose} label="Free import limit reached">
+    <Sheet visible={visible} onClose={onClose} label="Free AI uses used up">
       <View style={{ gap: 8, paddingTop: 6 }}>
         <Eyebrow>Free plan</Eyebrow>
         <Display size={30}>
-          That’s all {limit} free imports <Italic>this month</Italic>
+          That’s all {limit} free AI uses <Italic>this month</Italic>
         </Display>
       </View>
       <View style={{ gap: 6 }}>
@@ -48,7 +51,11 @@ export function LimitSheet({
         </View>
       ) : null}
       <View style={{ gap: 8 }}>
-        {['Your saved recipes, cook mode and lists stay free', 'Typing a recipe in never counts'].map((t) => (
+        {[
+          'Imports, food from a photo or text, and calorie estimates use AI',
+          'Typing recipes or calories in yourself never counts',
+          'Your recipes, Meals, groceries and Discover stay free',
+        ].map((t) => (
           <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Check size={14} />
             <Text style={[type.body, { fontSize: 14 }]}>{t}</Text>
@@ -56,7 +63,7 @@ export function LimitSheet({
         ))}
       </View>
       <PrimaryButton
-        label="Unlimited imports · try 7 days free"
+        label="Unlimited AI · try 7 days free"
         onPress={() => {
           onClose();
           router.push('/paywall');

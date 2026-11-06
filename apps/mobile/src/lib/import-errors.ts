@@ -54,8 +54,8 @@ export const IMPORT_PROBLEMS: Record<ImportProblem, { tag: string; title: string
   },
   limit: {
     tag: 'Free plan',
-    title: 'That’s all your free imports this month',
-    body: 'Your saved recipes, cook mode and lists stay free. Typing a recipe in never counts.',
+    title: 'That’s all your free AI uses this month',
+    body: 'Your recipes, Meals, groceries and Discover stay free. Typing a recipe in never counts.',
     retry: false,
   },
   offline: {

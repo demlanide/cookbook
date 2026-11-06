@@ -22,7 +22,7 @@ export default function PremiumStartedScreen() {
         ],
         [shortDay(trialEnd!), `${PRICE.year} for 1 year, unless you cancel`],
       ]
-    : [[`Today · ${shortDay(new Date().toISOString())}`, 'Unlimited imports are on']];
+    : [[`Today · ${shortDay(new Date().toISOString())}`, 'Unlimited AI is on']];
   const tryFirst: [string, () => void][] = [
     ['Import from screenshots', () => router.replace('/import')],
     ['Plan this week in Meals', () => router.navigate('/meals')],

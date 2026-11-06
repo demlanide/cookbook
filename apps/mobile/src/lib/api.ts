@@ -61,17 +61,28 @@ export async function importFromImages(kind: 'screenshots' | 'cookbook', images:
   return json ?? { ok: false, error: 'failed', message: 'No answer' };
 }
 
-/** Per-serving estimate for a typed-in or edited recipe. Null when the server can't help. */
+/** The free plan's AI uses ran out; Premium has no limit. */
+export type AiLimit = { ok: false; error: 'limit'; message: string; limit?: number; resetsAt?: string };
+
+export type NutritionResult = { ok: true; nutrition: Nutrition } | AiLimit | { ok: false; error: 'failed' | 'offline' };
+
+/** Per-serving estimate for a typed-in or edited recipe. One AI use. */
 export async function estimateNutrition(input: {
   title: string;
   servings: number;
   ingredients: Ingredient[];
-}): Promise<Nutrition | null> {
+}): Promise<NutritionResult> {
   try {
-    const { json } = await post<{ ok: boolean; nutrition?: Nutrition }>('/nutrition', input, 60_000);
-    return json?.ok && json.nutrition ? json.nutrition : null;
+    const { json } = await post<{ ok: boolean; nutrition?: Nutrition; error?: string; message?: string }>(
+      '/nutrition',
+      input,
+      60_000,
+    );
+    if (json?.ok && json.nutrition) return { ok: true, nutrition: json.nutrition };
+    if (json?.error === 'limit') return json as AiLimit;
+    return { ok: false, error: 'failed' };
   } catch {
-    return null;
+    return { ok: false, error: 'offline' };
   }
 }
 
@@ -108,25 +119,33 @@ export async function request<T>(
   }
 }
 
-/** Substitutes for ingredients that clash with an allergy or diet, with the steps adjusted. */
+export type SwapResult =
+  | { ok: true; ingredients: Ingredient[]; steps: Step[]; summary: string; nutrition: Nutrition | null }
+  | AiLimit
+  | { ok: false; error: 'failed' };
+
+/**
+ * Substitutes for ingredients that clash with an allergy or diet, with the steps adjusted and,
+ * given the servings, the new nutrition. One AI use. Throws OfflineError when offline.
+ */
 export async function swapIngredients(input: {
   title: string;
+  servings: number;
   ingredients: Ingredient[];
   steps: Step[];
   replace: number[];
   reason: string;
-}): Promise<{ ingredients: Ingredient[]; steps: Step[]; summary: string } | null> {
-  const { json } = await post<{ ok: boolean; ingredients: Ingredient[]; steps: Step[]; summary: string }>(
-    '/swap',
-    input,
-    60_000,
-  );
-  return json?.ok ? json : null;
+}): Promise<SwapResult> {
+  const { json } = await post<SwapResult & { error?: string }>('/swap', input, 60_000);
+  if (json?.ok) return { ...json, nutrition: json.nutrition ?? null };
+  if (json?.error === 'limit') return json as AiLimit;
+  return { ok: false, error: 'failed' };
 }
 
 export type FoodResult =
   | { ok: true; estimate: FoodEstimate }
-  | { ok: false; error: 'not_food' | 'limit' | 'failed' | 'offline'; message: string };
+  | AiLimit
+  | { ok: false; error: 'not_food' | 'failed' | 'offline'; message: string };
 
 /** Quick add: what's in "2 eggs and toast" or a photo of the plate, with calories and macros. */
 export async function estimateFood(text: string, images: string[]): Promise<FoodResult> {

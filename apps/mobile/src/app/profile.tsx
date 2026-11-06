@@ -48,7 +48,13 @@ export default function ProfileScreen() {
   const pending = useDbQuery(pendingChanges, []) ?? 0;
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const plan = useRemote(fetchPlan, [settings?.account?.id]).data;
+  const planRemote = useRemote(fetchPlan, [settings?.account?.id]);
+  const plan = planRemote.data;
+  // Back from Stripe: read the plan again, and once more after the webhook has had a moment.
+  const reloadPlan = () => {
+    planRemote.reload();
+    setTimeout(planRemote.reload, 2500);
+  };
   const collections = useDbQuery(listCollections, []);
   if (!settings || !recipes || !collections) return <View style={styles.screen} />;
 
@@ -127,7 +133,7 @@ export default function ProfileScreen() {
           <Text style={type.eyebrow}>{plan.premium ? 'Dinner Shelf Premium' : 'Free plan'}</Text>
           {plan.premium ? (
             <Text style={[type.body, { lineHeight: 21 }]}>
-              Unlimited imports.{' '}
+              Unlimited AI.{' '}
               {plan.status === 'trialing' && plan.trialEnd
                 ? `Free trial until ${shortDay(plan.trialEnd)}.`
                 : plan.renewsAt
@@ -135,13 +141,35 @@ export default function ProfileScreen() {
                   : ''}
             </Text>
           ) : (
-            <Text style={[type.body, { lineHeight: 21 }]}>
-              {plan.importsUsed} of {plan.importLimit} imports used this month. Unlimited with{' '}
-              <Text style={{ fontFamily: font.displayItalic }}>Premium</Text>.
-            </Text>
+            <View style={{ gap: 4 }}>
+              <Text style={[type.body, { lineHeight: 21 }]}>
+                {plan.importsUsed} of {plan.importLimit} AI uses this month. Unlimited with{' '}
+                <Text style={{ fontFamily: font.displayItalic }}>Premium</Text>.
+              </Text>
+              <Text style={type.small}>
+                Imports, food from a photo or text, and calorie estimates use one. Typing things in never does.
+              </Text>
+            </View>
           )}
           {plan.premium ? (
-            <SecondaryButton label="Manage subscription" onPress={() => openManageSubscription().catch(fail)} />
+            <View style={{ gap: 10 }}>
+              <SecondaryButton
+                label="Manage subscription"
+                onPress={() => openManageSubscription().then(reloadPlan).catch(fail)}
+              />
+              {!plan.cancelAtPeriodEnd && (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => openManageSubscription('cancel').then(reloadPlan).catch(fail)}
+                  style={{ alignSelf: 'center' }}
+                >
+                  <Text style={[type.link, { color: color.muted }]}>
+                    {plan.status === 'trialing' ? 'Cancel free trial' : 'Cancel subscription'}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
           ) : (
             <PrimaryButton label="Try 7 days free" onPress={() => router.push('/paywall')} style={{ height: 52 }} />
           )}

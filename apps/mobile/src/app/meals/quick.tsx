@@ -29,6 +29,7 @@ import {
 } from '@ladle/shared';
 
 import { Camera, Close, Drop, Plus } from '@/components/icons';
+import { LimitSheet } from '@/components/limit-sheet';
 import { Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/components/ui';
 import { listMeals, quickAdd, recentQuickAdds } from '@/db/meals';
 import { getSettings, saveSettings, setWater } from '@/db/settings';
@@ -63,6 +64,7 @@ export default function QuickAddScreen() {
   const [counting, setCounting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [editing, setEditing] = useState<Item | 'new' | null>(null);
+  const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const recent = useDbQuery(recentQuickAdds, []) ?? [];
   const meals = useDbQuery((d) => listMeals(d, day, day), [day]);
@@ -92,15 +94,15 @@ export default function QuickAddScreen() {
         addItems(res.estimate.items, res.estimate.title);
         setDescribe('');
         setPhotos([]);
+      } else if (res.error === 'limit') {
+        setLimit({ limit: res.limit ?? 10, resetsAt: res.resetsAt ?? new Date().toISOString() });
       } else {
         setProblem(
           res.error === 'not_food'
             ? 'We couldn’t find food or a drink there. Try a few words, like “2 eggs and toast”.'
             : res.error === 'offline'
               ? 'You’re offline. Add it yourself below, or try again when you’re back online.'
-              : res.error === 'limit'
-                ? res.message
-                : 'Couldn’t count that one. Try again, or add it yourself below.',
+              : 'Couldn’t count that one. Try again, or add it yourself below.',
         );
       }
     } finally {
@@ -349,6 +351,13 @@ export default function QuickAddScreen() {
           style={!canAdd && { opacity: 0.35 }}
         />
       </View>
+
+      <LimitSheet
+        visible={!!limit}
+        onClose={() => setLimit(null)}
+        limit={limit?.limit ?? 10}
+        resetsAt={limit?.resetsAt ?? new Date().toISOString()}
+      />
 
       <ItemSheet
         item={editing}

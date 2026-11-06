@@ -19,6 +19,7 @@ import {
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DietWarning } from '@/components/diet-warning';
 import { Basket, Bookmark, Check, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
+import { LimitSheet } from '@/components/limit-sheet';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { CircleButton, Display, Italic, PrimaryButton } from '@/components/ui';
@@ -26,7 +27,7 @@ import { addRecipeToGroceries } from '@/db/groceries';
 import { getRecipe, listCollections, setRecipeNotes, updateRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
-import { estimateNutrition, OfflineError, swapIngredients } from '@/lib/api';
+import { OfflineError, swapIngredients } from '@/lib/api';
 import { sourceLabel, splitTitle } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
@@ -46,6 +47,7 @@ export default function RecipeScreen() {
   const settings = useDbQuery(getSettings, []);
   const [toast, setToast] = useState<string | null>(null);
   const [swapping, setSwapping] = useState(false);
+  const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [swapped, setSwapped] = useState<{
     summary: string;
     before: { ingredients: Ingredient[]; steps: Step[]; nutrition: Nutrition | null };
@@ -97,25 +99,25 @@ export default function RecipeScreen() {
     try {
       const res = await swapIngredients({
         title: recipe.title,
+        servings: recipe.servings,
         ingredients: recipe.ingredients,
         steps: recipe.steps,
         replace,
         reason,
       });
-      if (!res) throw new Error('No swap');
+      if (!res.ok && res.error === 'limit') {
+        setLimit({ limit: res.limit ?? 10, resetsAt: res.resetsAt ?? new Date().toISOString() });
+        return;
+      }
+      if (!res.ok) throw new Error('No swap');
       const before = { ingredients: recipe.ingredients, steps: recipe.steps, nutrition: recipe.nutrition };
+      // The substitute moves the numbers a little; the swap brings the new ones along.
       await updateRecipe(
         db,
         recipe.id,
-        draftWith({ ingredients: res.ingredients, steps: res.steps, nutrition: recipe.nutrition }),
+        draftWith({ ingredients: res.ingredients, steps: res.steps, nutrition: res.nutrition ?? recipe.nutrition }),
       );
       setSwapped({ summary: res.summary || 'Swapped', before });
-      // The substitute changes the numbers a little; refresh them quietly.
-      estimateNutrition({ title: recipe.title, servings: recipe.servings, ingredients: res.ingredients }).then(
-        (nutrition) =>
-          nutrition &&
-          updateRecipe(db, recipe.id, draftWith({ ingredients: res.ingredients, steps: res.steps, nutrition })),
-      );
     } catch (err) {
       setToast(
         err instanceof OfflineError ? 'Can’t reach Dinner Shelf to find a swap' : 'Couldn’t find a swap. Try again.',
@@ -274,6 +276,12 @@ export default function RecipeScreen() {
         </View>
       </View>
 
+      <LimitSheet
+        visible={!!limit}
+        onClose={() => setLimit(null)}
+        limit={limit?.limit ?? 10}
+        resetsAt={limit?.resetsAt ?? new Date().toISOString()}
+      />
       <CollectionsSheet
         visible={sheet === 'collections'}
         onClose={() => setSheet(null)}

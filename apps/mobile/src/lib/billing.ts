@@ -22,11 +22,14 @@ export async function startCheckout(): Promise<boolean> {
   return result.type === 'success' && result.url.includes('status=success');
 }
 
-/** Stripe's page to cancel, change the card or see receipts. */
-export async function openManageSubscription() {
+/** Stripe's page to change the card or see receipts; `cancel` opens it on cancelling. */
+export async function openManageSubscription(flow?: 'cancel') {
   const token = await getToken();
   if (!token) return;
-  const { status, json } = await request<{ url: string }>('POST', '/billing/portal', { token });
+  const { status, json } = await request<{ url: string }>('POST', '/billing/portal', {
+    token,
+    body: flow ? { flow } : {},
+  });
   if (status !== 200 || !json?.url)
     throw new BillingError(json?.message ?? 'Couldn’t open your subscription. Try again.');
   await WebBrowser.openAuthSessionAsync(json.url, 'dinnershelf://billing');
@@ -43,7 +46,7 @@ export async function scheduleTrialReminder(trialEnd: string) {
       identifier: 'trial-reminder',
       content: {
         title: 'Your Dinner Shelf trial ends in 2 days',
-        body: `Then it’s ${PRICE.year} for a year. Cancel any time in Profile › Manage subscription.`,
+        body: `Then it’s ${PRICE.year} for a year. Cancel any time in Profile › Cancel subscription.`,
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
     });

@@ -21,7 +21,10 @@ import { RecipeArt } from '@/components/recipe-art';
 import { Eyebrow } from '@/components/ui';
 import { listCollections } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
+import { LimitSheet } from '@/components/limit-sheet';
 import { estimateNutrition } from '@/lib/api';
+import { useRemote } from '@/lib/discover';
+import { fetchPlan } from '@/lib/plan';
 import { buildDraft } from '@/lib/editor-draft';
 import { pickPhoto } from '@/lib/photos';
 import { color, font, space, type } from '@/theme';
@@ -92,16 +95,23 @@ export function RecipeEditor({
   const [cover, setCover] = useState<string | null>(initialCover);
   const [coverChanged, setCoverChanged] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(initialCollectionIds));
-  const [recalc, setRecalc] = useState(nutritionDefault);
+  // Counting nutrition is an AI use; typing it in is free. On by default only with Premium.
+  const plan = useRemote(fetchPlan, []).data ?? null;
+  const unlimited = plan?.premium === true;
+  const [recalcChoice, setRecalc] = useState<boolean | null>(null);
+  const recalc = recalcChoice ?? (nutritionDefault && unlimited);
+  const [manual, setManual] = useState(() => toManual(initial.nutrition));
+  const [manualTouched, setManualTouched] = useState(false);
+  const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [touchedAmounts, setTouchedAmounts] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Changing what goes in changes the numbers: offer the estimate again.
+  // Changing what goes in changes the numbers: with Premium, count them again.
   const markAmountsChanged = () => {
     if (!touchedAmounts) {
       setTouchedAmounts(true);
-      setRecalc(true);
+      if (unlimited) setRecalc(true);
     }
   };
 
@@ -127,12 +137,17 @@ export function RecipeEditor({
     setError(null);
     setSaving(true);
     try {
-      let nutrition: Nutrition | null = initial.nutrition;
+      let nutrition: Nutrition | null = manualTouched ? fromManual(manual, initial.nutrition) : initial.nutrition;
       let nutritionMissing = false;
       if (recalc && draft.ingredients.length) {
         const estimate = await estimateNutrition({ title: draft.title, servings, ingredients: draft.ingredients });
-        if (estimate) nutrition = estimate;
-        else nutritionMissing = true;
+        if (estimate.ok) nutrition = estimate.nutrition;
+        else if (estimate.error === 'limit') {
+          // Out of free AI uses: stay here, so they can type the numbers in or go Premium.
+          setRecalc(false);
+          setLimit({ limit: estimate.limit ?? 10, resetsAt: estimate.resetsAt ?? new Date().toISOString() });
+          return;
+        } else nutritionMissing = true;
       }
       await onSave({
         draft: { ...draft, nutrition },
@@ -291,21 +306,47 @@ export function RecipeEditor({
           label="Collections"
         />
 
-        <View style={styles.switchRow}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={type.bodyMedium}>{n ? 'Recalculate nutrition' : 'Calculate nutrition'}</Text>
-            <Text style={type.small}>
-              {n
-                ? `Now ${Math.round(n.kcal)} kcal · ${Math.round(n.protein)} g protein per serving`
-                : 'Estimated from your ingredients'}
-            </Text>
+        <View style={{ gap: 12 }}>
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={type.bodyMedium}>{n ? 'Recount nutrition with AI' : 'Count nutrition with AI'}</Text>
+              <Text style={type.small}>
+                {unlimited || !plan?.importLimit
+                  ? 'Estimated from your ingredients'
+                  : `Uses 1 of your free AI uses · ${Math.max(0, plan.importLimit - plan.importsUsed)} left this month`}
+              </Text>
+            </View>
+            <Switch
+              value={recalc}
+              onValueChange={setRecalc}
+              trackColor={{ true: color.ink, false: '#D8D7D2' }}
+              accessibilityLabel="Count nutrition with AI"
+            />
           </View>
-          <Switch
-            value={recalc}
-            onValueChange={setRecalc}
-            trackColor={{ true: color.ink, false: '#D8D7D2' }}
-            accessibilityLabel="Calculate nutrition"
-          />
+          {!recalc && (
+            <View style={{ gap: 6 }}>
+              <Eyebrow>Per serving, if you know it</Eyebrow>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {MANUAL_FIELDS.map(([k, label]) => (
+                  <View key={k} style={{ flex: 1, gap: 4 }}>
+                    <TextInput
+                      value={manual[k]}
+                      onChangeText={(v) => {
+                        setManual((m) => ({ ...m, [k]: v.replace(/[^0-9.]/g, '') }));
+                        setManualTouched(true);
+                      }}
+                      keyboardType="decimal-pad"
+                      placeholder="–"
+                      placeholderTextColor={color.muted}
+                      accessibilityLabel={label}
+                      style={[styles.input, { textAlign: 'center', paddingHorizontal: 6 }]}
+                    />
+                    <Text style={[type.small, { textAlign: 'center', fontSize: 11 }]}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
 
         <Field label="Original link (optional)">
@@ -322,8 +363,44 @@ export function RecipeEditor({
           />
         </Field>
       </ScrollView>
+      <LimitSheet
+        visible={!!limit}
+        onClose={() => setLimit(null)}
+        limit={limit?.limit ?? 10}
+        resetsAt={limit?.resetsAt ?? new Date().toISOString()}
+      />
     </KeyboardAvoidingView>
   );
+}
+
+type Manual = Record<'kcal' | 'protein' | 'carbs' | 'fat', string>;
+const MANUAL_FIELDS: [keyof Manual, string][] = [
+  ['kcal', 'kcal'],
+  ['protein', 'Protein, g'],
+  ['carbs', 'Carbs, g'],
+  ['fat', 'Fat, g'],
+];
+
+function toManual(n: Nutrition | null): Manual {
+  const f = (x: number | undefined) => (x === undefined ? '' : String(Math.round(x)));
+  return { kcal: f(n?.kcal), protein: f(n?.protein), carbs: f(n?.carbs), fat: f(n?.fat) };
+}
+
+/** Typed-in numbers; none at all means no nutrition. */
+function fromManual(m: Manual, before: Nutrition | null): Nutrition | null {
+  const num = (s: string) => {
+    const v = Number.parseFloat(s);
+    return Number.isFinite(v) && v >= 0 ? Math.round(v) : 0;
+  };
+  if (!m.kcal.trim() && !m.protein.trim() && !m.carbs.trim() && !m.fat.trim()) return null;
+  return {
+    kcal: num(m.kcal),
+    protein: num(m.protein),
+    carbs: num(m.carbs),
+    fat: num(m.fat),
+    fiber: before?.fiber ?? null,
+    sodium: before?.sodium ?? null,
+  };
 }
 
 function Field({ label, children, style }: { label: string; children: React.ReactNode; style?: object }) {

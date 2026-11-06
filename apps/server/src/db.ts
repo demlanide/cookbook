@@ -164,6 +164,190 @@ const MIGRATIONS: string[] = [
   -- Set once a copy of the cover is kept on the server (data/covers/<id>.img).
   ALTER TABLE discover_recipes ADD COLUMN cover_mime TEXT;
   `,
+  `
+  -- The admin panel (A1–A6), see the spec "Dinner Shelf — ТЗ на админку".
+
+  -- Shared recipes. rcp_id is the public, permanent id ("rcp_" + 8 hex). Statuses now:
+  -- pending (read, not saved yet), live, needs_review, failed, hidden, removed.
+  ALTER TABLE discover_recipes ADD COLUMN rcp_id TEXT;
+  CREATE UNIQUE INDEX discover_recipes_rcp ON discover_recipes (rcp_id);
+  ALTER TABLE discover_recipes ADD COLUMN discover_eligible INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE discover_recipes ADD COLUMN created_via TEXT NOT NULL DEFAULT 'user';
+  ALTER TABLE discover_recipes ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+  -- After a Merge the old recipe points at the one it was merged into.
+  ALTER TABLE discover_recipes ADD COLUMN merged_into TEXT;
+
+  -- Every re-parse or hand edit keeps the version it replaced.
+  CREATE TABLE recipe_versions (
+    recipe_id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    data TEXT NOT NULL,
+    by_admin TEXT,
+    reason TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (recipe_id, version)
+  );
+
+  -- Saves of a shared recipe, by day, the link it came through and where from
+  -- (share, discover:<collection id>, import).
+  CREATE TABLE recipe_saves (
+    recipe_id TEXT NOT NULL REFERENCES discover_recipes (id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    link_key TEXT NOT NULL DEFAULT '',
+    saved_from TEXT NOT NULL DEFAULT 'share',
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (recipe_id, day, link_key, saved_from)
+  );
+
+  -- Content authors (not app users).
+  CREATE TABLE creators (
+    platform TEXT NOT NULL,
+    handle TEXT NOT NULL,
+    verified INTEGER NOT NULL DEFAULT 0,
+    page_enabled INTEGER NOT NULL DEFAULT 0,
+    do_not_import INTEGER NOT NULL DEFAULT 0,
+    site_url TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (platform, handle)
+  );
+
+  -- Creator claims (A6) grow out of creator_requests: status new / in_review / resolved.
+  ALTER TABLE creator_requests ADD COLUMN resolution TEXT;
+  ALTER TABLE creator_requests ADD COLUMN verification TEXT NOT NULL DEFAULT 'pending';
+  ALTER TABLE creator_requests ADD COLUMN internal_note TEXT;
+  ALTER TABLE creator_requests ADD COLUMN source TEXT NOT NULL DEFAULT 'app';
+  ALTER TABLE creator_requests ADD COLUMN updated_at TEXT;
+  CREATE TABLE claim_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL REFERENCES creator_requests (id) ON DELETE CASCADE,
+    at TEXT NOT NULL,
+    admin_id TEXT,
+    action TEXT NOT NULL,
+    note TEXT
+  );
+
+  -- Discover import (A4): a job of up to 25 posts, one task per post.
+  CREATE TABLE import_jobs (
+    id TEXT PRIMARY KEY NOT NULL,
+    mode TEXT NOT NULL,
+    platform TEXT,
+    handle TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'running'
+  );
+  CREATE TABLE import_tasks (
+    id TEXT PRIMARY KEY NOT NULL,
+    job_id TEXT NOT NULL REFERENCES import_jobs (id) ON DELETE CASCADE,
+    post_id TEXT,
+    url TEXT NOT NULL,
+    caption TEXT,
+    thumbnail_url TEXT,
+    status TEXT NOT NULL DEFAULT 'queued',
+    recipe_id TEXT,
+    error TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX import_tasks_job ON import_tasks (job_id);
+
+  -- Discover collections (A5) are the Edits, now with a lifecycle and an order.
+  ALTER TABLE edits ADD COLUMN slug TEXT;
+  ALTER TABLE edits ADD COLUMN status TEXT NOT NULL DEFAULT 'live';
+  ALTER TABLE edits ADD COLUMN publish_at TEXT;
+  ALTER TABLE edits ADD COLUMN manual_rank INTEGER;
+  ALTER TABLE edits ADD COLUMN score REAL;
+  CREATE TABLE admin_settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );
+
+  -- The team, its sessions and everything it changes.
+  CREATE TABLE admin_users (
+    id TEXT PRIMARY KEY NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    disabled INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE admin_sessions (
+    token_hash TEXT PRIMARY KEY NOT NULL,
+    admin_id TEXT NOT NULL REFERENCES admin_users (id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    last_used_at TEXT NOT NULL
+  );
+  CREATE TABLE audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    admin_id TEXT,
+    action TEXT NOT NULL,
+    object_type TEXT NOT NULL,
+    object_id TEXT NOT NULL,
+    before TEXT,
+    after TEXT
+  );
+  CREATE INDEX audit_log_object ON audit_log (object_type, object_id);
+
+  -- Events from the app (recipe and collection stats) and the landing page (A1).
+  CREATE TABLE app_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    subject TEXT,
+    name TEXT NOT NULL,
+    recipe_id TEXT,
+    collection_id TEXT,
+    props TEXT
+  );
+  CREATE INDEX app_events_name ON app_events (name, at);
+  CREATE TABLE landing_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    name TEXT NOT NULL,
+    visitor_id TEXT,
+    session_id TEXT,
+    path TEXT,
+    referrer TEXT,
+    utm_source TEXT,
+    utm_medium TEXT,
+    utm_campaign TEXT,
+    device TEXT,
+    country TEXT,
+    section TEXT,
+    store TEXT,
+    placement TEXT,
+    question_id TEXT
+  );
+  CREATE INDEX landing_events_at ON landing_events (at);
+  -- Daily aggregates the admin reads: metric by day and up to two dimensions.
+  CREATE TABLE landing_daily (
+    day TEXT NOT NULL,
+    metric TEXT NOT NULL,
+    dim1 TEXT NOT NULL DEFAULT '',
+    dim2 TEXT NOT NULL DEFAULT '',
+    value REAL NOT NULL,
+    PRIMARY KEY (day, metric, dim1, dim2)
+  );
+
+  -- Users and payments (A2): where they came from, when last seen, and Stripe's money movements.
+  ALTER TABLE users ADD COLUMN acquisition TEXT;
+  ALTER TABLE users ADD COLUMN platform TEXT;
+  ALTER TABLE users ADD COLUMN last_active_at TEXT;
+  ALTER TABLE subscriptions ADD COLUMN promo INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE transactions (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    net_cents INTEGER,
+    currency TEXT NOT NULL DEFAULT 'usd',
+    description TEXT,
+    at TEXT NOT NULL
+  );
+  CREATE INDEX transactions_at ON transactions (at);
+  `,
 ];
 
 export function openDb(file: string): Db {

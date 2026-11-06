@@ -22,6 +22,7 @@ import {
   type Step,
 } from '@ladle/shared';
 
+import { newRcpId } from './admin/rcp';
 import { coverRoute } from './covers';
 import { nowIso, type Db } from './db';
 
@@ -80,10 +81,10 @@ export function recordImport(db: Db, result: ImportResponse): string | null {
   const d = result.draft;
   const at = nowIso();
   db.prepare(
-    `INSERT INTO discover_recipes (id, source_url, platform, author, title, servings, total_minutes, ingredients, steps,
-       nutrition, image_url, view_count, posted_at, created_at, updated_at)
-     VALUES (@id, @url, @platform, @author, @title, @servings, @minutes, @ingredients, @steps, @nutrition, @image, @views,
-       @posted, @at, @at)
+    `INSERT INTO discover_recipes (id, rcp_id, source_url, platform, author, title, servings, total_minutes, ingredients,
+       steps, nutrition, image_url, view_count, posted_at, created_at, updated_at)
+     VALUES (@id, @rcp, @url, @platform, @author, @title, @servings, @minutes, @ingredients, @steps, @nutrition, @image,
+       @views, @posted, @at, @at)
      ON CONFLICT (source_url) DO UPDATE SET
        title = excluded.title,
        servings = excluded.servings,
@@ -96,6 +97,7 @@ export function recordImport(db: Db, result: ImportResponse): string | null {
        updated_at = excluded.updated_at`,
   ).run({
     id: randomUUID(),
+    rcp: newRcpId(db),
     url: d.source.url,
     platform: d.source.platform,
     author: d.source.author,

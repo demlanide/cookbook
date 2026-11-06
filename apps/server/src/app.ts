@@ -24,6 +24,7 @@ import Stripe from 'stripe';
 
 import { config } from './config';
 import { billingRoutes, cancelForDeletedUser, type BillingConfig, type StripeLike } from './routes/billing';
+import { adminApp } from './admin';
 import type { AvatarDeps } from './avatars';
 import { coverRoute, keepCover, origin, type FetchCover } from './covers';
 import { backfillLinks, knownImport, rememberLinks } from './import-cache';
@@ -118,6 +119,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route('/', billingRoutes({ db, stripe, config: billing }));
   app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
+  app.route('/', adminApp({ db, dataDir, importDeps, stripe, fetchCover: deps.fetchCover }));
 
   /**
    * Reads a recipe from a link. Answers 200 with { ok: true, draft } or { ok: false, error }

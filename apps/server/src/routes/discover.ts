@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 
 import { DISCOVER_CATEGORIES, DISCOVER_SORTS } from '@ladle/shared';
@@ -167,21 +167,22 @@ const NewEdit = z.object({
 /** Owner-only routes. Off unless LADLE_ADMIN_TOKEN is set; send it as `Authorization: Bearer <token>`. */
 export function adminRoutes({ db, adminToken = config.adminToken }: { db: Db; adminToken?: string | null }) {
   const r = new Hono();
-  r.use('/admin/*', async (c, next) => {
+  // Each route checks the token itself: a blanket /admin/* guard would also catch the admin panel's pages.
+  const guard: MiddlewareHandler = async (c, next) => {
     if (!adminToken || bearer(c) !== adminToken) return c.json({ ok: false }, 404);
     await next();
-  });
-  r.get('/admin/creator-requests', (c) => c.json({ ok: true, requests: listCreatorRequests(db) }));
-  r.post('/admin/creator-requests/:id', async (c) => {
+  };
+  r.get('/admin/creator-requests', guard, (c) => c.json({ ok: true, requests: listCreatorRequests(db) }));
+  r.post('/admin/creator-requests/:id', guard, async (c) => {
     const body = Resolve.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, message: 'Send { approve }' }, 400);
     return c.json({ ok: resolveCreatorRequest(db, c.req.param('id'), body.data.approve) });
   });
-  r.post('/admin/edits', async (c) => {
+  r.post('/admin/edits', guard, async (c) => {
     const body = NewEdit.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, message: 'Send { title, blurb, recipeIds }' }, 400);
     return c.json({ ok: true, id: createEdit(db, body.data) });
   });
-  r.get('/admin/discover', (c) => c.json({ ok: true, ...listDiscover(db, { limit: 500 }) }));
+  r.get('/admin/discover', guard, (c) => c.json({ ok: true, ...listDiscover(db, { limit: 500 }) }));
   return r;
 }

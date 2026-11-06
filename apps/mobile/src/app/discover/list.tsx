@@ -28,12 +28,14 @@ export default function DiscoverListScreen() {
     creator?: string;
     title?: string;
     search?: string;
+    /** Carried over from a Library search that found nothing. */
+    q?: string;
   }>();
   const insets = useSafeAreaInsets();
   const [category, setCategory] = useState<DiscoverCategory>(params.category ?? 'trending');
   const [sort, setSort] = useState<DiscoverSort>(params.category === 'quick' ? 'quickest' : 'views');
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
+  const [text, setText] = useState(params.q ?? '');
+  const [q, setQ] = useState(params.q ?? '');
   const list = useRemote(
     () => fetchList({ category, sort, q, creator: params.creator }),
     [category, sort, q, params.creator],

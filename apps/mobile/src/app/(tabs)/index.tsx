@@ -5,12 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Recipe } from '@ladle/shared';
 
-import { Camera, ChevronRight, Compass, Link as LinkIcon, Pencil, Phone, Plus } from '@/components/icons';
+import { Camera, ChevronRight, Compass, Link as LinkIcon, Pencil, Phone, Plus, Search } from '@/components/icons';
 import { NewCollectionSheet } from '@/components/new-collection-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
-import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import { CircleButton, Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta, sourceLabel } from '@/lib/format';
@@ -38,7 +38,17 @@ export default function LibraryScreen() {
           gap: 20,
         }}
       >
-        <TabHeader eyebrow={plural(recipes.length, 'recipe')} title="Library" />
+        <TabHeader
+          eyebrow={plural(recipes.length, 'recipe')}
+          title="Library"
+          actions={
+            recipes.length > 0 && (
+              <CircleButton accessibilityLabel="Search your recipes" onPress={() => router.push('/search')}>
+                <Search size={18} />
+              </CircleButton>
+            )
+          }
+        />
 
         <Pressable accessibilityRole="button" onPress={() => router.push('/import')} style={styles.paste}>
           <LinkIcon />

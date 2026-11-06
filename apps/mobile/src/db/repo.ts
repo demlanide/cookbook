@@ -33,6 +33,7 @@ type RecipeRow = {
   created_at: string;
   updated_at: string;
   collection_ids: string | null;
+  rcp_id: string | null;
 };
 
 type CollectionRow = { id: string; name: string; tone: string; pinned: number; created_at: string };
@@ -63,6 +64,7 @@ function toRecipe(row: RecipeRow): Recipe {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     collectionIds: row.collection_ids ? row.collection_ids.split(',') : [],
+    rcpId: row.rcp_id,
   };
 }
 
@@ -98,6 +100,8 @@ export async function insertRecipe(
     createdAt?: string;
     cookedCount?: number;
     imageUri?: string | null;
+    /** The shared recipe it's a copy of, from the import answer. */
+    shared?: { rcpId: string; version: number };
   } = {},
 ): Promise<string> {
   const id = opts.id ?? randomUUID();
@@ -105,8 +109,8 @@ export async function insertRecipe(
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       `INSERT INTO recipes (id, title, source_platform, source_url, source_author, total_minutes, servings,
-        ingredients, steps, nutrition, tone, image_uri, cooked_count, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ingredients, steps, nutrition, tone, image_uri, cooked_count, created_at, updated_at, rcp_id, rcp_version)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       draft.title,
       draft.source.platform,
@@ -122,6 +126,8 @@ export async function insertRecipe(
       opts.cookedCount ?? 0,
       at,
       at,
+      opts.shared?.rcpId ?? null,
+      opts.shared?.version ?? null,
     );
     for (const cid of opts.collectionIds ?? []) {
       await db.runAsync(
@@ -157,6 +163,10 @@ export async function addRecipeToCollections(db: SQLiteDatabase, recipeId: strin
   }
 }
 
+/** Content fields a cook can change; an update of the shared recipe leaves the changed ones alone. */
+export const EDITABLE = ['title', 'servings', 'total_minutes', 'ingredients', 'steps', 'nutrition'] as const;
+export type EditableField = (typeof EDITABLE)[number];
+
 /** Saves edits to a recipe's content. Notes, cooking history and creation date stay. */
 export async function updateRecipe(
   db: SQLiteDatabase,
@@ -165,9 +175,24 @@ export async function updateRecipe(
   opts: { imageUri?: string | null; collectionIds?: string[] } = {},
 ) {
   await db.withTransactionAsync(async () => {
+    // Fields the cook changed stay theirs when the shared recipe this is a copy of is updated.
+    const before = await db.getFirstAsync<Record<EditableField, unknown> & { edited: string | null }>(
+      `SELECT ${EDITABLE.join(', ')}, edited FROM recipes WHERE id = ?`,
+      id,
+    );
+    const after: Record<EditableField, unknown> = {
+      title: draft.title,
+      servings: draft.servings,
+      total_minutes: draft.totalMinutes,
+      ingredients: JSON.stringify(draft.ingredients),
+      steps: JSON.stringify(draft.steps),
+      nutrition: draft.nutrition ? JSON.stringify(draft.nutrition) : null,
+    };
+    const edited = new Set<string>(before?.edited ? (JSON.parse(before.edited) as string[]) : []);
+    for (const f of EDITABLE) if (before && before[f] !== after[f]) edited.add(f);
     await db.runAsync(
       `UPDATE recipes SET title = ?, source_platform = ?, source_url = ?, source_author = ?, total_minutes = ?,
-         servings = ?, ingredients = ?, steps = ?, nutrition = ?, updated_at = ?${opts.imageUri !== undefined ? ', image_uri = ?' : ''}
+         servings = ?, ingredients = ?, steps = ?, nutrition = ?, updated_at = ?, edited = ?${opts.imageUri !== undefined ? ', image_uri = ?' : ''}
        WHERE id = ?`,
       draft.title,
       draft.source.platform,
@@ -179,6 +204,7 @@ export async function updateRecipe(
       JSON.stringify(draft.steps),
       draft.nutrition ? JSON.stringify(draft.nutrition) : null,
       now(),
+      edited.size ? JSON.stringify([...edited]) : null,
       ...(opts.imageUri !== undefined ? [opts.imageUri] : []),
       id,
     );

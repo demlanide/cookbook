@@ -23,12 +23,18 @@ import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
 import { listQueue, queueLink, unqueueLink } from '@/lib/plan';
 import { takePhoto, type PickedImage } from '@/lib/photos';
+import { track } from '@/lib/events';
 import { color, font, space, type } from '@/theme';
 
 type Phase =
   | { kind: 'idle' }
   | { kind: 'reading'; url: string }
-  | { kind: 'found'; draft: RecipeDraft; thumbnailUrl: string | null }
+  | {
+      kind: 'found';
+      draft: RecipeDraft;
+      thumbnailUrl: string | null;
+      shared?: { rcpId: string; version: number };
+    }
   | { kind: 'error'; problem: ImportProblem; url: string }
   | { kind: 'duplicate'; existing: Recipe; url: string }
   | { kind: 'limit'; url: string; limit: number; resetsAt: string };
@@ -107,7 +113,7 @@ export default function ImportScreen() {
         setPicked(new Set(existing.collectionIds));
         setPhase({ kind: 'duplicate', existing, url });
       } else {
-        setPhase({ kind: 'found', draft: res.draft, thumbnailUrl: res.thumbnailUrl });
+        setPhase({ kind: 'found', draft: res.draft, thumbnailUrl: res.thumbnailUrl, shared: res.shared });
       }
     } catch (err) {
       if (id !== runId.current) return;
@@ -157,7 +163,8 @@ export default function ImportScreen() {
     try {
       const id = randomUUID();
       const imageUri = await saveCoverImage(phase.thumbnailUrl, id);
-      await insertRecipe(db, phase.draft, { id, imageUri, collectionIds: [...picked] });
+      await insertRecipe(db, phase.draft, { id, imageUri, collectionIds: [...picked], shared: phase.shared });
+      track('recipe_saved', { rcpId: phase.shared?.rcpId });
       publishImport(db, phase.draft.source.url);
       if (seenUrl) unqueueLink(db, normalize(seenUrl) ?? seenUrl);
       unqueueLink(db, normalize(text) ?? text);

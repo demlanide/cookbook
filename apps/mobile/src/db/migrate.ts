@@ -400,6 +400,12 @@ const MIGRATIONS: string[] = [
   -- No foreign key, so sync can bring the two in any order; removing the cooking removes these.
   ALTER TABLE meal_entries ADD COLUMN cook_id TEXT;
   CREATE INDEX meal_entries_cook ON meal_entries (cook_id);
+  -- Copies of shared recipes follow them: which one (rcp_…), at which version, and the fields the
+  -- cook changed themselves (a JSON list), which updates leave alone.
+  ALTER TABLE recipes ADD COLUMN rcp_id TEXT;
+  ALTER TABLE recipes ADD COLUMN rcp_version INTEGER;
+  ALTER TABLE recipes ADD COLUMN edited TEXT;
+  CREATE INDEX recipes_rcp ON recipes (rcp_id);
   -- How many people the cook feeds syncs with the other settings.
   DROP TRIGGER settings_sync_insert;
   CREATE TRIGGER settings_sync_insert AFTER INSERT ON settings WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units', 'trackWater', 'waterGoal', 'water', 'household')

@@ -52,6 +52,12 @@ export const IMPORT_PROBLEMS: Record<ImportProblem, { tag: string; title: string
     body: 'It’s on our side, not yours. Try again in a minute.',
     retry: true,
   },
+  removed: {
+    tag: 'Taken down',
+    title: 'The creator asked us not to save this recipe',
+    body: 'We respect their wish, so Dinner Shelf won’t read it. You can still watch it in the app it came from, or type your own version in.',
+    retry: false,
+  },
   limit: {
     tag: 'Free plan',
     title: 'That’s all your free AI uses this month',

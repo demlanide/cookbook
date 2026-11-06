@@ -29,7 +29,7 @@ import { appEventRoutes } from './routes/app-events';
 import { landingRoutes } from './routes/landing';
 import type { AvatarDeps } from './avatars';
 import { coverRoute, keepCover, origin, type FetchCover } from './covers';
-import { backfillLinks, knownImport, rememberLinks } from './import-cache';
+import { backfillLinks, keptFor, knownImport, rememberLinks, sharedOf } from './import-cache';
 import { adminRoutes, discoverRoutes } from './routes/discover';
 import { syncRoutes } from './routes/sync';
 import { deleteUserFiles } from './sync';
@@ -138,6 +138,11 @@ export function createApp(deps: AppDeps = {}) {
     const plan = getPlan(db, subject, user?.id ?? null);
     return { subject, plan };
   };
+  const REMOVED = {
+    ok: false as const,
+    error: 'removed' as const,
+    message: 'The creator asked us not to save this recipe',
+  };
   const limitReached = (plan: ReturnType<typeof getPlan>) => ({
     ok: false as const,
     error: 'limit' as const,
@@ -154,12 +159,14 @@ export function createApp(deps: AppDeps = {}) {
     if (!body.success) return c.json({ ok: false, error: 'invalid_link', message: 'Send { url }' }, 400);
     const { subject, plan } = quota(c);
     if (!canImport(plan)) return c.json(limitReached(plan));
+    // The creator asked us to take it down: not read again, not saved, not counted.
+    if (keptFor(db, body.data.url)?.status === 'removed') return c.json(REMOVED);
     // Someone brought this post before: the kept recipe, at once. It still counts as an import.
     const known = knownImport(db, body.data.url, (id) => `${origin(c)}${coverRoute(id)}`);
     if (known) {
       countImport(db, subject);
       void keepCover(db, dataDir, known.id, known.response.ok ? known.response.thumbnailUrl : null, deps.fetchCover);
-      return c.json(known.response);
+      return c.json(known.response.ok ? { ...known.response, shared: sharedOf(db, known.id) } : known.response);
     }
     const result = await importRecipe(body.data.url, importDeps);
     // Only a recipe that was actually read counts toward the free imports.
@@ -169,7 +176,10 @@ export function createApp(deps: AppDeps = {}) {
     const keptId = result.ok ? recordImport(db, result) : null;
     if (result.ok && keptId) {
       rememberLinks(db, [body.data.url, result.draft.source.url ?? ''], keptId);
+      // Reached through a new link to a post its creator had taken down.
+      if (keptFor(db, body.data.url)?.status === 'removed') return c.json(REMOVED);
       void keepCover(db, dataDir, keptId, result.thumbnailUrl, deps.fetchCover);
+      return c.json({ ...result, shared: sharedOf(db, keptId) });
     }
     if (!result.ok && result.error === 'failed') console.error('import failed', body.data.url, result.message);
     // The app tells people unsupported sites are logged so support can be added.

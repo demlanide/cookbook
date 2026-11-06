@@ -24,6 +24,8 @@ struct ShareConfig: Decodable {
 struct FoundRecipe {
   let draft: [String: Any]
   let thumbnailUrl: String?
+  /// The shared recipe this copy follows ({ rcpId, version }), handed on to the app.
+  let shared: [String: Any]?
   let title: String
   let eyebrow: String
   let minutes: Int?
@@ -34,9 +36,10 @@ struct FoundRecipe {
   let isVideo: Bool
   let sourceUrl: String?
 
-  init(draft: [String: Any], thumbnailUrl: String?) {
+  init(draft: [String: Any], thumbnailUrl: String?, shared: [String: Any]? = nil) {
     self.draft = draft
     self.thumbnailUrl = thumbnailUrl
+    self.shared = shared
     title = draft["title"] as? String ?? "Recipe"
     let source = draft["source"] as? [String: Any] ?? [:]
     let platform = source["platform"] as? String ?? "website"
@@ -162,7 +165,8 @@ final class ShareModel: ObservableObject {
 
   private func handle(_ json: [String: Any]) {
     if json["ok"] as? Bool == true, let draft = json["draft"] as? [String: Any] {
-      let found = FoundRecipe(draft: draft, thumbnailUrl: json["thumbnailUrl"] as? String)
+      let found = FoundRecipe(
+        draft: draft, thumbnailUrl: json["thumbnailUrl"] as? String, shared: json["shared"] as? [String: Any])
       if let src = found.sourceUrl, config?.savedUrls.contains(where: { Self.sameLink($0, src) }) == true {
         phase = .duplicate
         return
@@ -231,6 +235,7 @@ final class ShareModel: ObservableObject {
         "id": id,
         "draft": r.draft,
         "thumbnailUrl": r.thumbnailUrl ?? NSNull(),
+        "shared": r.shared ?? NSNull(),
         "collectionIds": Array(picked),
         "newCollections": fresh,
         "groceries": groceries,
@@ -302,5 +307,6 @@ final class ShareModel: ObservableObject {
     "too_long": ("This video is over 10 minutes", "Long videos usually hold several recipes. Try the creator’s website."),
     "invalid_link": ("That doesn’t look like a recipe link", "Share a TikTok, Instagram, YouTube or recipe page."),
     "failed": ("We couldn’t finish reading this one", "It’s on our side, not yours. Try again in a minute."),
+    "removed": ("The creator asked us not to save this recipe", "We respect their wish. You can still watch it in the app it came from."),
   ]
 }

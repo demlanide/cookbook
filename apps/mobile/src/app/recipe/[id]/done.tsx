@@ -18,6 +18,7 @@ import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { pickPhoto, takePhoto } from '@/lib/photos';
 import { clearTimers } from '@/lib/timers';
 import { color, font, space, type } from '@/theme';
+import { track } from '@/lib/events';
 
 /** After the last step: a photo of the dish, a rating, and the cook goes into the history. */
 export default function CookDoneScreen() {
@@ -58,6 +59,7 @@ export default function CookDoneScreen() {
     setSaving(true);
     try {
       await logCook(db, { recipeId: recipe.id, minutes, servings, rating });
+      track('cook_finished', { rcpId: recipe.rcpId });
       if (log) await logCookedMeal(db, recipe, servings);
       if (photo && cover) {
         const uri = saveLocalCover(photo, recipe.id);

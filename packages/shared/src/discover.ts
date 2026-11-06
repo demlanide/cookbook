@@ -35,6 +35,9 @@ export type DiscoverRecipe = DiscoverCard & {
   verified: boolean;
   creatorRecipeCount: number;
   moreFromCreator: DiscoverCard[];
+  /** The shared recipe a saved copy follows. */
+  rcpId?: string;
+  version?: number;
 };
 
 export type DiscoverCreator = {

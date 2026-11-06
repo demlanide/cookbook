@@ -86,6 +86,11 @@ export type Recipe = RecipeDraft & {
   createdAt: string;
   updatedAt: string;
   collectionIds: string[];
+  /**
+   * The shared recipe this copy came from ("rcp_…"), when imported from a public link or Discover.
+   * Newer versions of it (re-parse, credit fix) reach this copy for the fields the cook hasn't changed.
+   */
+  rcpId?: string | null;
 };
 
 export type Collection = {

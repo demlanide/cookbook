@@ -26,6 +26,7 @@ import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { track } from '@/lib/events';
 
 type PlanSlot = Extract<MealSlot, 'breakfast' | 'lunch' | 'dinner'>;
 const SLOTS: PlanSlot[] = ['breakfast', 'lunch', 'dinner'];
@@ -145,7 +146,9 @@ export default function PlanFromCollectionScreen() {
       for (const p of picks) {
         // A portion for everyone at the table.
         await addMeal(db, { day: p.day, slot: p.slot, recipe: p.recipe, servings: household, groceries: true });
+        track('meal_planned', { rcpId: p.recipe.rcpId });
       }
+      track('discover_plan_week');
       router.back();
     } finally {
       setSaving(false);

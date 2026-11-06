@@ -30,6 +30,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta } from '@/lib/format';
 import { searchText } from '@/lib/library-search';
 import { color, font, space, type } from '@/theme';
+import { track } from '@/lib/events';
 
 // When nothing is chosen, a recipe goes to the first free one of these.
 const SLOT_PREFERENCE: MealSlot[] = ['dinner', 'lunch', 'breakfast', 'snack'];
@@ -111,6 +112,7 @@ export default function AddToMealsScreen() {
         later: later.map((k) => ({ day: k, slot: laterSlot })),
         portions: household,
       });
+      track('meal_planned', { rcpId: recipe.rcpId });
       router.back();
     } finally {
       setSaving(false);

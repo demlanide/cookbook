@@ -15,6 +15,7 @@ import type {
 import { findRecipeBySourceUrl, insertRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 
+import { track } from './events';
 import { getToken } from './session';
 import { OfflineError, request } from './api';
 import { saveCoverImage } from './images';
@@ -73,6 +74,8 @@ export async function saveFromDiscover(
   db: SQLiteDatabase,
   r: DiscoverRecipe,
   collectionIds: string[],
+  /** Saved from inside a Discover collection: counts toward its saves. */
+  from: { collectionId?: string } = {},
 ): Promise<string> {
   const existing = await findRecipeBySourceUrl(db, r.sourceUrl);
   if (existing) return existing.id;
@@ -89,9 +92,12 @@ export async function saveFromDiscover(
       steps: r.steps,
       nutrition: r.nutrition,
     },
-    { id, imageUri, collectionIds },
+    { id, imageUri, collectionIds, shared: r.rcpId ? { rcpId: r.rcpId, version: r.version ?? 1 } : undefined },
   );
-  request('POST', `/discover/recipes/${r.id}/save`).catch(() => undefined);
+  request('POST', `/discover/recipes/${r.id}/save`, {
+    body: from.collectionId ? { collection: from.collectionId } : {},
+  }).catch(() => undefined);
+  track('recipe_saved', { rcpId: r.rcpId, collectionId: from.collectionId });
   return id;
 }
 

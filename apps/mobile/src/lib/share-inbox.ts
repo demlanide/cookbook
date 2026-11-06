@@ -8,6 +8,7 @@ import { createCollection, getRecipe, insertRecipe, listCollections, listRecipes
 
 import { API_URL } from './api';
 import { publishImport } from './discover';
+import { track } from './events';
 import { saveCoverImage } from './images';
 import { queueLink } from './plan';
 import { getDeviceId, getToken } from './session';
@@ -51,6 +52,8 @@ type InboxItem =
       id: string;
       draft: RecipeDraft;
       thumbnailUrl: string | null;
+      /** The shared recipe this copy follows, when the server said. */
+      shared?: { rcpId: string; version: number } | null;
       collectionIds: string[];
       newCollections: { id: string; name: string; tone: string }[];
       groceries: boolean;
@@ -76,7 +79,13 @@ export async function ingestShareInbox(db: SQLiteDatabase): Promise<number> {
           if (!existing.has(c.id)) await createCollection(db, c.name, { id: c.id, tone: c.tone });
         }
         const imageUri = await saveCoverImage(item.thumbnailUrl, item.id);
-        await insertRecipe(db, item.draft, { id: item.id, imageUri, collectionIds: item.collectionIds });
+        await insertRecipe(db, item.draft, {
+          id: item.id,
+          imageUri,
+          collectionIds: item.collectionIds,
+          shared: item.shared ?? undefined,
+        });
+        track('recipe_saved', { rcpId: item.shared?.rcpId });
         if (item.groceries) {
           const recipe = await getRecipe(db, item.id);
           if (recipe) await addRecipeToGroceries(db, recipe, recipe.servings);

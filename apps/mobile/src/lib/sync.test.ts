@@ -46,8 +46,13 @@ vi.mock('./api', () => ({
   },
 }));
 
-const { createApp } = await import('../../../server/src/app');
-const { openDb } = await import('../../../server/src/db');
+// The real server, loaded by a path the app's type check doesn't follow (its admin pages use Hono's JSX).
+type ServerDb = { prepare: (sql: string) => { run: (...a: unknown[]) => unknown } };
+const serverSrc = '../../../server/src';
+const { createApp } = (await import(/* @vite-ignore */ `${serverSrc}/app`)) as {
+  createApp: (deps: Record<string, unknown>) => { request: (path: string, init?: RequestInit) => Promise<Response> };
+};
+const { openDb } = (await import(/* @vite-ignore */ `${serverSrc}/db`)) as { openDb: (file: string) => ServerDb };
 const { migrate } = await import('@/db/migrate');
 const { insertRecipe, createCollection, getRecipe, listRecipes, updateRecipe, deleteRecipe, addRecipeToCollections } =
   await import('@/db/repo');

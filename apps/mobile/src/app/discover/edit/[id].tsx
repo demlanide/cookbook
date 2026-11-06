@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,12 +15,14 @@ import { addRecipeToCollections, createCollection } from '@/db/repo';
 import { fetchEdit, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
 import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { track } from '@/lib/events';
 
 /** The Edit: a numbered, hand-picked collection from Discover. */
 export default function EditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const edit = useRemote(() => fetchEdit(id), [id]);
+  useEffect(() => track('discover_collection_view', { collectionId: id }), [id]);
   if (!edit.data) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top + 8, paddingHorizontal: space.gutter, gap: 20 }]}>
@@ -54,7 +56,9 @@ function EditView({ edit }: { edit: EditDetail }) {
       const ids: string[] = [];
       for (const card of edit.recipes) {
         const local = savedId(card);
-        ids.push(local ?? (await saveFromDiscover(db, await fetchRecipe(card.id), collectionIds)));
+        ids.push(
+          local ?? (await saveFromDiscover(db, await fetchRecipe(card.id), collectionIds, { collectionId: edit.id })),
+        );
       }
       return ids;
     } catch {

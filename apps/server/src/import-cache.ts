@@ -47,6 +47,26 @@ export function linkKey(input: string): string | null {
   return `${host}${path}${url.search}`;
 }
 
+/** The kept recipe a link leads to, whatever its status; null when the post is new to us. */
+export function keptFor(db: Db, input: string): { id: string; status: string } | null {
+  const key = linkKey(input);
+  if (!key) return null;
+  return (
+    (db
+      .prepare(
+        `SELECT r.id, r.status FROM import_links l JOIN discover_recipes r ON r.id = l.recipe_id WHERE l.key = ?`,
+      )
+      .get(key) as { id: string; status: string } | undefined) ?? null
+  );
+}
+
+/** What a phone keeps to follow a shared recipe: its public id and version. */
+export function sharedOf(db: Db, id: string): { rcpId: string; version: number } | undefined {
+  const row = db.prepare('SELECT rcp_id, version FROM discover_recipes WHERE id = ?').get(id) as
+    { rcp_id: string | null; version: number } | undefined;
+  return row?.rcp_id ? { rcpId: row.rcp_id, version: row.version } : undefined;
+}
+
 /** Points these links at a kept recipe. */
 export function rememberLinks(db: Db, links: string[], recipeId: string) {
   const insert = db.prepare(

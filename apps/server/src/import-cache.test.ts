@@ -122,11 +122,14 @@ describe('importing a post someone brought before', () => {
     expect(await importLink('https://www.tiktok.com/@cookwithmaya/video/7341')).toMatchObject({ via: 'known' });
   });
 
-  it('reads a removed recipe afresh', async () => {
+  it('refuses a recipe the creator had taken down, without reading it again', async () => {
     const { db, extract, importLink } = setup();
     await importLink('https://www.tiktok.com/@cookwithmaya/video/7341');
     db.prepare(`UPDATE discover_recipes SET status = 'removed'`).run();
-    expect(await importLink('https://www.tiktok.com/@cookwithmaya/video/7341')).toMatchObject({ via: 'caption' });
-    expect(extract).toHaveBeenCalledTimes(2);
+    expect(await importLink('https://www.tiktok.com/@cookwithmaya/video/7341')).toMatchObject({
+      ok: false,
+      error: 'removed',
+    });
+    expect(extract).toHaveBeenCalledTimes(1);
   });
 });

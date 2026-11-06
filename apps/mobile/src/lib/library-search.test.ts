@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Collection, Recipe } from '@ladle/shared';
+import { chipName, type Collection, type Recipe } from '@ladle/shared';
 
 import { commonIngredients, hasIngredient, searchByIngredients, searchText } from './library-search';
 
@@ -65,6 +65,15 @@ describe('use what I have', () => {
     expect(hits[0]).toMatchObject({ have: 3, total: 3, missing: [] });
     expect(hits[1]).toMatchObject({ have: 2, total: 4, missing: ['orzo', 'parmesan'] });
     expect(searchByIngredients(all, [])).toEqual([]);
+  });
+
+  it('names chips after the food, not how it is cut or bought', () => {
+    expect(chipName('Wild salmon filets')).toBe('salmon');
+    expect(chipName('Black sesame seeds')).toBe('sesame');
+    expect(chipName('Boneless skinless chicken thighs')).toBe('chicken');
+    expect(chipName('Soy sauce')).toBe('soy sauce');
+    expect(chipName('Panko bread crumbs')).toBe('bread crumbs');
+    expect(chipName('Red pepper flakes or aleppo pepper')).toBe('pepper flakes');
   });
 
   it('offers the ingredients this library uses most', () => {

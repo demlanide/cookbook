@@ -71,18 +71,41 @@ export function byCompleteness(a: PantryMatch, b: PantryMatch): number {
   return b.have / b.total - a.have / a.total || a.missing.length - b.missing.length;
 }
 
+/** Words that say how a food is prepared or bought, not what it is. */
+const DESCRIPTORS = new Set(
+  (
+    'fresh dried dry frozen canned raw cooked toasted roasted smoked ground minced chopped diced sliced grated ' +
+    'shredded crushed large small medium whole boneless skinless extra virgin wild baby black white red green ' +
+    'yellow light dark low fat reduced sodium unsalted salted plain organic ripe hot cold warm sweet'
+  ).split(' '),
+);
+/** The part of a food a recipe names: "chicken thighs" is chicken to someone looking in the fridge. */
+const PARTS = new Set(
+  'thigh thighs breast breasts fillet fillets filet filets juice zest leaves leaf cloves clove seeds stalks florets wedges'.split(
+    ' ',
+  ),
+);
+
+/** "Wild salmon filets" → "salmon", "black sesame seeds" → "sesame", "soy sauce" → "soy sauce". */
+export function chipName(name: string): string {
+  const words = ingredientCore(name.split(/\bor\b/)[0])
+    .split(' ')
+    .filter((w) => w && !DESCRIPTORS.has(w));
+  const last = words.slice(-2);
+  if (last.length === 2 && PARTS.has(last[1])) return last[0];
+  return last.join(' ');
+}
+
 /** Ingredients worth offering as one-tap chips: the ones these recipes use most. */
 export function commonIngredients(recipes: string[][], limit = 10): string[] {
   const counts = new Map<string, number>();
   for (const names of recipes) {
     const seen = new Set<string>();
     for (const name of names) {
-      const c = ingredientCore(name);
-      // Long names ("boneless skinless chicken thighs") make poor chips; their last word is the food.
-      const word = c.split(' ').length > 2 ? c.split(' ').slice(-1)[0] : c;
-      if (!word || word.length < 3 || STAPLES.has(word) || seen.has(word)) continue;
-      seen.add(word);
-      counts.set(word, (counts.get(word) ?? 0) + 1);
+      const chip = chipName(name);
+      if (chip.length < 3 || STAPLES.has(chip) || seen.has(chip)) continue;
+      seen.add(chip);
+      counts.set(chip, (counts.get(chip) ?? 0) + 1);
     }
   }
   return [...counts.entries()]

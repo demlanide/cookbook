@@ -123,8 +123,11 @@ export function discoverRoutes({
     return c.json({ ok: true, id: publishImport(db, body.data.url) });
   });
 
-  r.post('/discover/recipes/:id/save', (c) => {
-    countSave(db, c.req.param('id'));
+  r.post('/discover/recipes/:id/save', async (c) => {
+    // Optional { collection } when saved from inside a collection, for A5's saves per collection.
+    const body = (await c.req.json().catch(() => null)) as { collection?: unknown } | null;
+    const collection = typeof body?.collection === 'string' && body.collection.length < 80 ? body.collection : null;
+    countSave(db, c.req.param('id'), collection ? `discover:${collection}` : 'discover');
     return c.json({ ok: true });
   });
 

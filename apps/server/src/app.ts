@@ -25,6 +25,8 @@ import Stripe from 'stripe';
 import { config } from './config';
 import { billingRoutes, cancelForDeletedUser, type BillingConfig, type StripeLike } from './routes/billing';
 import { adminApp } from './admin';
+import { appEventRoutes } from './routes/app-events';
+import { landingRoutes } from './routes/landing';
 import type { AvatarDeps } from './avatars';
 import { coverRoute, keepCover, origin, type FetchCover } from './covers';
 import { backfillLinks, knownImport, rememberLinks } from './import-cache';
@@ -119,6 +121,8 @@ export function createApp(deps: AppDeps = {}) {
   app.route('/', billingRoutes({ db, stripe, config: billing }));
   app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
+  app.route('/', landingRoutes({ db }));
+  app.route('/', appEventRoutes({ db }));
   app.route('/', adminApp({ db, dataDir, importDeps, stripe, fetchCover: deps.fetchCover }));
 
   /**

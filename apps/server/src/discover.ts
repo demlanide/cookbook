@@ -121,15 +121,29 @@ export function publishImport(db: Db, sourceUrl: string): string | null {
   const row = db.prepare('SELECT id, status FROM discover_recipes WHERE source_url = ?').get(sourceUrl) as
     { id: string; status: string } | undefined;
   if (!row || row.status === 'removed') return null;
+  // A first save puts a freshly read recipe live; one under review, hidden or failed stays so.
   db.prepare(
-    `UPDATE discover_recipes SET status = 'live', save_count = save_count + 1, updated_at = ? WHERE id = ?`,
+    `UPDATE discover_recipes SET status = CASE WHEN status = 'pending' THEN 'live' ELSE status END,
+       save_count = save_count + 1, updated_at = ? WHERE id = ?`,
   ).run(nowIso(), row.id);
+  recordSave(db, row.id, 'share');
   return row.id;
 }
 
-/** Someone saved a recipe from Discover into their library. */
-export function countSave(db: Db, id: string) {
-  db.prepare(`UPDATE discover_recipes SET save_count = save_count + 1 WHERE id = ? AND status = 'live'`).run(id);
+/** Someone saved a recipe from Discover into their library; `from` is "discover" or "discover:<collection id>". */
+export function countSave(db: Db, id: string, from = 'discover') {
+  const res = db
+    .prepare(`UPDATE discover_recipes SET save_count = save_count + 1 WHERE id = ? AND status = 'live'`)
+    .run(id);
+  if (res.changes) recordSave(db, id, from);
+}
+
+/** One more save today, by where it came from (A3's sparkline, A5's saves per collection). */
+export function recordSave(db: Db, recipeId: string, savedFrom: string, linkKey = '') {
+  db.prepare(
+    `INSERT INTO recipe_saves (recipe_id, day, link_key, saved_from, count) VALUES (?, ?, ?, ?, 1)
+     ON CONFLICT (recipe_id, day, link_key, saved_from) DO UPDATE SET count = count + 1`,
+  ).run(recipeId, nowIso().slice(0, 10), linkKey, savedFrom);
 }
 
 function liveRows(db: Db): Row[] {

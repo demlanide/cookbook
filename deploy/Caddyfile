@@ -7,3 +7,16 @@
 		}
 	}
 }
+
+# The landing page: plain files from apps/web/public.
+{$LADLE_SITE_DOMAIN} {
+	encode zstd gzip
+	root * /srv/site
+	@images path /img/*
+	header @images Cache-Control "public, max-age=2592000"
+	file_server
+}
+
+www.{$LADLE_SITE_DOMAIN} {
+	redir https://{$LADLE_SITE_DOMAIN}{uri} permanent
+}

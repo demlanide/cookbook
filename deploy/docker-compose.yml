@@ -13,7 +13,7 @@ services:
     expose:
       - '8787'
 
-  # HTTPS with automatic certificates for LADLE_DOMAIN.
+  # HTTPS with automatic certificates for LADLE_DOMAIN (the API) and LADLE_SITE_DOMAIN (the landing page).
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -22,8 +22,10 @@ services:
       - '443:443'
     environment:
       LADLE_DOMAIN: ${LADLE_DOMAIN}
+      LADLE_SITE_DOMAIN: ${LADLE_SITE_DOMAIN:-dinnershelf.com}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../apps/web/public:/srv/site:ro
       - caddy-data:/data
     depends_on:
       - server

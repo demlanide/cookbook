@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dinner Shelf: save any recipe, log any meal</title>
+<meta name="description" content="Turn TikToks, Reels and links into clean recipes with calories, plan your week, and log anything you eat from a photo or a few words. Recipe saver and AI calorie tracker in one app.">
+<link rel="canonical" href="https://dinnershelf.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dinner Shelf">
+<meta property="og:title" content="Dinner Shelf: save any recipe, log any meal">
+<meta property="og:description" content="Recipe saver and AI calorie tracker in one app. Save recipes from TikTok, Instagram and any site, plan your week, log every meal.">
+<meta property="og:url" content="https://dinnershelf.com/">
+<meta property="og:image" content="https://dinnershelf.com/img/salmon.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23111111'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='34' fill='%23FFFFFF'%3ED%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&amp;family=Jost:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#FFFFFF}
+a{color:#111111}a:hover{color:#9C4126}
+img{max-width:100%}
+[hidden]{display:none !important}
+@keyframes dsFloatA{0%,100%{transform:translate3d(0,0,0) rotate(-1.2deg)}50%{transform:translate3d(4px,-12px,0) rotate(0.6deg)}}
+@keyframes dsFloatB{0%,100%{transform:translate3d(0,0,0) rotate(1deg)}50%{transform:translate3d(-5px,-14px,0) rotate(-0.8deg)}}
+@media (prefers-reduced-motion: reduce){.ds-float{animation:none !important}html{scroll-behavior:auto}.rot-item{transition:none !important}}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+details.faq[open] .faq-icon{transform:rotate(45deg)}
+:focus-visible{outline:2px solid #9C4126;outline-offset:3px}
+/* The desktop and phone designs differ in the header, the first screen and the photo strip. */
+@media (min-width: 641px){.m-only{display:none !important}}
+@media (max-width: 640px){
+  .d-only{display:none !important}
+  .rot-item{right:0 !important;text-align:center !important}
+  .cta-stores{flex-direction:column !important;align-items:stretch !important}
+  .cta-stores a{justify-content:center !important}
+  .foot-cols{gap:32px 20px !important}
+  .foot-col{flex-basis:140px !important}
+  /* Logo and buttons on one line, as in the phone design. */
+  .m-only header{flex-wrap:nowrap !important;gap:8px !important}
+  .m-only header > a > span:last-child{font-size:22px !important}
+  .m-only header a[href="#download"]{padding:0 14px !important}
+}
+@media (max-width: 370px){
+  .m-only header > a{gap:8px !important}
+  .m-only header > a > span:last-child{font-size:20px !important}
+}
+</style>
+<!--FAQ-JSONLD-->
+</head>
+<body>
+<div id="top" style="position: relative; background: #FFFFFF; font-family: Jost, system-ui, sans-serif; color: #111111; overflow-x: hidden">
+<!--BODY-->
+</div>
+<script>
+(() => {
+  const data = /*PLAN*/null;
+
+  // "Save recipes from …": one source at a time, sliding up.
+  const items = [...document.querySelectorAll('.rot-item')];
+  const groups = [];
+  for (const el of items) {
+    const box = el.parentElement;
+    let g = groups.find((x) => x.box === box);
+    if (!g) groups.push((g = { box, els: [] }));
+    g.els.push(el);
+  }
+  let src = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setInterval(() => {
+    src = (src + 1) % 7;
+    for (const g of groups) {
+      const n = g.els.length;
+      g.els.forEach((el, i) => {
+        const rel = (i - src + n) % n;
+        el.style.opacity = rel === 0 ? '1' : '0';
+        el.style.transform = `translateY(${rel === 0 ? '0%' : rel === n - 1 ? '-100%' : '100%'})`;
+      });
+    }
+  }, still ? 3000 : 1900);
+
+  // Week planner: pick a day, see its meals.
+  const days = [...document.querySelectorAll('[data-day]')];
+  const meals = document.querySelector('[data-day-meals]');
+  const row = (m) =>
+    `<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EDEDEA">` +
+    `<span style="flex: 0 0 48px; height: 48px; border-radius: 24px; overflow: hidden; background: #F4F4F2; display: block"><img src="${m.img}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>` +
+    `<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #666660">${m.slot}</span>` +
+    `<span style="font-family: 'Bodoni Moda', serif; font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${m.title}</span></span>` +
+    `<span style="font-size: 13px; font-weight: 500; color: #666660; white-space: nowrap">${m.kcal}</span></div>`;
+  for (const btn of days) {
+    btn.addEventListener('click', () => {
+      const day = Number(btn.dataset.day);
+      for (const b of days) {
+        const on = b === btn;
+        b.setAttribute('aria-selected', String(on));
+        b.setAttribute('style', on ? data.styles.dayOn : data.styles.dayOff);
+      }
+      const d = data.plan[day];
+      meals.innerHTML = d.meals.map(row).join('');
+      document.querySelector('[data-day-label]').textContent = d.label;
+      document.querySelector('[data-day-total]').textContent = d.total;
+      document.querySelector('[data-day-pct]').style.width = d.pct;
+    });
+  }
+
+  // AI food log card: photo or text, and "Add to Breakfast".
+  const modes = [...document.querySelectorAll('[data-mode]')];
+  for (const btn of modes) {
+    btn.addEventListener('click', () => {
+      for (const b of modes) {
+        const on = b === btn;
+        b.setAttribute('aria-selected', String(on));
+        b.setAttribute('style', on ? data.styles.modeOn : data.styles.modeOff);
+      }
+      for (const p of document.querySelectorAll('[data-mode-panel]')) p.hidden = p.dataset.modePanel !== btn.dataset.mode;
+    });
+  }
+  const log = document.querySelector('[data-log]');
+  log?.addEventListener('click', () => {
+    const on = log.getAttribute('aria-pressed') !== 'true';
+    const s = on ? data.log.on : data.log.off;
+    log.setAttribute('aria-pressed', String(on));
+    log.setAttribute('style', s.style);
+    log.textContent = s.label;
+  });
+
+  // Phone menu.
+  const menu = document.querySelector('[data-menu]');
+  const opener = document.querySelector('[data-menu-open]');
+  const setMenu = (open) => {
+    menu.hidden = !open;
+    opener.setAttribute('aria-expanded', String(open));
+    document.body.style.overflow = open ? 'hidden' : '';
+    (open ? menu.querySelector('[data-menu-close]') : opener).focus();
+  };
+  opener?.addEventListener('click', () => setMenu(true));
+  for (const el of document.querySelectorAll('[data-menu-close]')) el.addEventListener('click', () => setMenu(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false);
+  });
+})();
+</script>
+</body>
+</html>

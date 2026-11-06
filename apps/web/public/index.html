@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dinner Shelf: save any recipe, log any meal</title>
+<meta name="description" content="Turn TikToks, Reels and links into clean recipes with calories, plan your week, and log anything you eat from a photo or a few words. Recipe saver and AI calorie tracker in one app.">
+<link rel="canonical" href="https://dinnershelf.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dinner Shelf">
+<meta property="og:title" content="Dinner Shelf: save any recipe, log any meal">
+<meta property="og:description" content="Recipe saver and AI calorie tracker in one app. Save recipes from TikTok, Instagram and any site, plan your week, log every meal.">
+<meta property="og:url" content="https://dinnershelf.com/">
+<meta property="og:image" content="https://dinnershelf.com/img/salmon.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23111111'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='34' fill='%23FFFFFF'%3ED%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&amp;family=Jost:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#FFFFFF}
+a{color:#111111}a:hover{color:#9C4126}
+img{max-width:100%}
+[hidden]{display:none !important}
+@keyframes dsFloatA{0%,100%{transform:translate3d(0,0,0) rotate(-1.2deg)}50%{transform:translate3d(4px,-12px,0) rotate(0.6deg)}}
+@keyframes dsFloatB{0%,100%{transform:translate3d(0,0,0) rotate(1deg)}50%{transform:translate3d(-5px,-14px,0) rotate(-0.8deg)}}
+@media (prefers-reduced-motion: reduce){.ds-float{animation:none !important}html{scroll-behavior:auto}.rot-item{transition:none !important}}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+details.faq[open] .faq-icon{transform:rotate(45deg)}
+:focus-visible{outline:2px solid #9C4126;outline-offset:3px}
+/* The desktop and phone designs differ in the header, the first screen and the photo strip. */
+@media (min-width: 641px){.m-only{display:none !important}}
+@media (max-width: 640px){
+  .d-only{display:none !important}
+  .rot-item{right:0 !important;text-align:center !important}
+  .cta-stores{flex-direction:column !important;align-items:stretch !important}
+  .cta-stores a{justify-content:center !important}
+  .foot-cols{gap:32px 20px !important}
+  .foot-col{flex-basis:140px !important}
+  /* Logo and buttons on one line, as in the phone design. */
+  .m-only header{flex-wrap:nowrap !important;gap:8px !important}
+  .m-only header > a > span:last-child{font-size:22px !important}
+  .m-only header a[href="#download"]{padding:0 14px !important}
+}
+@media (max-width: 370px){
+  .m-only header > a{gap:8px !important}
+  .m-only header > a > span:last-child{font-size:20px !important}
+}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Dinner Shelf?","acceptedAnswer":{"@type":"Answer","text":"Two apps in one. A recipe saver that turns videos, links and screenshots into clean recipes with calories, and an AI food log that counts anything you eat from a photo or a short description. Both feed the same daily calorie and macro goal, on iPhone and Android."}},{"@type":"Question","name":"Which apps and sites can I save recipes from?","acceptedAnswer":{"@type":"Answer","text":"TikTok, Instagram, YouTube, Pinterest, Facebook and almost any recipe website. You can also add screenshots, scan a page from a cookbook or type a recipe in yourself."}},{"@type":"Question","name":"How do I save a recipe from TikTok or Instagram?","acceptedAnswer":{"@type":"Answer","text":"Open the post, tap Share and choose Dinner Shelf. A small sheet reads the recipe, you pick a collection, and it is saved. You can also copy the link and paste it in the app."}},{"@type":"Question","name":"What if the recipe is only spoken in the video?","acceptedAnswer":{"@type":"Answer","text":"We read the caption, the spoken audio and the top comments, then put the recipe together. Before saving you see a review screen, so you can fix anything that was unclear."}},{"@type":"Question","name":"Can I import screenshots or cookbook pages?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add up to 5 screenshots and we combine them into one recipe, or scan a printed page with your camera. Typing a recipe in is always free and never counts toward the import limit."}},{"@type":"Question","name":"How does the week planner work?","acceptedAnswer":{"@type":"Answer","text":"Choose a day and a meal, then pick from your saved recipes, or auto-fill free days from a collection. Servings scale the ingredients, and one tap turns the week into a grocery list."}},{"@type":"Question","name":"Do I have to cook from recipes to track calories?","acceptedAnswer":{"@type":"Answer","text":"No. Recipes are optional. Eat out, grab a snack or have dinner at a friend’s, then snap a photo or type what you ate. AI lists the items with calories and macros, and you add them to the right meal."}},{"@type":"Question","name":"How does AI food logging work?","acceptedAnswer":{"@type":"Answer","text":"Take a photo of your plate or describe it in your own words, like 2 eggs, toast and a latte. AI recognises each item and estimates the portion. Tap any item to adjust it, then add the meal to your day."}},{"@type":"Question","name":"How accurate are the calories and macros?","acceptedAnswer":{"@type":"Answer","text":"For recipes they are calculated from the ingredients and amounts. For photos and descriptions they are AI estimates you can correct item by item. Both are meant for everyday tracking, not medical advice."}},{"@type":"Question","name":"Can I share my grocery list or collections?","acceptedAnswer":{"@type":"Answer","text":"Yes. Share a grocery list with whoever does the shopping, or send a recipe or a whole collection as a link."}},{"@type":"Question","name":"What is included in the free plan?","acceptedAnswer":{"@type":"Answer","text":"10 imports a month, unlimited saved recipes, collections and cook mode. Premium adds unlimited imports, AI food logging from photos and text, the week planner with calorie tracking, grocery lists built from your plan and the full Discover library."}},{"@type":"Question","name":"Is Dinner Shelf on iPhone and Android?","acceptedAnswer":{"@type":"Answer","text":"Yes. Get it on the App Store or Google Play. Sign in with the same account and your recipes, collections and meal plans sync between your devices."}},{"@type":"Question","name":"How do I cancel my free trial?","acceptedAnswer":{"@type":"Answer","text":"On iPhone, open Settings, tap your name, then Subscriptions. On Android, open Google Play, tap your profile, then Payments & subscriptions. Cancel Dinner Shelf at least 24 hours before the 7 days end and you will not be charged. You can keep using the free plan."}},{"@type":"Question","name":"Do creators get credit for their recipes?","acceptedAnswer":{"@type":"Answer","text":"Always. Every saved recipe keeps the creator’s handle and a link to the original post. Creators can ask us to fix a credit or remove a recipe at any time."}}]}</script>
+</head>
+<body>
+<div id="top" style="position: relative; background: #FFFFFF; font-family: Jost, system-ui, sans-serif; color: #111111; overflow-x: hidden">
+<div class="d-only">
+<header style="max-width: 1200px; margin: 0 auto; padding: 22px clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+    <a href="#top" aria-label="Dinner Shelf home" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
+      <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 18px; background: #111111; color: #FFFFFF; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 19px; display: flex; align-items: center; justify-content: center">D</span>
+      <span style="font-family: 'Bodoni Moda', serif; font-size: 25px"><span style="font-style: italic">Dinner</span> Shelf</span>
+    </a>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: clamp(14px, 2.6vw, 30px); font-size: 15px; font-weight: 500">
+      <a href="#two-in-one" style="text-decoration: none">2 in 1</a>
+      <a href="#how" style="text-decoration: none">How it works</a>
+      <a href="#planner" style="text-decoration: none">Week planner</a>
+      <a href="#tracker" style="text-decoration: none">AI food log</a>
+      <a href="#pricing" style="text-decoration: none">Pricing</a>
+      <a href="#journal" style="text-decoration: none">Journal</a>
+      <a href="#download" style="height: 44px; padding: 0 20px; border-radius: 22px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center">Get the app</a>
+    </nav>
+  </header>
+</div>
+<div class="m-only">
+<header style="max-width: 1200px; margin: 0 auto; padding: 22px clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+    <a href="#top" aria-label="Dinner Shelf home" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
+      <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 18px; background: #111111; color: #FFFFFF; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 19px; display: flex; align-items: center; justify-content: center">D</span>
+      <span style="font-family: 'Bodoni Moda', serif; font-size: 25px"><span style="font-style: italic">Dinner</span> Shelf</span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="#download" style="height: 40px; padding: 0 16px; border-radius: 20px; background: #111111; color: #FFFFFF; font-size: 14px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Get the app</a>
+      <button data-menu-open aria-label="Open menu" aria-expanded="false" style="width: 40px; height: 40px; padding: 0; box-sizing: border-box; border-radius: 20px; border: 1px solid #E0E0DC; background: #FFFFFF; color: #111111; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  
+    <div role="dialog" aria-modal="true" aria-label="Menu" data-menu hidden style="position: fixed; inset: 0; z-index: 20; overflow-y: auto; box-sizing: border-box; padding: 22px 20px 36px; background: #FFFFFF; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="font-family: 'Bodoni Moda', serif; font-size: 25px"><span style="font-style: italic">Dinner</span> Shelf</span>
+        <button data-menu-close aria-label="Close menu" style="width: 40px; height: 40px; padding: 0; box-sizing: border-box; border-radius: 20px; border: 1px solid #E0E0DC; background: #FFFFFF; color: #111111; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <nav aria-label="Main" style="display: flex; flex-direction: column">
+        
+          <a href="#two-in-one" data-menu-close style="padding: 14px 0; border-bottom: 1px solid #EDEDEA; font-family: 'Bodoni Moda', serif; font-size: 30px; line-height: 1.1; text-decoration: none; display: flex; justify-content: space-between; align-items: center">2 in 1<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></a>
+        
+          <a href="#how" data-menu-close style="padding: 14px 0; border-bottom: 1px solid #EDEDEA; font-family: 'Bodoni Moda', serif; font-size: 30px; line-height: 1.1; text-decoration: none; display: flex; justify-content: space-between; align-items: center">How it works<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></a>
+        
+          <a href="#planner" data-menu-close style="padding: 14px 0; border-bottom: 1px solid #EDEDEA; font-family: 'Bodoni Moda', serif; font-size: 30px; line-height: 1.1; text-decoration: none; display: flex; justify-content: space-between; align-items: center">Week planner<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></a>
+        
+          <a href="#tracker" data-menu-close style="padding: 14px 0; border-bottom: 1px solid #EDEDEA; font-family: 'Bodoni Moda', serif; font-size: 30px; line-height: 1.1; text-decoration: none; display: flex; justify-content: space-between; align-items: center">AI food log<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></a>
+        
+          <a href="#pricing" data-menu-close style="padding: 14px 0; border-bottom: 1px solid #EDEDEA; font-family: 'Bodoni Moda', serif; font-size: 30px; line-height: 1.1; text-decoration: none; display: flex; justify-content: space-between; align-items: center">Pricing<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></a>
+        
+          <a href="#journal" data-menu-close style="padding: 14px 0; border-bottom: 1px solid #EDEDEA; font-family: 'Bodoni Moda', serif; font-size: 30px; line-height: 1.1; text-decoration: none; display: flex; justify-content: space-between; align-items: center">Journal<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></a>
+        
+          <a href="#faq" data-menu-close style="padding: 14px 0; border-bottom: 1px solid #EDEDEA; font-family: 'Bodoni Moda', serif; font-size: 30px; line-height: 1.1; text-decoration: none; display: flex; justify-content: space-between; align-items: center">FAQ<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BDBDB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"></path></svg></a>
+        
+      </nav>
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+        <a href="#download" aria-label="Download on the App Store" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M10 18.5h4"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Download on the</span><span style="font-size: 18px; font-weight: 600">App Store</span></span></a>
+        <a href="#download" aria-label="Get it on Google Play" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"></path><path d="M6 3.5 15 12 6 20.5"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Get it on</span><span style="font-size: 18px; font-weight: 600">Google Play</span></span></a>
+        <span style="text-align: center; font-size: 13px; color: #666660">7 days of Premium free, then $39.99 a year</span>
+      </div>
+    </div>
+  
+</div>
+
+<main>
+
+<div class="d-only">
+<section style="max-width: 1200px; margin: 0 auto; padding: clamp(32px, 6vw, 72px) clamp(20px, 5vw, 48px) clamp(56px, 8vw, 96px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: clamp(40px, 6vw, 72px)">
+    <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 26px">
+      <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">Recipe saver + AI calorie tracker</span>
+      <h1 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(46px, 6.6vw, 86px); font-weight: 500; line-height: 0.98; letter-spacing: -0.025em">Save any recipe. <span style="font-style: italic">Log any meal.</span></h1>
+      <p style="margin: 0; max-width: 520px; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.55; color: #3A3A37">Turn TikToks, Reels and links into clean recipes with calories. And when you eat something that isn&#39;t a recipe, snap a photo or type it in: AI counts it for you. Everything lands in one daily log.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <a href="#download" aria-label="Download on the App Store" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M10 18.5h4"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Download on the</span><span style="font-size: 18px; font-weight: 600">App Store</span></span></a>
+        <a href="#download" aria-label="Get it on Google Play" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"></path><path d="M6 3.5 15 12 6 20.5"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Get it on</span><span style="font-size: 18px; font-weight: 600">Google Play</span></span></a>
+        <a href="#how" style="height: 58px; padding: 0 8px; font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; display: flex; align-items: center">See how it works</a>
+      </div>
+      <span style="font-size: 13px; color: #666660">7 days of Premium free, then $39.99 a year. Cancel anytime. The free plan includes 10 imports a month.</span>
+    </div>
+
+    <div style="flex: 1 1 400px; min-width: 0; display: flex; justify-content: center">
+      <div style="position: relative; width: 100%; max-width: 440px; height: 640px">
+        <div style="position: absolute; left: 50%; top: 10px; width: 292px; height: 610px; margin-left: -146px; box-sizing: border-box; padding: 10px; border-radius: 50px; background: #111111; box-shadow: 0 40px 80px rgba(17, 17, 17, 0.18)">
+          <div aria-hidden="true" style="position: relative; height: 100%; border-radius: 40px; background: #FFFFFF; overflow: hidden; padding: 40px 16px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 9px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">128 recipes</span>
+              <span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 34px; line-height: 0.95">Library</span>
+            </span>
+            <span style="height: 40px; border-radius: 20px; background: #F4F4F2; padding: 0 4px 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #666660">Paste a link to save a recipe<span style="height: 32px; padding: 0 12px; border-radius: 16px; background: #111111; color: #FFFFFF; display: flex; align-items: center">Import</span></span>
+            <span style="display: flex; gap: 10px; padding: 3px">
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #111111;"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/quinoa.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/pancakes.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/cake.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+            </span>
+            <span style="font-family: 'Bodoni Moda', serif; font-size: 19px">Recently <span style="font-style: italic">saved</span></span>
+            <span style="display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 118px 118px; gap: 8px">
+              <span style="grid-row: 1 / 3; position: relative; border-radius: 90px 90px 8px 8px; overflow: hidden; display: block">
+                <img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block">
+                <span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px; background: #FFFFFF; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 8px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">TikTok</span>
+                  <span style="font-family: 'Bodoni Moda', serif; font-size: 14px; line-height: 1.1">Salmon Poke Bowl</span>
+                </span>
+              </span>
+              <span style="border-radius: 8px; overflow: hidden; display: block"><img src="/img/buddha.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              <span style="border-radius: 8px; overflow: hidden; display: block"><img src="/img/penne.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            </span>
+            <span style="position: absolute; left: 14px; right: 14px; bottom: 18px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E6E6E3; box-shadow: 0 6px 18px rgba(17, 17, 17, 0.08); padding: 4px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; font-size: 9px; font-weight: 500">
+              <span style="border-radius: 18px; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center">Library</span>
+              <span style="color: #666660; display: flex; align-items: center; justify-content: center">Discover</span>
+              <span style="color: #666660; display: flex; align-items: center; justify-content: center">Meals</span>
+              <span style="color: #666660; display: flex; align-items: center; justify-content: center">Groceries</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="ds-float" style="animation: dsFloatA 6.5s ease-in-out infinite; will-change: transform; position: absolute; left: 0; top: 96px; width: 240px; padding: 10px; box-sizing: border-box; border-radius: 22px; background: #FFFFFF; border: 1px solid #EDEDEA; box-shadow: 0 20px 50px rgba(17, 17, 17, 0.12); display: flex; gap: 10px; align-items: center">
+          <span style="flex: 0 0 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+          <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+            <span style="font-size: 13px; font-weight: 600">Saved from TikTok</span>
+            <span style="font-size: 12px; color: #666660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Beef Ragù Pappardelle · 620 kcal</span>
+          </span>
+        </div>
+
+        <div class="ds-float" style="animation: dsFloatB 7.5s ease-in-out -2.5s infinite; will-change: transform; position: absolute; right: 0; bottom: 64px; width: 232px; padding: 12px; box-sizing: border-box; border-radius: 24px; background: #FFFFFF; border: 1px solid #EDEDEA; box-shadow: 0 20px 50px rgba(17, 17, 17, 0.12); display: flex; flex-direction: column; gap: 10px">
+          <span style="display: flex; gap: 10px; align-items: center">
+            <span style="position: relative; flex: 0 0 52px; height: 52px; border-radius: 14px; overflow: hidden; display: block"><img src="/img/eggs.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"><span style="position: absolute; right: 3px; bottom: 3px; width: 20px; height: 20px; border-radius: 10px; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></span></span>
+            <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-size: 13px; font-weight: 600">Logged from a photo</span><span style="font-size: 12px; color: #666660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Eggs, toast &amp; oat latte</span></span>
+          </span>
+          <span style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px solid #EDEDEA"><span style="font-family: 'Bodoni Moda', serif; font-size: 26px; line-height: 1">450<span style="font-family: Jost, sans-serif; font-size: 12px; color: #666660; margin-left: 4px">kcal</span></span><span style="font-size: 11px; color: #666660">P 19 · C 44 · F 21</span></span>
+          <span style="display: flex; flex-direction: column; gap: 5px">
+            <span style="display: flex; justify-content: space-between; font-size: 11px"><span style="color: #666660">Today</span><span>1,690 / 2,100 kcal</span></span>
+            <span style="height: 4px; border-radius: 2px; background: #EDEDEA; display: block; overflow: hidden"><span style="display: block; width: 80%; height: 4px; background: #111111"></span></span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="m-only">
+<section style="max-width: 1200px; margin: 0 auto; padding: 12px 20px 56px; box-sizing: border-box; display: flex; flex-direction: column">
+    <div style="display: flex; flex-direction: column; gap: 18px">
+      <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">Recipe saver + AI calorie tracker</span>
+      <h1 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: 44px; font-weight: 500; line-height: 0.98; letter-spacing: -0.025em">Save any recipe. <span style="font-style: italic">Log any meal.</span></h1>
+    <div style="margin: 4px -4px 6px; display: flex; justify-content: center">
+      <div style="position: relative; width: 100%; max-width: 360px; height: 500px">
+        <div style="position: absolute; left: 50%; top: 4px; width: 292px; height: 610px; margin-left: -146px; transform: scale(0.8); transform-origin: 50% 0; box-sizing: border-box; padding: 10px; border-radius: 50px; background: #111111; box-shadow: 0 40px 80px rgba(17, 17, 17, 0.18)">
+          <div aria-hidden="true" style="position: relative; height: 100%; border-radius: 40px; background: #FFFFFF; overflow: hidden; padding: 40px 16px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 9px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">128 recipes</span>
+              <span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 34px; line-height: 0.95">Library</span>
+            </span>
+            <span style="height: 40px; border-radius: 20px; background: #F4F4F2; padding: 0 4px 0 12px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #666660">Paste a link to save a recipe<span style="height: 32px; padding: 0 12px; border-radius: 16px; background: #111111; color: #FFFFFF; display: flex; align-items: center">Import</span></span>
+            <span style="display: flex; gap: 10px; padding: 3px">
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #111111;"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/quinoa.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/pancakes.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+                <span style="width: 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/cake.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              
+            </span>
+            <span style="font-family: 'Bodoni Moda', serif; font-size: 19px">Recently <span style="font-style: italic">saved</span></span>
+            <span style="display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 118px 118px; gap: 8px">
+              <span style="grid-row: 1 / 3; position: relative; border-radius: 90px 90px 8px 8px; overflow: hidden; display: block">
+                <img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block">
+                <span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 10px; background: #FFFFFF; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 8px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">TikTok</span>
+                  <span style="font-family: 'Bodoni Moda', serif; font-size: 14px; line-height: 1.1">Salmon Poke Bowl</span>
+                </span>
+              </span>
+              <span style="border-radius: 8px; overflow: hidden; display: block"><img src="/img/buddha.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+              <span style="border-radius: 8px; overflow: hidden; display: block"><img src="/img/penne.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            </span>
+            <span style="position: absolute; left: 14px; right: 14px; bottom: 18px; height: 44px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E6E6E3; box-shadow: 0 6px 18px rgba(17, 17, 17, 0.08); padding: 4px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; font-size: 9px; font-weight: 500">
+              <span style="border-radius: 18px; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center">Library</span>
+              <span style="color: #666660; display: flex; align-items: center; justify-content: center">Discover</span>
+              <span style="color: #666660; display: flex; align-items: center; justify-content: center">Meals</span>
+              <span style="color: #666660; display: flex; align-items: center; justify-content: center">Groceries</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="ds-float" style="animation: dsFloatA 6.5s ease-in-out infinite; will-change: transform; position: absolute; left: 0; top: 58px; width: 196px; padding: 10px; box-sizing: border-box; border-radius: 22px; background: #FFFFFF; border: 1px solid #EDEDEA; box-shadow: 0 20px 50px rgba(17, 17, 17, 0.12); display: flex; gap: 10px; align-items: center">
+          <span style="flex: 0 0 44px; height: 44px; border-radius: 22px; overflow: hidden; display: block"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+          <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+            <span style="font-size: 13px; font-weight: 600">Saved from TikTok</span>
+            <span style="font-size: 12px; color: #666660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Beef Ragù Pappardelle · 620 kcal</span>
+          </span>
+        </div>
+
+        <div class="ds-float" style="animation: dsFloatB 7.5s ease-in-out -2.5s infinite; will-change: transform; position: absolute; right: 0; bottom: 16px; width: 204px; padding: 12px; box-sizing: border-box; border-radius: 24px; background: #FFFFFF; border: 1px solid #EDEDEA; box-shadow: 0 20px 50px rgba(17, 17, 17, 0.12); display: flex; flex-direction: column; gap: 10px">
+          <span style="display: flex; gap: 10px; align-items: center">
+            <span style="position: relative; flex: 0 0 52px; height: 52px; border-radius: 14px; overflow: hidden; display: block"><img src="/img/eggs.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"><span style="position: absolute; right: 3px; bottom: 3px; width: 20px; height: 20px; border-radius: 10px; background: #111111; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></span></span>
+            <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-size: 13px; font-weight: 600">Logged from a photo</span><span style="font-size: 12px; color: #666660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Eggs, toast &amp; oat latte</span></span>
+          </span>
+          <span style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px solid #EDEDEA"><span style="font-family: 'Bodoni Moda', serif; font-size: 26px; line-height: 1">450<span style="font-family: Jost, sans-serif; font-size: 12px; color: #666660; margin-left: 4px">kcal</span></span><span style="font-size: 11px; color: #666660">P 19 · C 44 · F 21</span></span>
+          <span style="display: flex; flex-direction: column; gap: 5px">
+            <span style="display: flex; justify-content: space-between; font-size: 11px"><span style="color: #666660">Today</span><span>1,690 / 2,100 kcal</span></span>
+            <span style="height: 4px; border-radius: 2px; background: #EDEDEA; display: block; overflow: hidden"><span style="display: block; width: 80%; height: 4px; background: #111111"></span></span>
+          </span>
+        </div>
+      </div>
+    </div>
+      <p style="margin: 0; max-width: 520px; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.55; color: #3A3A37">Turn TikToks, Reels and links into clean recipes with calories. And when you eat something that isn&#39;t a recipe, snap a photo or type it in: AI counts it for you. Everything lands in one daily log.</p>
+      <div style="display: flex; flex-direction: column; gap: 10px; align-items: stretch">
+        <a href="#download" aria-label="Download on the App Store" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M10 18.5h4"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Download on the</span><span style="font-size: 18px; font-weight: 600">App Store</span></span></a>
+        <a href="#download" aria-label="Get it on Google Play" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"></path><path d="M6 3.5 15 12 6 20.5"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Get it on</span><span style="font-size: 18px; font-weight: 600">Google Play</span></span></a>
+        <a href="#how" style="height: 58px; padding: 0 8px; font-size: 16px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; display: flex; align-items: center; justify-content: center">See how it works</a>
+      </div>
+      <span style="font-size: 13px; color: #666660">7 days of Premium free, then $39.99 a year. Cancel anytime. The free plan includes 10 imports a month.</span>
+    </div>
+
+  </section>
+</div>
+
+<section aria-label="Where you can save recipes from" style="border-top: 1px solid #EDEDEA; border-bottom: 1px solid #EDEDEA">
+    <div style="max-width: 1200px; margin: 0 auto; padding: clamp(32px, 5vw, 56px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 18px">
+      <span style="font-family: 'Bodoni Moda', serif; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2">Save recipes from</span>
+      <span aria-hidden="true" style="position: relative; display: inline-block; width: clamp(250px, 27vw, 390px); height: clamp(40px, 5.2vw, 72px); overflow: hidden">
+        
+          <span class="rot-item" style="position: absolute; left: 0; top: 0; white-space: nowrap; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2; color: #9C4126; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease; opacity: 1; transform: translateY(0%);">TikTok</span>
+        
+          <span class="rot-item" style="position: absolute; left: 0; top: 0; white-space: nowrap; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2; color: #9C4126; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease; opacity: 0; transform: translateY(100%);">Instagram</span>
+        
+          <span class="rot-item" style="position: absolute; left: 0; top: 0; white-space: nowrap; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2; color: #9C4126; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease; opacity: 0; transform: translateY(100%);">YouTube</span>
+        
+          <span class="rot-item" style="position: absolute; left: 0; top: 0; white-space: nowrap; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2; color: #9C4126; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease; opacity: 0; transform: translateY(100%);">Pinterest</span>
+        
+          <span class="rot-item" style="position: absolute; left: 0; top: 0; white-space: nowrap; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2; color: #9C4126; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease; opacity: 0; transform: translateY(100%);">any website</span>
+        
+          <span class="rot-item" style="position: absolute; left: 0; top: 0; white-space: nowrap; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2; color: #9C4126; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease; opacity: 0; transform: translateY(100%);">screenshots</span>
+        
+          <span class="rot-item" style="position: absolute; left: 0; top: 0; white-space: nowrap; font-family: 'Bodoni Moda', serif; font-style: italic; font-size: clamp(30px, 4.2vw, 58px); line-height: 1.2; color: #9C4126; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease; opacity: 0; transform: translateY(-100%);">a cookbook</span>
+        
+      </span>
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">TikTok, Instagram, YouTube, Pinterest, any website, screenshots and cookbook pages</span>
+    </div>
+  </section>
+
+<section id="two-in-one" style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px) 0; box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(32px, 5vw, 52px)">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+      <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">2 in 1</span>
+      <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em; max-width: 820px">Two apps in one. <span style="font-style: italic">One daily log.</span></h2>
+      <p style="margin: 0; max-width: 620px; font-size: 17px; line-height: 1.6; color: #3A3A37">A recipe saver for what you cook, and an AI food log for everything else. You don&#39;t need a recipe to track a meal.</p>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <article style="flex: 1 1 400px; min-width: 0; padding: 14px 14px 30px; box-sizing: border-box; border-radius: 34px; background: #F4F4F2; display: flex; flex-direction: column; gap: 16px">
+        <div style="position: relative; height: 300px; border-radius: 24px; overflow: hidden">
+          <img src="/img/beef.jpg" alt="A bowl of pappardelle with beef ragù" style="width: 100%; height: 100%; object-fit: cover; display: block">
+          <span aria-hidden="true" style="position: absolute; left: 14px; top: 14px; height: 32px; padding: 0 12px; border-radius: 16px; background: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px"><svg width="10" height="10" viewBox="0 0 24 24" fill="#111111"><path d="M8 5v14l11-7z"></path></svg>TikTok · 0:58</span>
+          <span aria-hidden="true" style="position: absolute; left: 14px; right: 14px; bottom: 14px; padding: 12px 14px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-family: 'Bodoni Moda', serif; font-size: 18px">Beef Ragù Pappardelle</span>
+            <span style="display: flex; flex-wrap: wrap; gap: 4px"><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F4F4F2; font-size: 11px; font-weight: 500; display: flex; align-items: center">11 ingredients</span><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F4F4F2; font-size: 11px; font-weight: 500; display: flex; align-items: center">7 steps</span><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F4F4F2; font-size: 11px; font-weight: 500; display: flex; align-items: center">620 kcal / serving</span></span>
+          </span>
+        </div>
+        <span style="padding: 0 16px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">01 · From your feed</span>
+        <h3 style="margin: 0; padding: 0 16px; font-family: 'Bodoni Moda', serif; font-size: clamp(28px, 3vw, 38px); font-weight: 500; line-height: 1.05">Recipe parser: <span style="font-style: italic">any video, a recipe</span></h3>
+        <p style="margin: 0; padding: 0 16px; font-size: 16px; line-height: 1.6; color: #3A3A37">Share a TikTok, Reel, YouTube video, website or screenshot. Dinner Shelf writes out the ingredients, steps and calories per serving, ready to plan and cook.</p>
+      </article>
+
+      <article style="flex: 1 1 400px; min-width: 0; padding: 14px 14px 30px; box-sizing: border-box; border-radius: 34px; background: #111111; color: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
+        <div style="position: relative; height: 300px; border-radius: 24px; overflow: hidden; color: #111111">
+          <img src="/img/eggs.jpg" alt="Photo of a breakfast plate with fried eggs, toast and avocado" style="width: 100%; height: 100%; object-fit: cover; display: block">
+          <span aria-hidden="true" style="position: absolute; left: 14px; top: 14px; height: 30px; padding: 0 12px; border-radius: 15px; background: #111111; color: #FFFFFF; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; display: flex; align-items: center; gap: 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Scanned from a photo</span>
+          <span aria-hidden="true" style="position: absolute; left: 18%; top: 16%; right: 18%; bottom: 46%; pointer-events: none">
+            <span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-left: 2.5px solid #FFFFFF; border-top: 2.5px solid #FFFFFF; border-radius: 8px 0 0 0"></span>
+            <span style="position: absolute; right: 0; top: 0; width: 24px; height: 24px; border-right: 2.5px solid #FFFFFF; border-top: 2.5px solid #FFFFFF; border-radius: 0 8px 0 0"></span>
+            <span style="position: absolute; left: 0; bottom: 0; width: 24px; height: 24px; border-left: 2.5px solid #FFFFFF; border-bottom: 2.5px solid #FFFFFF; border-radius: 0 0 0 8px"></span>
+            <span style="position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; border-right: 2.5px solid #FFFFFF; border-bottom: 2.5px solid #FFFFFF; border-radius: 0 0 8px 0"></span>
+          </span>
+          <span aria-hidden="true"><span style="position: absolute; left: 22%; top: 26%; height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.94); color: #111111; font-size: 11px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #9C4126"></span>Fried eggs<span style="font-weight: 500; color: #666660">180</span></span></span>
+          <span aria-hidden="true"><span style="position: absolute; right: 14%; top: 36%; height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.94); color: #111111; font-size: 11px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #9C4126"></span>Sourdough<span style="font-weight: 500; color: #666660">120</span></span></span>
+          <span aria-hidden="true"><span style="position: absolute; left: 30%; top: 46%; height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.94); color: #111111; font-size: 11px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #9C4126"></span>Oat latte<span style="font-weight: 500; color: #666660">150</span></span></span>
+          <div style="position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 12px 14px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+            <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Bodoni Moda', serif; font-size: 26px; line-height: 1">450 <span style="font-family: Jost, sans-serif; font-size: 12px; color: #666660">kcal</span></span><span style="font-size: 11px; color: #666660">3 items found</span></span>
+            <span style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+              <span style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between; font-size: 11px"><span style="color: #666660">Protein</span><span style="font-weight: 600">19 g</span></span><span style="height: 5px; border-radius: 3px; background: #EDEDEA; overflow: hidden; display: block"><span style="display: block; height: 5px; border-radius: 3px; width: 45%; background: #111111"></span></span></span>
+              <span style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between; font-size: 11px"><span style="color: #666660">Carbs</span><span style="font-weight: 600">44 g</span></span><span style="height: 5px; border-radius: 3px; background: #EDEDEA; overflow: hidden; display: block"><span style="display: block; height: 5px; border-radius: 3px; width: 70%; background: #C98F6B"></span></span></span>
+              <span style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between; font-size: 11px"><span style="color: #666660">Fat</span><span style="font-weight: 600">21 g</span></span><span style="height: 5px; border-radius: 3px; background: #EDEDEA; overflow: hidden; display: block"><span style="display: block; height: 5px; border-radius: 3px; width: 55%; background: #D8B79A"></span></span></span>
+            </span>
+          </div>
+        </div>
+        <span style="padding: 0 16px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #D8B79A">02 · From your plate</span>
+        <h3 style="margin: 0; padding: 0 16px; font-family: 'Bodoni Moda', serif; font-size: clamp(28px, 3vw, 38px); font-weight: 500; line-height: 1.05">AI food log: <span style="font-style: italic">no recipe needed</span></h3>
+        <p style="margin: 0; padding: 0 16px; font-size: 16px; line-height: 1.6; color: #D8D7D2">Snap a photo of your plate and AI finds each item and counts calories, protein, carbs and fat. Lunch out, a snack at your desk, dinner at a friend&#39;s: no recipe needed. Prefer typing? Just describe it.</p>
+      </article>
+    </div>
+    <div aria-label="Both feed one daily total" style="align-self: center; max-width: 100%; padding: 12px 14px; box-sizing: border-box; border-radius: 40px; border: 1px solid #E0E0DC; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; font-size: 14px">
+      <span style="display: flex; align-items: center; gap: 8px"><span style="width: 32px; height: 32px; border-radius: 16px; overflow: hidden; display: block"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>Cooked from your shelf <strong style="font-weight: 600">620</strong></span>
+      <span aria-hidden="true" style="font-family: 'Bodoni Moda', serif; font-size: 22px; color: #9C4126">+</span>
+      <span style="display: flex; align-items: center; gap: 8px"><span style="width: 32px; height: 32px; border-radius: 16px; overflow: hidden; display: block"><img src="/img/eggs.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>Logged with AI <strong style="font-weight: 600">450</strong></span>
+      <span aria-hidden="true" style="font-family: 'Bodoni Moda', serif; font-size: 22px; color: #9C4126">=</span>
+      <span style="height: 36px; padding: 0 14px; border-radius: 18px; background: #111111; color: #FFFFFF; font-weight: 500; display: flex; align-items: center">1,070 of 2,100 kcal today</span>
+    </div>
+  </section>
+
+<section id="how" style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(32px, 5vw, 56px)">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px">
+      <h2 style="margin: 0; max-width: 640px; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">From your feed to dinner in <span style="font-style: italic">three taps</span></h2>
+      <p style="margin: 0; max-width: 380px; font-size: 16px; line-height: 1.55; color: #3A3A37">No more screenshots lost in your camera roll or videos you can&#39;t find again.</p>
+    </div>
+    <ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+      <li style="padding: 28px; border-radius: 28px; background: #F4F4F2; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 56px; line-height: 0.9; color: #9C4126">1</span>
+        <h3 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: 26px; font-weight: 500">Share it to Dinner Shelf</h3>
+        <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3A3A37">Tap Share on any TikTok, Reel, YouTube video or recipe site and pick Dinner Shelf. Screenshots and cookbook pages work too.</p>
+        <div aria-hidden="true" style="margin-top: auto; padding: 10px; border-radius: 22px; background: #FFFFFF; display: flex; gap: 12px; align-items: center">
+          <span style="position: relative; flex: 0 0 58px; height: 76px; border-radius: 12px; overflow: hidden; display: block">
+            <img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block">
+            <span style="position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 12px; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center"><svg width="9" height="9" viewBox="0 0 24 24" fill="#111111"><path d="M8 5v14l11-7z"></path></svg></span>
+          </span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: #666660">@cookwithmaya · TikTok</span>
+            <span style="height: 34px; padding: 0 4px 0 12px; border-radius: 17px; background: #F4F4F2; font-size: 12px; font-weight: 500; display: flex; align-items: center; justify-content: space-between">Share to Dinner Shelf<span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #111111; color: #FFFFFF; display: flex; align-items: center">Save</span></span>
+          </span>
+        </div>
+      </li>
+      <li style="padding: 28px; border-radius: 28px; background: #F4F4F2; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 56px; line-height: 0.9; color: #9C4126">2</span>
+        <h3 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: 26px; font-weight: 500">We write the recipe</h3>
+        <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3A3A37">Ingredients, amounts, steps and nutrition, pulled from the caption, the audio and the comments. You check it once.</p>
+        <div aria-hidden="true" style="margin-top: auto; padding: 10px; border-radius: 22px; background: #FFFFFF; display: flex; gap: 12px; align-items: center">
+          <span style="flex: 0 0 76px; height: 76px; border-radius: 14px; overflow: hidden; display: block"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-family: 'Bodoni Moda', serif; font-size: 17px; line-height: 1.1">Beef Ragù Pappardelle</span>
+            <span style="display: flex; flex-wrap: wrap; gap: 4px">
+              <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F4F4F2; font-size: 11px; font-weight: 500; display: flex; align-items: center">11 ingredients</span>
+              <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F4F4F2; font-size: 11px; font-weight: 500; display: flex; align-items: center">620 kcal</span>
+              <span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #F4F4F2; font-size: 11px; font-weight: 500; display: flex; align-items: center">35 min</span>
+            </span>
+          </span>
+        </div>
+      </li>
+      <li style="padding: 28px; border-radius: 28px; background: #F4F4F2; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 56px; line-height: 0.9; color: #9C4126">3</span>
+        <h3 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: 26px; font-weight: 500">Plan, shop, cook</h3>
+        <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #3A3A37">Drop it into a day of your week, get the ingredients on your grocery list, then cook step by step with timers.</p>
+        <div aria-hidden="true" style="margin-top: auto; padding: 12px 14px; border-radius: 22px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+          <span style="display: flex; align-items: center; gap: 10px">
+            <span style="flex: 0 0 40px; height: 40px; border-radius: 20px; overflow: hidden; display: block"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+              <span style="font-size: 10px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #666660">Thursday · Dinner</span>
+              <span style="font-family: 'Bodoni Moda', serif; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Beef Ragù Pappardelle</span>
+            </span>
+            <span style="height: 28px; padding: 0 10px; border-radius: 14px; background: #111111; color: #FFFFFF; font-size: 11px; font-weight: 500; display: flex; align-items: center">Planned</span>
+          </span>
+          <span style="padding-top: 10px; border-top: 1px solid #EDEDEA; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500">
+            <span style="width: 18px; height: 18px; border-radius: 9px; background: #111111; display: flex; align-items: center; justify-content: center"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"></path></svg></span>
+            11 ingredients added to Groceries
+          </span>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+<section id="planner" style="max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px) clamp(64px, 9vw, 120px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: clamp(32px, 6vw, 72px)">
+    <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Week planner</span>
+      <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 58px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">Plan the whole week <span style="font-style: italic">in a few minutes</span></h2>
+      <p style="margin: 0; max-width: 480px; font-size: 17px; line-height: 1.6; color: #3A3A37">Pick a day and a meal, choose from the recipes you already saved, and see the day&#39;s calories add up before you cook anything.</p>
+      <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 16px">
+        <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Breakfast, lunch, snack and dinner for every day</li>
+        <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Auto-fill free days from any collection, like Weeknight</li>
+        <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Servings scale the ingredients automatically</li>
+        <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>One tap turns the week into a grocery list</li>
+      </ul>
+    </div>
+    <div style="flex: 1 1 440px; min-width: 0; padding: clamp(16px, 3vw, 28px); box-sizing: border-box; border-radius: 36px; background: #F4F4F2; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px">
+        <span style="display: flex; flex-direction: column"><span style="font-size: 11px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">Week of Nov 2 – 8</span><span style="font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 30px; line-height: 1.1">Meals</span></span>
+        <span style="height: 38px; padding: 0 14px; box-sizing: border-box; border-radius: 19px; border: 1px solid #111111; background: #FFFFFF; font-size: 13px; font-weight: 500; display: flex; align-items: center">Auto-fill free days</span>
+      </div>
+      <div role="tablist" aria-label="Days" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px">
+        
+          <button role="tab" aria-selected="false" data-day="0" style="height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8">Mon</span><span style="font-size: 16px; font-weight: 600">2</span></button>
+        
+          <button role="tab" aria-selected="false" data-day="1" style="height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8">Tue</span><span style="font-size: 16px; font-weight: 600">3</span></button>
+        
+          <button role="tab" aria-selected="false" data-day="2" style="height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8">Wed</span><span style="font-size: 16px; font-weight: 600">4</span></button>
+        
+          <button role="tab" aria-selected="true" data-day="3" style="height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #111111; background: #111111; color: #FFFFFF;"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8">Thu</span><span style="font-size: 16px; font-weight: 600">5</span></button>
+        
+          <button role="tab" aria-selected="false" data-day="4" style="height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8">Fri</span><span style="font-size: 16px; font-weight: 600">6</span></button>
+        
+          <button role="tab" aria-selected="false" data-day="5" style="height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8">Sat</span><span style="font-size: 16px; font-weight: 600">7</span></button>
+        
+          <button role="tab" aria-selected="false" data-day="6" style="height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8">Sun</span><span style="font-size: 16px; font-weight: 600">8</span></button>
+        
+      </div>
+      <div style="border-radius: 24px; background: #FFFFFF; padding: 6px 16px; display: flex; flex-direction: column">
+        <div data-day-meals>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EDEDEA">
+            <span style="flex: 0 0 48px; height: 48px; border-radius: 24px; overflow: hidden; background: #F4F4F2; display: block"><img src="/img/eggs.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 10px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #666660">Breakfast</span>
+              <span style="font-family: 'Bodoni Moda', serif; font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Avocado &amp; Egg Toast</span>
+            </span>
+            <span style="font-size: 13px; font-weight: 500; color: #666660; white-space: nowrap">410 kcal</span>
+          </div>
+        
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EDEDEA">
+            <span style="flex: 0 0 48px; height: 48px; border-radius: 24px; overflow: hidden; background: #F4F4F2; display: block"><img src="/img/buddha.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 10px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #666660">Lunch</span>
+              <span style="font-family: 'Bodoni Moda', serif; font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Rainbow Buddha Bowl</span>
+            </span>
+            <span style="font-size: 13px; font-weight: 500; color: #666660; white-space: nowrap">520 kcal</span>
+          </div>
+        
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EDEDEA">
+            <span style="flex: 0 0 48px; height: 48px; border-radius: 24px; overflow: hidden; background: #F4F4F2; display: block"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 10px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #666660">Dinner</span>
+              <span style="font-family: 'Bodoni Moda', serif; font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Beef Ragù Pappardelle</span>
+            </span>
+            <span style="font-size: 13px; font-weight: 500; color: #666660; white-space: nowrap">620 kcal</span>
+          </div>
+        </div>
+        <div style="padding: 12px 0 8px; display: flex; flex-direction: column; gap: 8px">
+          <span style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: #666660" data-day-label>Thursday · goal 2,100 kcal</span><span style="font-weight: 600" data-day-total>1,550 kcal planned</span></span>
+          <span style="height: 6px; border-radius: 3px; background: #EDEDEA; overflow: hidden; display: block"><span style="display: block; height: 6px; border-radius: 3px; width: 74%; background: #111111" data-day-pct></span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<section id="tracker" style="background: #F4F4F2">
+    <div style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-wrap: wrap-reverse; align-items: center; gap: clamp(32px, 6vw, 72px)">
+      <div style="position: relative; flex: 1 1 440px; min-width: 0; min-height: 640px; border-radius: 36px; overflow: hidden">
+        <img src="/img/table.jpg" alt="A table with bowls of vegetables, eggs and avocado" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">
+        <div style="position: absolute; left: clamp(14px, 3vw, 28px); right: clamp(14px, 3vw, 28px); bottom: clamp(14px, 3vw, 28px); padding: 16px; border-radius: 28px; background: #FFFFFF; box-shadow: 0 24px 60px rgba(17, 17, 17, 0.22); display: flex; flex-direction: column; gap: 12px">
+          <div role="tablist" aria-label="Log with" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 22px; border: 1px solid #E6E6E3">
+            
+              <button role="tab" aria-selected="true" data-mode="photo" style="height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;">Photo</button>
+            
+              <button role="tab" aria-selected="false" data-mode="text" style="height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: transparent; color: #666660;">Text</button>
+            
+          </div>
+          
+            <div data-mode-panel="photo" style="position: relative; height: 150px; border-radius: 18px; overflow: hidden">
+              <img src="/img/eggs.jpg" alt="Photo of a breakfast plate with eggs and toast" style="width: 100%; height: 100%; object-fit: cover; display: block">
+              <span aria-hidden="true" style="position: absolute; left: 12%; top: 22%; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(255, 255, 255, 0.92); font-size: 11px; font-weight: 600; display: flex; align-items: center">Fried eggs</span>
+              <span aria-hidden="true" style="position: absolute; right: 10%; top: 48%; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(255, 255, 255, 0.92); font-size: 11px; font-weight: 600; display: flex; align-items: center">Sourdough</span>
+              <span aria-hidden="true" style="position: absolute; left: 22%; bottom: 12%; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(255, 255, 255, 0.92); font-size: 11px; font-weight: 600; display: flex; align-items: center">Oat latte</span>
+            </div>
+          
+          
+            <div data-mode-panel="text" hidden style="min-height: 150px; box-sizing: border-box; padding: 14px; border-radius: 18px; background: #F4F4F2; display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
+              <span style="font-size: 16px; line-height: 1.45">2 fried eggs, a slice of sourdough and an oat milk latte</span>
+              <span style="align-self: flex-end; height: 34px; padding: 0 14px; border-radius: 17px; background: #111111; color: #FFFFFF; font-size: 13px; font-weight: 500; display: flex; align-items: center">Count calories</span>
+            </div>
+          
+          <div style="display: flex; flex-direction: column">
+            
+              <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EDEDEA">
+                <span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 500">Fried eggs</span><span style="font-size: 11px; color: #666660">2 large · P 12 · C 1 · F 14</span></span>
+                <span style="font-size: 14px; font-weight: 600">180</span>
+              </span>
+            
+              <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EDEDEA">
+                <span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 500">Sourdough toast</span><span style="font-size: 11px; color: #666660">1 slice · P 4 · C 23 · F 1</span></span>
+                <span style="font-size: 14px; font-weight: 600">120</span>
+              </span>
+            
+              <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EDEDEA">
+                <span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 500">Oat milk latte</span><span style="font-size: 11px; color: #666660">350 ml · P 3 · C 20 · F 6</span></span>
+                <span style="font-size: 14px; font-weight: 600">150</span>
+              </span>
+            
+          </div>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px">
+            <span style="display: flex; flex-direction: column"><span style="font-family: 'Bodoni Moda', serif; font-size: 28px; line-height: 1">450 <span style="font-family: Jost, sans-serif; font-size: 13px; color: #666660">kcal</span></span><span style="font-size: 11px; color: #666660">Protein 19 g · Carbs 44 g · Fat 21 g</span></span>
+            <button data-log aria-pressed="false" style="height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #FFFFFF; color: #111111;">Add to Breakfast</button>
+          </div>
+        </div>
+      </div>
+      <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">AI calorie tracker</span>
+        <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 58px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">No recipe? <span style="font-style: italic">Snap it or type it.</span></h2>
+        <p style="margin: 0; max-width: 480px; font-size: 17px; line-height: 1.6; color: #3A3A37">Log any meal in seconds, cooked or not. No food database to search, no barcodes, no weighing every gram.</p>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 16px">
+          <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Take a photo of your plate and AI recognises each item</li>
+          <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Or describe it like a text: &#8220;chicken burrito bowl, no rice, iced latte&#8221;</li>
+          <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Tap any item to fix the portion, and the totals update</li>
+          <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Restaurant meals, snacks, drinks and water all count</li>
+          <li style="display: flex; gap: 12px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 18px; margin-top: 3px"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Logged meals and cooked recipes share one daily ring and macro goal</li>
+        </ul>
+        <span style="font-size: 13px; color: #666660">Calories are estimates from your photo, description or recipe and aren&#39;t medical advice.</span>
+      </div>
+    </div>
+  </section>
+
+<section id="features" style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(32px, 5vw, 56px)">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">Everything else on the shelf</span>
+      <h2 style="margin: 0; max-width: 760px; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">Your recipes, your groceries, your kitchen. <span style="font-style: italic">Finally together.</span></h2>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <article style="flex: 1 1 300px; padding: 14px 14px 28px; box-sizing: border-box; border-radius: 32px; background: #F4F4F2; display: flex; flex-direction: column; gap: 14px">
+        <div aria-hidden="true" style="height: 200px; border-radius: 22px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 3px">
+          
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 58px; height: 58px; border-radius: 29px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #111111;"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span><span style="font-size: 11px; font-weight: 500">Weeknight</span></span>
+          
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 58px; height: 58px; border-radius: 29px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span><span style="font-size: 11px; font-weight: 500">Protein</span></span>
+          
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 58px; height: 58px; border-radius: 29px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/quinoa.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span><span style="font-size: 11px; font-weight: 500">Meal prep</span></span>
+          
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="width: 58px; height: 58px; border-radius: 29px; overflow: hidden; display: block; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #E0E0DC;"><img src="/img/cake.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span><span style="font-size: 11px; font-weight: 500">Desserts</span></span>
+          
+        </div>
+        <span style="padding: 0 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Collections</span>
+        <h3 style="margin: 0; padding: 0 14px; font-family: 'Bodoni Moda', serif; font-size: 28px; font-weight: 500; line-height: 1.05">Weeknight, Protein, <span style="font-style: italic">Desserts…</span></h3>
+        <p style="margin: 0; padding: 0 14px; font-size: 15px; line-height: 1.55; color: #3A3A37">Your own collections, plus smart ones like Under 30 min and Cooked that sort themselves.</p>
+      </article>
+
+      <article style="flex: 1 1 300px; padding: 14px 14px 28px; box-sizing: border-box; border-radius: 32px; background: #F4F4F2; display: flex; flex-direction: column; gap: 14px">
+        <div style="position: relative; height: 200px; border-radius: 22px; overflow: hidden">
+          <img src="/img/ingredients.jpg" alt="Fresh vegetables and herbs sorted into containers" style="width: 100%; height: 100%; object-fit: cover; display: block">
+          <span aria-hidden="true" style="position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 8px 12px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; font-size: 13px">
+            <span style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 16px; height: 16px; border-radius: 8px; background: #111111"></span><span style="text-decoration: line-through; color: #666660">Garlic · 1 head</span></span>
+            <span style="display: flex; align-items: center; gap: 8px; padding: 4px 0"><span style="width: 16px; height: 16px; box-sizing: border-box; border-radius: 8px; border: 1.5px solid #BDBDB8"></span>Salmon fillets · 2 × 150 g</span>
+          </span>
+        </div>
+        <span style="padding: 0 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Groceries</span>
+        <h3 style="margin: 0; padding: 0 14px; font-family: 'Bodoni Moda', serif; font-size: 28px; font-weight: 500; line-height: 1.05">The list <span style="font-style: italic">writes itself</span></h3>
+        <p style="margin: 0; padding: 0 14px; font-size: 15px; line-height: 1.55; color: #3A3A37">Ingredients from every planned meal, merged and sorted by aisle. Share it with whoever does the shopping.</p>
+      </article>
+
+      <article style="flex: 1 1 300px; padding: 14px 14px 28px; box-sizing: border-box; border-radius: 32px; background: #F4F4F2; display: flex; flex-direction: column; gap: 14px">
+        <div style="position: relative; height: 200px; border-radius: 22px; overflow: hidden">
+          <img src="/img/cooking.jpg" alt="Two people cooking together in a bright kitchen" style="width: 100%; height: 100%; object-fit: cover; display: block">
+          <span aria-hidden="true" style="position: absolute; left: 12px; bottom: 12px; height: 34px; padding: 0 14px; border-radius: 17px; background: #FFFFFF; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg width="11" height="11" viewBox="0 0 24 24" fill="#111111"><path d="M8 5v14l11-7z"></path></svg>Step 3 of 6 · 12:00</span>
+        </div>
+        <span style="padding: 0 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Cook mode</span>
+        <h3 style="margin: 0; padding: 0 14px; font-family: 'Bodoni Moda', serif; font-size: 28px; font-weight: 500; line-height: 1.05">One step at a time, <span style="font-style: italic">hands free</span></h3>
+        <p style="margin: 0; padding: 0 14px; font-size: 15px; line-height: 1.55; color: #3A3A37">Big text, the ingredients for each step and built-in timers. The screen stays on while you cook.</p>
+      </article>
+
+      <article style="flex: 1 1 300px; padding: 14px 14px 28px; box-sizing: border-box; border-radius: 32px; background: #F4F4F2; display: flex; flex-direction: column; gap: 14px">
+        <div aria-hidden="true" style="height: 200px; border-radius: 22px; background: #FFFFFF; display: flex; align-items: flex-end; justify-content: center; gap: 10px; padding-bottom: 18px; box-sizing: border-box">
+          <span style="width: 62px; height: 124px; border-radius: 12px; overflow: hidden; border: 4px solid #111111; display: block"><img src="/img/penne.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+          <span style="width: 74px; height: 150px; border-radius: 14px; overflow: hidden; border: 4px solid #111111; display: block"><img src="/img/ramen.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+          <span style="width: 62px; height: 124px; border-radius: 12px; overflow: hidden; border: 4px solid #111111; display: block"><img src="/img/pancakes.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        </div>
+        <span style="padding: 0 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Import anything</span>
+        <h3 style="margin: 0; padding: 0 14px; font-family: 'Bodoni Moda', serif; font-size: 28px; font-weight: 500; line-height: 1.05">Links, screenshots, <span style="font-style: italic">grandma&#39;s cookbook</span></h3>
+        <p style="margin: 0; padding: 0 14px; font-size: 15px; line-height: 1.55; color: #3A3A37">Combine up to 5 screenshots into one recipe, scan a printed page, or type a family recipe in.</p>
+      </article>
+
+      <article style="flex: 2 1 620px; padding: 28px; box-sizing: border-box; border-radius: 32px; background: #111111; color: #FFFFFF; display: flex; flex-wrap: wrap; gap: 28px; align-items: center; justify-content: space-between">
+        <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 14px">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #D8B79A">Discover</span>
+          <h3 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(28px, 3vw, 40px); font-weight: 500; line-height: 1.05">The Edit: <span style="font-style: italic">new collections every week</span></h3>
+          <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #D8D7D2">What&#39;s trending on social, curated into themes like cozy soups under 500 kcal. Every recipe credits and links its creator.</p>
+        </div>
+        <div aria-hidden="true" style="flex: 1 1 280px; display: flex; gap: 10px; align-items: flex-end">
+          <span style="flex: 1; height: 170px; border-radius: 50px 50px 10px 10px; overflow: hidden; display: block"><img src="/img/ramen.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+          <span style="flex: 1.3; height: 230px; border-radius: 70px 70px 10px 10px; overflow: hidden; display: block"><img src="/img/soup.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+          <span style="flex: 1; height: 190px; border-radius: 50px 50px 10px 10px; overflow: hidden; display: block"><img src="/img/quinoa.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+<div class="d-only">
+<section aria-label="Why Dinner Shelf" style="background: #F4F4F2">
+    <div style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: clamp(28px, 4vw, 44px); text-align: center">
+      <p style="margin: 0; max-width: 900px; font-family: 'Bodoni Moda', serif; font-size: clamp(34px, 5vw, 66px); font-weight: 500; line-height: 1.04; letter-spacing: -0.02em">Cook from your feed. <span style="font-style: italic">Log everything else.</span></p>
+      <div aria-hidden="true" style="width: 100%; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: center">
+        
+          <span style="flex: 1 1 150px; max-width: 200px; height: 180px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/eggs.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 1 1 150px; max-width: 200px; height: 240px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 1 1 150px; max-width: 200px; height: 280px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 1 1 150px; max-width: 200px; height: 240px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/soup.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 1 1 150px; max-width: 200px; height: 180px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/cake.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+      </div>
+      <a href="#download" style="height: 54px; padding: 0 26px; border-radius: 27px; background: #111111; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Start your free week</a>
+    </div>
+  </section>
+</div>
+<div class="m-only">
+<section aria-label="Why Dinner Shelf" style="background: #F4F4F2">
+    <div style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: clamp(28px, 4vw, 44px); text-align: center">
+      <p style="margin: 0; max-width: 900px; font-family: 'Bodoni Moda', serif; font-size: clamp(34px, 5vw, 66px); font-weight: 500; line-height: 1.04; letter-spacing: -0.02em">Cook from your feed. <span style="font-style: italic">Log everything else.</span></p>
+      <div aria-hidden="true" style="width: calc(100% + 40px); margin: 0 -20px; padding: 0 20px; box-sizing: border-box; display: flex; gap: 10px; align-items: flex-end; overflow-x: auto">
+        
+          <span style="flex: 0 0 132px; height: 140px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/eggs.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 0 0 132px; height: 187px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 0 0 132px; height: 218px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/beef.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 0 0 132px; height: 187px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/soup.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+          <span style="flex: 0 0 132px; height: 140px; border-radius: 100px 100px 14px 14px; overflow: hidden; display: block;"><img src="/img/cake.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        
+      </div>
+      <a href="#download" style="height: 54px; padding: 0 26px; border-radius: 27px; background: #111111; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Start your free week</a>
+    </div>
+  </section>
+</div>
+
+<section id="pricing" style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(32px, 5vw, 56px)">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+      <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">Pricing</span>
+      <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">Start free, <span style="font-style: italic">upgrade when it clicks</span></h2>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px">
+      <div style="flex: 1 1 320px; max-width: 460px; padding: 32px; box-sizing: border-box; border-radius: 32px; border: 1px solid #E0E0DC; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 18px; font-weight: 600">Free</span>
+          <span style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Bodoni Moda', serif; font-size: 52px; line-height: 1">$0</span><span style="font-size: 14px; color: #666660">forever</span></span>
+        </div>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>10 imports a month</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Keep every recipe you save</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Cook mode with timers</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Typed-in recipes never count</li>
+        </ul>
+        <a href="#download" style="margin-top: auto; height: 54px; box-sizing: border-box; border-radius: 27px; border: 1.5px solid #111111; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Download free</a>
+      </div>
+      <div style="position: relative; flex: 1 1 320px; max-width: 460px; padding: 32px; box-sizing: border-box; border-radius: 32px; background: #111111; color: #FFFFFF; display: flex; flex-direction: column; gap: 20px">
+        <span style="position: absolute; top: 28px; right: 28px; height: 28px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #111111; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; display: flex; align-items: center">7 DAYS FREE</span>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 18px; font-weight: 600">Premium</span>
+          <span style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Bodoni Moda', serif; font-size: 52px; line-height: 1">$39.99</span><span style="font-size: 14px; color: #D8D7D2">per year</span></span>
+          <span style="font-size: 14px; color: #D8D7D2">That&#39;s $3.33 a month, billed yearly</span>
+        </div>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Unlimited recipe imports from any app</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>AI food log from a photo or text</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Week planner with calorie &amp; macro tracking</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Grocery lists built from your plan</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Unlimited collections</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>The full Discover library, updated weekly</li>
+        </ul>
+        <a href="#download" style="margin-top: auto; height: 54px; border-radius: 27px; background: #FFFFFF; color: #111111; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Start free trial</a>
+      </div>
+    </div>
+    <p style="margin: 0; text-align: center; font-size: 13px; color: #666660">Free for 7 days, then $39.99 a year. Cancel in your App Store or Google Play subscriptions at least 24 hours before the trial ends.</p>
+  </section>
+
+<section id="journal" style="border-top: 1px solid #EDEDEA">
+    <div style="max-width: 1200px; margin: 0 auto; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px); box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(28px, 4vw, 44px)">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">The Journal</span>
+          <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">Guides for <span style="font-style: italic">easier dinners</span></h2>
+        </div>
+        <a href="#journal" style="font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px">All guides</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px">
+        
+          <a href="#journal" style="display: flex; flex-direction: column; gap: 14px; text-decoration: none; color: #111111">
+            <span style="display: block; height: 240px; border-radius: 26px; overflow: hidden"><img src="/img/beef.jpg" alt="A bowl of pappardelle with beef ragù" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Guide</span>
+            <span style="font-family: 'Bodoni Moda', serif; font-size: 24px; line-height: 1.15">How to save recipes from TikTok and actually find them again</span>
+            <span style="font-size: 15px; line-height: 1.55; color: #3A3A37">Why the Saved tab fails you, and a simple system for turning videos into recipes you will cook.</span>
+          </a>
+        
+          <a href="#journal" style="display: flex; flex-direction: column; gap: 14px; text-decoration: none; color: #111111">
+            <span style="display: block; height: 240px; border-radius: 26px; overflow: hidden"><img src="/img/quinoa.jpg" alt="Quinoa with green beans and tomatoes on a plate" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Meal planning</span>
+            <span style="font-family: 'Bodoni Moda', serif; font-size: 24px; line-height: 1.15">Weekly meal planning for beginners: a 20-minute Sunday routine</span>
+            <span style="font-size: 15px; line-height: 1.55; color: #3A3A37">Pick five dinners, reuse two lunches, and let one grocery list do the rest.</span>
+          </a>
+        
+          <a href="#journal" style="display: flex; flex-direction: column; gap: 14px; text-decoration: none; color: #111111">
+            <span style="display: block; height: 240px; border-radius: 26px; overflow: hidden"><img src="/img/buddha.jpg" alt="A buddha bowl with avocado, chickpeas and vegetables" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+            <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #9C4126">Nutrition</span>
+            <span style="font-family: 'Bodoni Moda', serif; font-size: 24px; line-height: 1.15">How to count calories in homemade meals without a food scale</span>
+            <span style="font-size: 15px; line-height: 1.55; color: #3A3A37">Estimate per serving from the recipe itself, and when it is worth being precise.</span>
+          </a>
+        
+      </div>
+    </div>
+  </section>
+
+<section id="faq" style="max-width: 900px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px) clamp(64px, 9vw, 120px); box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+      <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">FAQ</span>
+      <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">Questions, <span style="font-style: italic">answered</span></h2>
+    </div>
+    <div style="display: flex; flex-direction: column; border-top: 1px solid #E0E0DC">
+      
+        <details class="faq" open style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">What is Dinner Shelf?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Two apps in one. A recipe saver that turns videos, links and screenshots into clean recipes with calories, and an AI food log that counts anything you eat from a photo or a short description. Both feed the same daily calorie and macro goal, on iPhone and Android.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">Which apps and sites can I save recipes from?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">TikTok, Instagram, YouTube, Pinterest, Facebook and almost any recipe website. You can also add screenshots, scan a page from a cookbook or type a recipe in yourself.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">How do I save a recipe from TikTok or Instagram?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Open the post, tap Share and choose Dinner Shelf. A small sheet reads the recipe, you pick a collection, and it is saved. You can also copy the link and paste it in the app.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">What if the recipe is only spoken in the video?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">We read the caption, the spoken audio and the top comments, then put the recipe together. Before saving you see a review screen, so you can fix anything that was unclear.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">Can I import screenshots or cookbook pages?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Yes. Add up to 5 screenshots and we combine them into one recipe, or scan a printed page with your camera. Typing a recipe in is always free and never counts toward the import limit.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">How does the week planner work?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Choose a day and a meal, then pick from your saved recipes, or auto-fill free days from a collection. Servings scale the ingredients, and one tap turns the week into a grocery list.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">Do I have to cook from recipes to track calories?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">No. Recipes are optional. Eat out, grab a snack or have dinner at a friend’s, then snap a photo or type what you ate. AI lists the items with calories and macros, and you add them to the right meal.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">How does AI food logging work?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Take a photo of your plate or describe it in your own words, like 2 eggs, toast and a latte. AI recognises each item and estimates the portion. Tap any item to adjust it, then add the meal to your day.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">How accurate are the calories and macros?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">For recipes they are calculated from the ingredients and amounts. For photos and descriptions they are AI estimates you can correct item by item. Both are meant for everyday tracking, not medical advice.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">Can I share my grocery list or collections?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Yes. Share a grocery list with whoever does the shopping, or send a recipe or a whole collection as a link.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">What is included in the free plan?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">10 imports a month, unlimited saved recipes, collections and cook mode. Premium adds unlimited imports, AI food logging from photos and text, the week planner with calorie tracking, grocery lists built from your plan and the full Discover library.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">Is Dinner Shelf on iPhone and Android?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Yes. Get it on the App Store or Google Play. Sign in with the same account and your recipes, collections and meal plans sync between your devices.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">How do I cancel my free trial?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">On iPhone, open Settings, tap your name, then Subscriptions. On Android, open Google Play, tap your profile, then Payments &amp; subscriptions. Cancel Dinner Shelf at least 24 hours before the 7 days end and you will not be charged. You can keep using the free plan.</p>
+        </details>
+      
+        <details class="faq"  style="border-bottom: 1px solid #E0E0DC">
+          <summary style="padding: 20px 0; font-size: clamp(17px, 1.8vw, 19px); font-weight: 500; color: #111111; display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer">
+            <h3 style="margin: 0; font: inherit">Do creators get credit for their recipes?</h3>
+            <span aria-hidden="true" class="faq-icon" style="flex: 0 0 36px; height: 36px; box-sizing: border-box; border-radius: 18px; border: 1px solid #E0E0DC; display: flex; align-items: center; justify-content: center; transition: transform 0.2s"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p style="margin: 0; padding: 0 52px 22px 0; font-size: 16px; line-height: 1.65; color: #3A3A37">Always. Every saved recipe keeps the creator’s handle and a link to the original post. Creators can ask us to fix a credit or remove a recipe at any time.</p>
+        </details>
+      
+    </div>
+    <p style="margin: 0; text-align: center; font-size: 15px; color: #666660">Still have a question? <a href="#footer" style="font-weight: 500; text-underline-offset: 3px">Write to us</a></p>
+  </section>
+
+<section id="download" style="padding: 0 clamp(12px, 3vw, 24px)">
+    <div style="max-width: 1392px; margin: 0 auto; border-radius: 40px; background: #111111; color: #FFFFFF; overflow: hidden; display: flex; flex-wrap: wrap; align-items: stretch">
+      <div style="flex: 1 1 460px; padding: clamp(48px, 7vw, 96px) clamp(24px, 5vw, 64px); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 22px">
+        <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(40px, 5.4vw, 72px); font-weight: 500; line-height: 0.98; letter-spacing: -0.02em">Cook more. <span style="font-style: italic; color: #D8B79A">Scroll less.</span></h2>
+        <p style="margin: 0; max-width: 460px; font-size: 17px; line-height: 1.55; color: #D8D7D2">Save recipes, plan your week and log every meal, cooked or not. On iPhone and Android, with your first week of Premium on us.</p>
+        <div class="cta-stores" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <a href="#download" aria-label="Download on the App Store" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; color: #111111; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M10 18.5h4"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.65">Download on the</span><span style="font-size: 18px; font-weight: 600">App Store</span></span></a>
+          <a href="#download" aria-label="Get it on Google Play" style="height: 58px; padding: 0 20px 0 16px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; color: #111111; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"></path><path d="M6 3.5 15 12 6 20.5"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.65">Get it on</span><span style="font-size: 18px; font-weight: 600">Google Play</span></span></a>
+        </div>
+        <span style="font-size: 13px; color: #BDBDB8">Requires iOS [MIN VERSION] or Android [MIN VERSION] or later</span>
+      </div>
+      <div aria-hidden="true" style="flex: 1 1 380px; min-height: 360px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+        <span style="grid-row: 1 / 3; display: block; overflow: hidden"><img src="/img/salmon.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        <span style="display: block; overflow: hidden"><img src="/img/eggs.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+        <span style="display: block; overflow: hidden"><img src="/img/cake.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer id="footer" style="max-width: 1200px; margin: 0 auto; padding: clamp(56px, 7vw, 88px) clamp(20px, 5vw, 48px) 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px">
+    <div class="foot-cols" style="display: flex; flex-wrap: wrap; gap: 40px 48px">
+      <div style="flex: 1.4 1 260px; display: flex; flex-direction: column; gap: 16px">
+        <span style="font-family: 'Bodoni Moda', serif; font-size: 30px"><span style="font-style: italic">Dinner</span> Shelf</span>
+        <p style="margin: 0; max-width: 300px; font-size: 15px; line-height: 1.55; color: #3A3A37">The recipe saver and AI calorie tracker for everything you cook, and everything you don&#39;t.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="#download" aria-label="Download on the App Store" style="height: 48px; padding: 0 16px 0 12px; box-sizing: border-box; border-radius: 14px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect><path d="M10 18.5h4"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Download on the</span><span style="font-size: 15px; font-weight: 600">App Store</span></span></a><a href="#download" aria-label="Get it on Google Play" style="height: 48px; padding: 0 16px 0 12px; box-sizing: border-box; border-radius: 14px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"></path><path d="M6 3.5 15 12 6 20.5"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Get it on</span><span style="font-size: 15px; font-weight: 600">Google Play</span></span></a></div>
+      </div>
+      
+        <nav aria-label="Product" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Product</span>
+          
+            <a href="#how" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">How it works</a>
+          
+            <a href="#planner" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Week planner</a>
+          
+            <a href="#tracker" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">AI food log</a>
+          
+            <a href="#two-in-one" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">2 in 1</a>
+          
+            <a href="#features" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Grocery list</a>
+          
+            <a href="#pricing" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Pricing</a>
+          
+            <a href="#download" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">App Store</a>
+          
+            <a href="#download" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Google Play</a>
+          
+        </nav>
+      
+        <nav aria-label="Guides" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Guides</span>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Save recipes from TikTok</a>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Save recipes from Instagram</a>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Meal planning for beginners</a>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Weekly meal plan template</a>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Counting calories in recipes</a>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Track calories with a photo</a>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">High-protein meal prep</a>
+          
+        </nav>
+      
+        <nav aria-label="Company" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Company</span>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">About</a>
+          
+            <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Journal</a>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">For creators</a>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Press kit</a>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Contact</a>
+          
+        </nav>
+      
+        <nav aria-label="Help" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Help</span>
+          
+            <a href="#faq" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">FAQ</a>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Support</a>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Privacy policy</a>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Terms of use</a>
+          
+            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Cookie settings</a>
+          
+        </nav>
+      
+    </div>
+    <div style="padding-top: 24px; border-top: 1px solid #EDEDEA; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; color: #666660">
+      <span>© 2026 Dinner Shelf · dinnershelf.com</span>
+      <span style="display: flex; flex-wrap: wrap; gap: 20px">
+        <a href="#footer" style="color: #666660; text-decoration: none">TikTok</a>
+        <a href="#footer" style="color: #666660; text-decoration: none">Instagram</a>
+        <a href="#footer" style="color: #666660; text-decoration: none">Pinterest</a>
+        <a href="#footer" style="color: #666660; text-decoration: none">YouTube</a>
+      </span>
+    </div>
+  </footer>
+</div>
+<script>
+(() => {
+  const data = {"plan":[{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Monday · goal 2,100 kcal","total":"1,470 kcal planned","pct":"70%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Tuesday · goal 2,100 kcal","total":"1,450 kcal planned","pct":"69%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"}],"label":"Wednesday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Beef Ragù Pappardelle","kcal":"620 kcal","img":"/img/beef.jpg"}],"label":"Thursday · goal 2,100 kcal","total":"1,550 kcal planned","pct":"74%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Friday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Brunch","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"},{"slot":"Dessert","title":"Raspberry Layer Cake","kcal":"380 kcal","img":"/img/cake.jpg"}],"label":"Saturday · goal 2,100 kcal","total":"1,430 kcal planned","pct":"68%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Sunday · goal 2,100 kcal","total":"1,400 kcal planned","pct":"67%"}],"styles":{"dayOn":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #111111; background: #111111; color: #FFFFFF;","dayOff":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;","modeOn":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","modeOff":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: transparent; color: #666660;"},"log":{"off":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #FFFFFF; color: #111111;","label":"Add to Breakfast"},"on":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","label":"Added to Breakfast"}}};
+
+  // "Save recipes from …": one source at a time, sliding up.
+  const items = [...document.querySelectorAll('.rot-item')];
+  const groups = [];
+  for (const el of items) {
+    const box = el.parentElement;
+    let g = groups.find((x) => x.box === box);
+    if (!g) groups.push((g = { box, els: [] }));
+    g.els.push(el);
+  }
+  let src = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setInterval(() => {
+    src = (src + 1) % 7;
+    for (const g of groups) {
+      const n = g.els.length;
+      g.els.forEach((el, i) => {
+        const rel = (i - src + n) % n;
+        el.style.opacity = rel === 0 ? '1' : '0';
+        el.style.transform = `translateY(${rel === 0 ? '0%' : rel === n - 1 ? '-100%' : '100%'})`;
+      });
+    }
+  }, still ? 3000 : 1900);
+
+  // Week planner: pick a day, see its meals.
+  const days = [...document.querySelectorAll('[data-day]')];
+  const meals = document.querySelector('[data-day-meals]');
+  const row = (m) =>
+    `<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EDEDEA">` +
+    `<span style="flex: 0 0 48px; height: 48px; border-radius: 24px; overflow: hidden; background: #F4F4F2; display: block"><img src="${m.img}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span>` +
+    `<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #666660">${m.slot}</span>` +
+    `<span style="font-family: 'Bodoni Moda', serif; font-size: 16px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${m.title}</span></span>` +
+    `<span style="font-size: 13px; font-weight: 500; color: #666660; white-space: nowrap">${m.kcal}</span></div>`;
+  for (const btn of days) {
+    btn.addEventListener('click', () => {
+      const day = Number(btn.dataset.day);
+      for (const b of days) {
+        const on = b === btn;
+        b.setAttribute('aria-selected', String(on));
+        b.setAttribute('style', on ? data.styles.dayOn : data.styles.dayOff);
+      }
+      const d = data.plan[day];
+      meals.innerHTML = d.meals.map(row).join('');
+      document.querySelector('[data-day-label]').textContent = d.label;
+      document.querySelector('[data-day-total]').textContent = d.total;
+      document.querySelector('[data-day-pct]').style.width = d.pct;
+    });
+  }
+
+  // AI food log card: photo or text, and "Add to Breakfast".
+  const modes = [...document.querySelectorAll('[data-mode]')];
+  for (const btn of modes) {
+    btn.addEventListener('click', () => {
+      for (const b of modes) {
+        const on = b === btn;
+        b.setAttribute('aria-selected', String(on));
+        b.setAttribute('style', on ? data.styles.modeOn : data.styles.modeOff);
+      }
+      for (const p of document.querySelectorAll('[data-mode-panel]')) p.hidden = p.dataset.modePanel !== btn.dataset.mode;
+    });
+  }
+  const log = document.querySelector('[data-log]');
+  log?.addEventListener('click', () => {
+    const on = log.getAttribute('aria-pressed') !== 'true';
+    const s = on ? data.log.on : data.log.off;
+    log.setAttribute('aria-pressed', String(on));
+    log.setAttribute('style', s.style);
+    log.textContent = s.label;
+  });
+
+  // Phone menu.
+  const menu = document.querySelector('[data-menu]');
+  const opener = document.querySelector('[data-menu-open]');
+  const setMenu = (open) => {
+    menu.hidden = !open;
+    opener.setAttribute('aria-expanded', String(open));
+    document.body.style.overflow = open ? 'hidden' : '';
+    (open ? menu.querySelector('[data-menu-close]') : opener).focus();
+  };
+  opener?.addEventListener('click', () => setMenu(true));
+  for (const el of document.querySelectorAll('[data-menu-close]')) el.addEventListener('click', () => setMenu(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu && !menu.hidden) setMenu(false);
+  });
+})();
+</script>
+</body>
+</html>

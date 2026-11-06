@@ -1,6 +1,11 @@
 import { nowIso, type Db } from './db';
 
 /** Free plan: this many recipe imports (link, screenshots, cookbook photo) a month. Typing a recipe in never counts. */
+/**
+ * Everything that uses AI is Premium; the free plan gets this many AI uses a month, shared by imports
+ * (links, screenshots, cookbook photos), food logged from a photo or text, calorie estimates for typed
+ * recipes and ingredient swaps. Typing things in yourself never counts. (Names say "import" for history.)
+ */
 export const FREE_IMPORTS_PER_MONTH = 10;
 
 export type Plan = {

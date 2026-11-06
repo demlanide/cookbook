@@ -90,15 +90,30 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
     return c.json({ ok: true, url: session.url, trialDays: trial ?? 0 });
   });
 
-  /** "Manage subscription": Stripe's own page to cancel, change card or see invoices. */
+  /** "Manage subscription": Stripe's own page to cancel, change card or see invoices. `{ flow: "cancel" }` opens it on cancelling. */
   r.post('/billing/portal', requireUser(db), async (c) => {
     if (!ready()) return c.json({ ok: false, message: 'Payments aren’t set up yet' }, 503);
-    const row = db.prepare('SELECT stripe_customer_id FROM subscriptions WHERE user_id = ?').get(c.get('user').id) as
-      { stripe_customer_id: string | null } | undefined;
+    const row = db
+      .prepare('SELECT stripe_customer_id, stripe_subscription_id FROM subscriptions WHERE user_id = ?')
+      .get(c.get('user').id) as
+      { stripe_customer_id: string | null; stripe_subscription_id: string | null } | undefined;
     if (!row?.stripe_customer_id) return c.json({ ok: false, message: 'No subscription yet' }, 404);
+    const body = (await c.req.json().catch(() => null)) as { flow?: string } | null;
+    const returnUrl = `${config.publicUrl}/billing/return?status=portal`;
+    // "Cancel subscription" in the app opens Stripe straight on the cancel step.
+    const cancel = body?.flow === 'cancel' && row.stripe_subscription_id;
     const session = await stripe!.billingPortal.sessions.create({
       customer: row.stripe_customer_id,
-      return_url: `${config.publicUrl}/billing/return?status=portal`,
+      return_url: returnUrl,
+      ...(cancel
+        ? {
+            flow_data: {
+              type: 'subscription_cancel',
+              subscription_cancel: { subscription: row.stripe_subscription_id! },
+              after_completion: { type: 'redirect', redirect: { return_url: returnUrl } },
+            },
+          }
+        : {}),
     });
     return c.json({ ok: true, url: session.url });
   });

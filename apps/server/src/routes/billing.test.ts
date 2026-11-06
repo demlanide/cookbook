@@ -135,6 +135,32 @@ describe('billing', () => {
     expect(stripe.subscriptions.cancel).toHaveBeenCalledWith('sub_1');
   });
 
+  it('opens Stripe on the cancel step for "Cancel subscription" in the app', async () => {
+    const { app, stripe, auth, webhook } = setup();
+    await webhook({
+      id: 'evt_1',
+      object: 'event',
+      type: 'checkout.session.completed',
+      data: { object: { id: 'cs_1', object: 'checkout.session', subscription: 'sub_1' } },
+    });
+    const res = await app.request('/billing/portal', { method: 'POST', headers: auth, body: '{"flow":"cancel"}' });
+    expect(await res.json()).toMatchObject({ ok: true, url: 'https://billing.stripe.com/p/1' });
+    expect(stripe.billingPortal.sessions.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        customer: 'cus_1',
+        flow_data: expect.objectContaining({
+          type: 'subscription_cancel',
+          subscription_cancel: { subscription: 'sub_1' },
+        }),
+      }),
+    );
+    // Plain "Manage subscription" opens the portal's home.
+    await app.request('/billing/portal', { method: 'POST', headers: auth });
+    expect(stripe.billingPortal.sessions.create).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ flow_data: expect.anything() }),
+    );
+  });
+
   it('sends people back to the app after paying', async () => {
     const { app } = setup();
     const html = await (await app.request('/billing/return?status=success')).text();

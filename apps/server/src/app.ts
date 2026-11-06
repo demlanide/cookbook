@@ -50,6 +50,8 @@ const SwapBody = z.object({
   steps: z.array(Step).max(100),
   replace: z.array(z.number().int().min(0)).min(1).max(20),
   reason: z.string().min(2).max(200),
+  /** When given, the swapped recipe's nutrition comes back too, as part of the same AI use. */
+  servings: z.number().int().positive().max(100).optional(),
 });
 
 const NutritionBody = z.object({
@@ -133,7 +135,7 @@ export function createApp(deps: AppDeps = {}) {
   const limitReached = (plan: ReturnType<typeof getPlan>) => ({
     ok: false as const,
     error: 'limit' as const,
-    message: `That’s all ${plan.importLimit} free imports this month`,
+    message: `That’s all ${plan.importLimit} free AI uses this month`,
     resetsAt: plan.resetsAt,
     limit: plan.importLimit ?? undefined,
   });
@@ -187,8 +189,11 @@ export function createApp(deps: AppDeps = {}) {
   app.post('/nutrition', bodyLimit({ maxSize: 64 * 1024 }), async (c) => {
     const body = NutritionBody.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false, message: 'Send { title, servings, ingredients }' }, 400);
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
     try {
       const nutrition = await (deps.estimateNutrition ?? estimateNutrition)(body.data);
+      countImport(db, subject);
       return c.json({ ok: true, nutrition });
     } catch (err) {
       console.error('nutrition failed', err instanceof Error ? err.message : err);
@@ -197,15 +202,16 @@ export function createApp(deps: AppDeps = {}) {
   });
 
   /**
-   * Quick add: calories and macros from "2 eggs and toast" and/or photos of the plate. Free, like
-   * the rest of Meals, with a daily cap per person so it can't be used as a free model endpoint.
+   * Quick add: calories and macros from "2 eggs and toast" and/or photos of the plate. An AI use,
+   * like an import; Premium is unlimited but still capped per day so it can't serve as a free model.
    */
   const foodCalls = new Map<string, { day: string; count: number }>();
   app.post('/food/estimate', bodyLimit({ maxSize: 12 * 1024 * 1024 }), async (c) => {
     const body = FoodBody.safeParse(await c.req.json().catch(() => null));
     if (!body.success || (!body.data.text.trim() && body.data.images.length === 0))
       return c.json({ ok: false, message: 'Send { text } or { images }' }, 400);
-    const { subject } = quota(c);
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
     const day = new Date().toISOString().slice(0, 10);
     const used = foodCalls.get(subject);
     const count = used?.day === day ? used.count : 0;
@@ -214,6 +220,7 @@ export function createApp(deps: AppDeps = {}) {
     foodCalls.set(subject, { day, count: count + 1 });
     try {
       const estimate = await (deps.estimateFood ?? estimateFood)(body.data as FoodInput);
+      if (estimate) countImport(db, subject);
       return estimate
         ? c.json({ ok: true, estimate })
         : c.json({ ok: false, error: 'not_food', message: 'No food or drink found' });
@@ -231,9 +238,20 @@ export function createApp(deps: AppDeps = {}) {
     if (body.data.replace.some((i) => i >= body.data.ingredients.length)) {
       return c.json({ ok: false, message: 'No such ingredient' }, 400);
     }
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
     try {
       const result = await (deps.swapIngredients ?? swapIngredients)(body.data);
-      return c.json({ ok: true, ...result });
+      countImport(db, subject);
+      // The substitute moves the numbers a little; refreshed here so it stays one AI use.
+      const nutrition = body.data.servings
+        ? await (deps.estimateNutrition ?? estimateNutrition)({
+            title: body.data.title,
+            servings: body.data.servings,
+            ingredients: result.ingredients,
+          }).catch(() => null)
+        : null;
+      return c.json({ ok: true, ...result, nutrition });
     } catch (err) {
       console.error('swap failed', err instanceof Error ? err.message : err);
       return c.json({ ok: false, message: 'Something went wrong' }, 502);

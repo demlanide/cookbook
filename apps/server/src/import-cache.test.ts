@@ -16,7 +16,7 @@ const RECIPE: Extraction = {
   title: 'Crispy Gochujang Salmon Bowl',
   servings: 2,
   totalMinutes: 25,
-  ingredients: [{ name: 'Salmon fillets', quantity: 2, unit: '' }],
+  ingredients: [{ name: 'Salmon fillets', quantity: 2, unit: '', estimated: false }],
   steps: [{ text: 'Air-fry the salmon.', timerSeconds: null, timerLabel: null }],
   nutritionPerServing: { kcal: 540, protein: 38, carbs: 52, fat: 19, fiber: null, sodium: null },
 };
@@ -107,6 +107,19 @@ describe('importing a post someone brought before', () => {
     });
     const list = (await (await app.request('/discover/list')).json()) as { items: { imageUrl: string }[] };
     expect(list.items[0].imageUrl).toBe(again.thumbnailUrl);
+  });
+
+  it('reads a kept recipe afresh when it has ingredients without amounts, and keeps the new one', async () => {
+    const { db, extract, importLink } = setup();
+    await importLink('https://www.tiktok.com/@cookwithmaya/video/7341');
+    db.prepare(`UPDATE discover_recipes SET ingredients = ?`).run(
+      JSON.stringify([{ name: 'Chicken thighs', quantity: null, unit: '' }]),
+    );
+    expect(await importLink('https://www.tiktok.com/@cookwithmaya/video/7341')).toMatchObject({ via: 'caption' });
+    expect(extract).toHaveBeenCalledTimes(2);
+    const kept = db.prepare('SELECT ingredients FROM discover_recipes').get() as { ingredients: string };
+    expect(JSON.parse(kept.ingredients)[0]).toMatchObject({ name: 'Salmon fillets', quantity: 2 });
+    expect(await importLink('https://www.tiktok.com/@cookwithmaya/video/7341')).toMatchObject({ via: 'known' });
   });
 
   it('reads a removed recipe afresh', async () => {

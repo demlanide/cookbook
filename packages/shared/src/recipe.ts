@@ -38,6 +38,8 @@ export const Ingredient = z.object({
   quantity: z.number().positive().nullable(),
   /** Unit text shown after the amount, e.g. "cup", "tbsp", "× 150 g". Empty when countable. */
   unit: z.string(),
+  /** The source gave no amount, so this one is our estimate; shown as "≈ 600 g". */
+  estimated: z.boolean().optional(),
 });
 export type Ingredient = z.infer<typeof Ingredient>;
 

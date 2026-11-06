@@ -29,7 +29,7 @@ import { buildDraft } from '@/lib/editor-draft';
 import { pickPhoto } from '@/lib/photos';
 import { color, font, space, type } from '@/theme';
 
-type IngRow = { key: number; amount: string; name: string };
+type IngRow = { key: number; amount: string; name: string; estimated?: boolean };
 type StepRow = { key: number; text: string; original: Step | null };
 
 export type EditorResult = {
@@ -46,7 +46,7 @@ const key = () => ++keySeq;
 
 function toIngRow(i: Ingredient): IngRow {
   const amount = i.quantity === null ? i.unit : `${formatQuantity(i.quantity)}${i.unit ? ` ${i.unit}` : ''}`;
-  return { key: key(), amount, name: i.name };
+  return { key: key(), amount, name: i.name, estimated: i.estimated };
 }
 
 /**
@@ -116,7 +116,10 @@ export function RecipeEditor({
   };
 
   const updateIng = (k: number, patch: Partial<IngRow>) => {
-    setIngs((rows) => rows.map((r) => (r.key === k ? { ...r, ...patch } : r)));
+    // A typed amount is the cook's own, no longer our estimate.
+    setIngs((rows) =>
+      rows.map((r) => (r.key === k ? { ...r, ...patch, ...('amount' in patch ? { estimated: false } : {}) } : r)),
+    );
     markAmountsChanged();
   };
   const updateStep = (k: number, text: string) =>

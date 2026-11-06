@@ -26,8 +26,8 @@ const recipe = (title: string): Extraction => ({
   servings: 2,
   totalMinutes: 25,
   ingredients: [
-    { name: 'Salmon fillets', quantity: 2, unit: '' },
-    { name: 'Rice', quantity: 1, unit: 'cup' },
+    { name: 'Salmon fillets', quantity: 2, unit: '', estimated: false },
+    { name: 'Rice', quantity: 1, unit: 'cup', estimated: false },
   ],
   steps: [{ text: 'Cook it.', timerSeconds: 600, timerLabel: 'Rice' }],
   nutritionPerServing: { kcal: 540, protein: 38, carbs: 52, fat: 19, fiber: null, sodium: null },
@@ -405,8 +405,8 @@ describe('what the model gives back is cleaned', () => {
       'blank and zero ingredients',
       {
         ingredients: [
-          { name: ' ', quantity: 1, unit: '' },
-          { name: ' Salt ', quantity: 0, unit: ' to taste ' },
+          { name: ' ', quantity: 1, unit: '', estimated: false },
+          { name: ' Salt ', quantity: 0, unit: ' to taste ', estimated: false },
         ],
       },
       (d) => expect(d.ingredients).toEqual([{ name: 'Salt', quantity: null, unit: 'to taste' }]),
@@ -424,6 +424,22 @@ describe('what the model gives back is cleaned', () => {
         expect(d.steps).toEqual([
           { text: 'Rest.', timerSeconds: null, timerLabel: null },
           { text: 'Bake.', timerSeconds: 1200, timerLabel: null },
+        ]),
+    ],
+    [
+      'amounts the source never gave are kept as estimates',
+      {
+        ingredients: [
+          { name: 'Chicken thighs', quantity: 600, unit: 'g', estimated: true },
+          { name: 'Garlic', quantity: 4, unit: 'cloves', estimated: false },
+          { name: 'Salt', quantity: null, unit: 'to taste', estimated: true },
+        ],
+      },
+      (d) =>
+        expect(d.ingredients).toEqual([
+          { name: 'Chicken thighs', quantity: 600, unit: 'g', estimated: true },
+          { name: 'Garlic', quantity: 4, unit: 'cloves' },
+          { name: 'Salt', quantity: null, unit: 'to taste' },
         ]),
     ],
     [

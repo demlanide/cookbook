@@ -40,5 +40,6 @@ export function ingredientAmount(ing: Ingredient, baseServings: number, servings
     METRIC.test(a.unit) && a.quantity < 10 && system
       ? String(Math.round(a.quantity * 10) / 10)
       : formatQuantity(a.quantity);
-  return a.unit ? `${q} ${a.unit}` : q;
+  const amount = a.unit ? `${q} ${a.unit}` : q;
+  return ing.estimated ? `≈ ${amount}` : amount;
 }

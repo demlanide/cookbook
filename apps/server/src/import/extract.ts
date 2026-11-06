@@ -22,6 +22,8 @@ const Extraction = z.object({
       name: z.string(),
       quantity: z.number().nullable(),
       unit: z.string(),
+      /** The material gave no amount and this is an estimate. */
+      estimated: z.boolean(),
     }),
   ),
   steps: z.array(
@@ -49,8 +51,8 @@ Decide first whether the material contains an actual recipe: ingredients with am
 When there is a recipe:
 - Keep the recipe's own language and units. Do not convert metric to imperial or the reverse.
 - title: the dish name, without emojis, hashtags or the creator's name. Title case.
-- ingredients: one entry per ingredient. quantity is a number for the base servings (0.5 for "½"), null for "to taste" or "a pinch"; unit is the unit word ("cup", "tbsp", "g", "cloves"), or "" for countable items like "2 eggs". Put preparation notes in the name ("Garlic, minced").
-- Never invent amounts. Use only amounts written in the material, said in the transcript or shown on screen. When an amount is not given, set quantity to null and unit to "" so the person can fill it in.
+- ingredients: one entry per ingredient. quantity is a number for the base servings (0.5 for "½"); unit is the unit word ("cup", "tbsp", "g", "cloves"), or "" for countable items like "2 eggs". Put preparation notes in the name ("Garlic, minced").
+- Every ingredient needs an amount a cook can shop and cook with. Use the amount written in the material, said in the transcript or shown on screen, and set estimated to false. When the material gives none for an ingredient, estimate a realistic amount for the stated servings from the dish, the video frames and typical recipes, and set estimated to true: grams for meat, fish, vegetables, cheese and dry goods ("600 g chicken thighs"), ml for liquids and stock, a count for whole items (eggs, lemons, onions, garlic cloves), tbsp or tsp for oil, butter, sauces and spices. Only salt, pepper and similar seasonings may stay unmeasured: quantity null and unit "to taste".
 - steps: short imperative sentences in order. Merge filler and drop chit-chat. When a step has a duration (bake 20 min, simmer 10 min), set timerSeconds and a 1-3 word timerLabel ("Oven", "Rice", "Air fryer · 200°C").
 - servings: as stated, otherwise estimate from the amounts.
 - totalMinutes: as stated, otherwise estimate prep plus cooking.
@@ -129,7 +131,15 @@ export function toDraftParts(x: Extraction): {
     totalMinutes: pos(x.totalMinutes) ? Math.round(x.totalMinutes!) : null,
     ingredients: x.ingredients
       .filter((i) => i.name.trim())
-      .map((i) => ({ name: i.name.trim(), quantity: pos(i.quantity), unit: i.unit.trim() })),
+      .map((i) => {
+        const quantity = pos(i.quantity);
+        return {
+          name: i.name.trim(),
+          quantity,
+          unit: i.unit.trim(),
+          ...(i.estimated && quantity ? { estimated: true } : {}),
+        };
+      }),
     steps: x.steps
       .filter((s) => s.text.trim())
       .map((s) => {

@@ -85,6 +85,12 @@ export function recordImport(db: Db, result: ImportResponse): string | null {
      VALUES (@id, @url, @platform, @author, @title, @servings, @minutes, @ingredients, @steps, @nutrition, @image, @views,
        @posted, @at, @at)
      ON CONFLICT (source_url) DO UPDATE SET
+       title = excluded.title,
+       servings = excluded.servings,
+       total_minutes = excluded.total_minutes,
+       ingredients = excluded.ingredients,
+       steps = excluded.steps,
+       nutrition = excluded.nutrition,
        view_count = coalesce(excluded.view_count, view_count),
        image_url = coalesce(excluded.image_url, image_url),
        updated_at = excluded.updated_at`,

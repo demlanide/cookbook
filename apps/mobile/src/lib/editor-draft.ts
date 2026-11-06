@@ -4,7 +4,8 @@ export type EditorFields = {
   title: string;
   minutes: string;
   servings: number;
-  ingredients: { amount: string; name: string }[];
+  /** `estimated` stays only while the amount is the one we guessed at import. */
+  ingredients: { amount: string; name: string; estimated?: boolean }[];
   /** `original` is the step as it was imported or saved, to keep its timer when the text is unchanged. */
   steps: { text: string; original: Step | null }[];
   sourceUrl: string;
@@ -22,7 +23,10 @@ export function buildDraft(
   const title = f.title.trim();
   const ingredients: Ingredient[] = f.ingredients
     .filter((r) => r.name.trim())
-    .map((r) => ({ name: r.name.trim(), ...parseAmount(r.amount) }));
+    .map((r) => {
+      const amount = parseAmount(r.amount);
+      return { name: r.name.trim(), ...amount, ...(r.estimated && amount.quantity ? { estimated: true } : {}) };
+    });
   const steps: Step[] = f.steps
     .filter((r) => r.text.trim())
     .map((r) => {

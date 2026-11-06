@@ -14,9 +14,9 @@ const RECIPE: Extraction = {
   servings: 2,
   totalMinutes: 25,
   ingredients: [
-    { name: 'Salmon fillets', quantity: 2, unit: '× 150 g' },
-    { name: 'Salt', quantity: null, unit: 'to taste' },
-    { name: '  ', quantity: 1, unit: '' },
+    { name: 'Salmon fillets', quantity: 2, unit: '× 150 g', estimated: false },
+    { name: 'Salt', quantity: null, unit: 'to taste', estimated: false },
+    { name: '  ', quantity: 1, unit: '', estimated: false },
   ],
   steps: [
     { text: 'Cook the rice.', timerSeconds: 900, timerLabel: 'Rice' },
@@ -248,7 +248,7 @@ describe('POST /nutrition', () => {
     const res = await app.request('/nutrition', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ title: 'Soup', servings: 2, ingredients: [{ name: 'Carrot', quantity: 2, unit: '' }] }),
+      body: JSON.stringify({ title: 'Soup', servings: 2, ingredients: [{ name: 'Carrot', quantity: 2, unit: '', estimated: false }] }),
     });
     expect(await res.json()).toEqual({ ok: true, nutrition });
   });
@@ -300,8 +300,8 @@ describe('swap', () => {
     const input = {
       title: 'Bowl',
       ingredients: [
-        { name: 'Soy sauce', quantity: 1, unit: 'tbsp' },
-        { name: 'Toasted sesame oil', quantity: 1, unit: 'tsp' },
+        { name: 'Soy sauce', quantity: 1, unit: 'tbsp', estimated: false },
+        { name: 'Toasted sesame oil', quantity: 1, unit: 'tsp', estimated: false },
       ],
       steps: [
         { text: 'Whisk soy sauce and sesame oil.', timerSeconds: null, timerLabel: null },

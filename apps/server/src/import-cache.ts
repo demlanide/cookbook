@@ -106,6 +106,9 @@ export function knownImport(
     )
     .get(key) as KeptRow | undefined;
   if (!r) return null;
+  // Kept before every ingredient got an amount: read it again rather than hand out blanks.
+  const ingredients = JSON.parse(r.ingredients) as Ingredient[];
+  if (ingredients.some((i) => i.quantity === null && i.unit.trim().toLowerCase() !== 'to taste')) return null;
   const response: ImportResponse = {
     ok: true,
     via: 'known',
@@ -115,7 +118,7 @@ export function knownImport(
       source: { platform: r.platform, url: r.source_url, author: r.credit_name ?? r.author },
       totalMinutes: r.total_minutes,
       servings: r.servings,
-      ingredients: JSON.parse(r.ingredients) as Ingredient[],
+      ingredients,
       steps: JSON.parse(r.steps) as Step[],
       nutrition: r.nutrition ? (JSON.parse(r.nutrition) as Nutrition) : null,
     },

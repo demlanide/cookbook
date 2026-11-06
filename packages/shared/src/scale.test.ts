@@ -29,3 +29,12 @@ describe('ingredientAmount', () => {
     expect(ingredientAmount({ name: 'Salt', quantity: null, unit: 'to taste' }, 2, 4)).toBe('to taste');
   });
 });
+
+describe('estimated amounts', () => {
+  it('reads as an estimate, scaled like any other', () => {
+    const ing = { name: 'Chicken thighs', quantity: 600, unit: 'g', estimated: true };
+    expect(ingredientAmount(ing, 4, 4)).toBe('≈ 600 g');
+    expect(ingredientAmount(ing, 4, 2)).toBe('≈ 300 g');
+    expect(ingredientAmount({ ...ing, estimated: undefined }, 4, 4)).toBe('600 g');
+  });
+});

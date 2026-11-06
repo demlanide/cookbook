@@ -28,11 +28,27 @@ async function get<T>(path: string, withToken = false): Promise<T> {
 
 export const fetchHome = () => get<DiscoverHome>('/discover', true);
 
-export function fetchList(q: { category?: DiscoverCategory; sort?: DiscoverSort; q?: string; creator?: string }) {
+export function fetchList(q: {
+  category?: DiscoverCategory;
+  sort?: DiscoverSort;
+  q?: string;
+  creator?: string;
+  /** "Use what I have": ingredients at hand. */
+  have?: string[];
+}) {
   const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
-  return get<{ total: number; items: DiscoverCard[]; categoryCounts?: DiscoverHome['categoryCounts'] }>(`/discover/list?${params}`);
+  for (const [k, v] of Object.entries(q)) {
+    const value = Array.isArray(v) ? v.join(',') : v;
+    if (value) params.set(k, value);
+  }
+  return get<{ total: number; items: DiscoverCard[]; categoryCounts?: DiscoverHome['categoryCounts'] }>(
+    `/discover/list?${params}`,
+  );
 }
+
+/** Ingredients Discover's recipes use most, offered as chips in "Use what I have". */
+export const fetchIngredients = () =>
+  get<{ ingredients: string[] }>('/discover/ingredients').then((r) => r.ingredients);
 
 export const fetchRecipe = (id: string) =>
   get<{ recipe: DiscoverRecipe }>(`/discover/recipes/${id}`).then((r) => r.recipe);

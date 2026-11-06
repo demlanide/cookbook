@@ -49,9 +49,11 @@ function setup() {
     return (await res.json()) as { ok: boolean; via?: string; thumbnailUrl?: string | null; draft?: { title: string } };
   };
   const used = async (device = 'device-aaaaaaaaaaaaaaaa') =>
-    ((await (await app.request('/plan', { headers: { 'x-ladle-device': device } })).json()) as {
-      plan: { importsUsed: number };
-    }).plan.importsUsed;
+    (
+      (await (await app.request('/plan', { headers: { 'x-ladle-device': device } })).json()) as {
+        plan: { importsUsed: number };
+      }
+    ).plan.importsUsed;
   return { db, app, extract, fetchCover, importLink, used };
 }
 

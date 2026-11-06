@@ -10,3 +10,4 @@ export * from './dietary';
 export * from './groceries';
 export * from './discover';
 export * from './units';
+export * from './pantry';

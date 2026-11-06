@@ -52,6 +52,28 @@ function setup() {
 }
 
 describe('discover', () => {
+  it('finds what to cook from what you have, closest to complete first', async () => {
+    const { app, db, json, post } = setup();
+    recordImport(
+      db,
+      imported('https://www.instagram.com/p/orzo', 'Lemon Orzo', '@pastaqueen', {
+        ingredients: ['Orzo', 'Lemons, juiced', 'Garlic', 'Salt'],
+      }),
+    );
+    for (const p of ['feta', 'tacos', 'orzo']) await post('/discover/publish', { url: `https://www.instagram.com/p/${p}` });
+
+    const res = await json<{ items: { title: string; match?: { have: number; total: number; missing: string[] } }[] }>(
+      app.request('/discover/list?have=lemon,garlic,beef'),
+    );
+    expect(res.items.map((i) => [i.title, i.match])).toEqual([
+      ['Birria Tacos', { have: 1, total: 1, missing: [] }],
+      ['Lemon Orzo', { have: 2, total: 3, missing: ['orzo'] }],
+    ]);
+    const { ingredients } = await json<{ ingredients: string[] }>(app.request('/discover/ingredients'));
+    expect(ingredients).toEqual(expect.arrayContaining(['penne', 'beef chuck', 'orzo']));
+    expect(ingredients).not.toContain('salt');
+  });
+
   it('shows only recipes someone saved', async () => {
     const { app, json, post } = setup();
     expect((await json<DiscoverHome>(app.request('/discover'))).trending).toEqual([]);

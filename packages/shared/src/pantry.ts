@@ -1,0 +1,93 @@
+/**
+ * "Use what I have": matching the ingredients someone has at home against recipes, for the
+ * Library (on the phone) and Discover (on the server) alike.
+ */
+
+/** Lower case, no accents, single spaces: "Crème Fraîche " → "creme fraiche". */
+export function norm(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** Everyone has these; they never decide what you can cook. */
+const STAPLES = new Set([
+  'salt',
+  'pepper',
+  'black pepper',
+  'salt and pepper',
+  'kosher salt',
+  'sea salt',
+  'water',
+  'oil',
+  'olive oil',
+  'vegetable oil',
+  'neutral oil',
+  'cooking spray',
+  'sugar',
+  'ice',
+]);
+
+/** "Garlic, minced (optional)" → "garlic". */
+export function ingredientCore(name: string): string {
+  return norm(name.replace(/\(.*?\)/g, '').split(',')[0]);
+}
+
+export function isPantryStaple(name: string): boolean {
+  return STAPLES.has(ingredientCore(name));
+}
+
+/** "eggs" → "egg", "tomatoes" → "tomato", so singular and plural meet. */
+const stem = (w: string) => w.replace(/(oes|es|s)$/, (m) => (m === 'oes' ? 'o' : ''));
+
+/**
+ * Whether an ingredient is something the person has: "lemon" matches "Lemons, juiced" and
+ * "Lemon zest", "egg" matches "Eggs", but "pea" doesn't match "Chickpeas".
+ */
+export function hasIngredient(name: string, have: string): boolean {
+  const h = norm(have);
+  if (!h) return false;
+  const n = norm(name);
+  if (h.includes(' ')) return n.includes(h);
+  const want = stem(h);
+  return n.split(/[\s,.;:()/&+'’"*-]+/).some((w) => w && stem(w) === want);
+}
+
+export type PantryMatch = { have: number; total: number; missing: string[] };
+
+/** How much of a recipe's ingredients someone has; null when none of them. Staples don't count. */
+export function matchIngredients(names: string[], have: string[]): PantryMatch | null {
+  const needed = names.filter((n) => !isPantryStaple(n));
+  if (needed.length === 0 || have.length === 0) return null;
+  const missing: string[] = [];
+  let n = 0;
+  for (const name of needed) {
+    if (have.some((h) => hasIngredient(name, h))) n++;
+    else missing.push(ingredientCore(name));
+  }
+  return n > 0 ? { have: n, total: needed.length, missing } : null;
+}
+
+/** Closest to complete first, then fewest missing. */
+export function byCompleteness(a: PantryMatch, b: PantryMatch): number {
+  return b.have / b.total - a.have / a.total || a.missing.length - b.missing.length;
+}
+
+/** Ingredients worth offering as one-tap chips: the ones these recipes use most. */
+export function commonIngredients(recipes: string[][], limit = 10): string[] {
+  const counts = new Map<string, number>();
+  for (const names of recipes) {
+    const seen = new Set<string>();
+    for (const name of names) {
+      const c = ingredientCore(name);
+      // Long names ("boneless skinless chicken thighs") make poor chips; their last word is the food.
+      const word = c.split(' ').length > 2 ? c.split(' ').slice(-1)[0] : c;
+      if (!word || word.length < 3 || STAPLES.has(word) || seen.has(word)) continue;
+      seen.add(word);
+      counts.set(word, (counts.get(word) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .filter(([, n]) => n >= 2 || recipes.length < 6)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([w]) => w);
+}

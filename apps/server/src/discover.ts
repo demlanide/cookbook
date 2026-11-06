@@ -2,7 +2,10 @@ import { randomInt, randomUUID } from 'node:crypto';
 
 import {
   DISCOVER_CATEGORIES,
+  byCompleteness,
+  commonIngredients,
   findConflicts,
+  matchIngredients,
   type CreatorRequestAction,
   type DiscoverCard,
   type DiscoverCategory,
@@ -155,6 +158,8 @@ export type ListQuery = {
   q?: string;
   /** Creator key from DiscoverCreator.key. */
   creator?: string;
+  /** "Use what I have": ingredients at hand. Recipes using none of them are left out. */
+  have?: string[];
   limit?: number;
   offset?: number;
 };
@@ -171,6 +176,22 @@ export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { tota
         .includes(q),
     );
   }
+  if (query.have?.length) {
+    const have = query.have;
+    const matched = rows.flatMap((r) => {
+      const m = matchIngredients(
+        (JSON.parse(r.ingredients) as Ingredient[]).map((i) => i.name),
+        have,
+      );
+      return m ? [{ r, m }] : [];
+    });
+    matched.sort((a, b) => byCompleteness(a.m, b.m) || score(b.r, now) - score(a.r, now));
+    const offset = query.offset ?? 0;
+    return {
+      total: matched.length,
+      items: matched.slice(offset, offset + (query.limit ?? 40)).map(({ r, m }) => ({ ...card(r), match: m })),
+    };
+  }
   const sort = query.sort ?? 'views';
   rows.sort((a, b) =>
     sort === 'saves'
@@ -181,6 +202,14 @@ export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { tota
   );
   const offset = query.offset ?? 0;
   return { total: rows.length, items: rows.slice(offset, offset + (query.limit ?? 40)).map(card) };
+}
+
+/** Ingredients to offer as chips in "Use what I have": the ones Discover's recipes use most. */
+export function discoverIngredients(db: Db): string[] {
+  return commonIngredients(
+    liveRows(db).map((r) => (JSON.parse(r.ingredients) as Ingredient[]).map((i) => i.name)),
+    14,
+  );
 }
 
 export function categoryCounts(db: Db): Record<DiscoverCategory, number> {

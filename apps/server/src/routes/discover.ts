@@ -10,6 +10,7 @@ import { config } from '../config';
 import type { Db } from '../db';
 import {
   categoryCounts,
+  discoverIngredients,
   countSave,
   createCreatorRequest,
   createEdit,
@@ -30,6 +31,18 @@ const ListQuery = z.object({
   sort: z.enum(DISCOVER_SORTS).optional(),
   q: z.string().max(100).optional(),
   creator: z.string().max(200).optional(),
+  /** Comma-separated ingredients at hand. */
+  have: z
+    .string()
+    .max(600)
+    .optional()
+    .transform((v) =>
+      v
+        ?.split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .slice(0, 20),
+    ),
   offset: z.coerce.number().int().min(0).max(10_000).optional(),
 });
 
@@ -77,7 +90,9 @@ export function discoverRoutes({
     });
   });
 
-  r.get('/discover', (c) => c.json(withOrigin({ ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null) }, origin(c))));
+  r.get('/discover', (c) =>
+    c.json(withOrigin({ ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null) }, origin(c))),
+  );
 
   r.get('/discover/list', (c) => {
     const q = ListQuery.safeParse(c.req.query());
@@ -85,14 +100,20 @@ export function discoverRoutes({
     return c.json(withOrigin({ ok: true, ...listDiscover(db, q.data), categoryCounts: categoryCounts(db) }, origin(c)));
   });
 
+  r.get('/discover/ingredients', (c) => c.json({ ok: true, ingredients: discoverIngredients(db) }));
+
   r.get('/discover/recipes/:id', (c) => {
     const recipe = getDiscoverRecipe(db, c.req.param('id'));
-    return recipe ? c.json(withOrigin({ ok: true, recipe }, origin(c))) : c.json({ ok: false, message: 'Not in Discover' }, 404);
+    return recipe
+      ? c.json(withOrigin({ ok: true, recipe }, origin(c)))
+      : c.json({ ok: false, message: 'Not in Discover' }, 404);
   });
 
   r.get('/discover/edits/:id', (c) => {
     const edit = getEdit(db, c.req.param('id'));
-    return edit ? c.json(withOrigin({ ok: true, edit }, origin(c))) : c.json({ ok: false, message: 'No such Edit' }, 404);
+    return edit
+      ? c.json(withOrigin({ ok: true, edit }, origin(c)))
+      : c.json({ ok: false, message: 'No such Edit' }, 404);
   });
 
   /** The phone saved a recipe it imported from this link. Anonymous: who saved it is not kept. */

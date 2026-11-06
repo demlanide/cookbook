@@ -8,16 +8,17 @@ import {
   DISCOVER_SORTS,
   SORT_LABEL,
   formatCount,
+  norm,
   visibleCategories,
   type DiscoverCategory,
   type DiscoverHome,
   type DiscoverSort,
 } from '@ladle/shared';
 
-import { Grid } from '@/components/discover-cards';
-import { ChevronLeft, Search } from '@/components/icons';
-import { CircleButton, Display, Eyebrow, Italic, SecondaryButton } from '@/components/ui';
-import { fetchList, useRemote } from '@/lib/discover';
+import { DiscoverArt, Grid } from '@/components/discover-cards';
+import { ChevronLeft, ChevronRight, Search } from '@/components/icons';
+import { CircleButton, Display, Eyebrow, Italic, SecondaryButton, Segmented } from '@/components/ui';
+import { fetchIngredients, fetchList, useRemote } from '@/lib/discover';
 import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
@@ -38,15 +39,31 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
   const [sort, setSort] = useState<DiscoverSort>(params.category === 'quick' ? 'quickest' : 'views');
   const [text, setText] = useState(params.q ?? '');
   const [q, setQ] = useState(params.q ?? '');
+  // "Use what I have", in the search screen: the typed field adds ingredients instead.
+  const [mode, setMode] = useState<'text' | 'have'>('text');
+  const [have, setHave] = useState<string[]>([]);
+  const [extra, setExtra] = useState<string[]>([]);
+  const byHave = searching && mode === 'have';
   useEffect(() => {
-    if (!searching) return;
+    if (!searching || byHave) return;
     const t = setTimeout(() => setQ(text.trim()), 350);
     return () => clearTimeout(t);
-  }, [searching, text]);
+  }, [searching, byHave, text]);
+  const haveKey = have.join(',');
   const list = useRemote(
-    () => fetchList({ category, sort, q, creator: params.creator }),
-    [category, sort, q, params.creator],
+    () => fetchList(byHave ? { category, have } : { category, sort, q, creator: params.creator }),
+    [byHave, category, sort, q, haveKey, params.creator],
   );
+  const offered = useRemote(() => (searching ? fetchIngredients() : Promise.resolve([])), [searching]);
+  const suggestions = [...extra, ...(offered.data ?? []).filter((w) => !extra.includes(w))];
+  const toggleHave = (w: string) => setHave(have.includes(w) ? have.filter((x) => x !== w) : [...have, w]);
+  const addTyped = () => {
+    const word = norm(text);
+    if (!word) return;
+    if (!extra.includes(word)) setExtra([word, ...extra]);
+    if (!have.includes(word)) setHave([...have, word]);
+    setText('');
+  };
 
   const [counts, setCounts] = useState<DiscoverHome['categoryCounts']>();
   const latestCounts = list.data?.categoryCounts;
@@ -80,12 +97,14 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
                 <TextInput
                   value={text}
                   onChangeText={setText}
-                  onSubmitEditing={() => setQ(text.trim())}
-                  onEndEditing={() => setQ(text.trim())}
-                  placeholder="Search recipes, ingredients, creators"
+                  onSubmitEditing={byHave ? addTyped : () => setQ(text.trim())}
+                  onEndEditing={byHave ? undefined : () => setQ(text.trim())}
+                  submitBehavior={byHave ? 'submit' : 'blurAndSubmit'}
+                  placeholder={byHave ? 'Add another ingredient' : 'Search recipes, ingredients, creators'}
                   placeholderTextColor={color.muted}
-                  accessibilityLabel="Search Discover"
-                  returnKeyType="search"
+                  accessibilityLabel={byHave ? 'Add an ingredient you have' : 'Search Discover'}
+                  returnKeyType={byHave ? 'done' : 'search'}
+                  autoCapitalize="none"
                   autoFocus
                   autoCorrect={false}
                   style={styles.searchInput}
@@ -138,6 +157,45 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
           </>
         )}
 
+        {searching && (
+          <Segmented<'text' | 'have'>
+            label="Search by"
+            options={[
+              ['text', 'Search'],
+              ['have', 'Use what I have'],
+            ]}
+            value={mode}
+            onChange={(m) => {
+              setMode(m);
+              setText(m === 'text' ? q : '');
+            }}
+          />
+        )}
+
+        {byHave && (
+          <View style={{ gap: 8 }}>
+            <Text style={type.small}>What do you have? Tap to add</Text>
+            <View style={styles.wrap}>
+              {suggestions.map((w) => {
+                const on = have.includes(w);
+                return (
+                  <Pressable
+                    key={w}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => toggleHave(w)}
+                    style={[styles.chip, styles.haveChip, on && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, on && { color: color.onInk }]}>
+                      {w.charAt(0).toUpperCase() + w.slice(1)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         {!params.creator && pills.length > 1 && (
           <ScrollView
             horizontal
@@ -166,15 +224,19 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
 
         {searching && (
           <View style={styles.countRow}>
-            <Eyebrow>{list.data ? plural(list.data.total, 'recipe') : ' '}</Eyebrow>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Sorted by ${SORT_LABEL[sort]}. Switch to ${SORT_LABEL[nextSort]}`}
-              onPress={() => setSort(nextSort)}
-              style={styles.sort}
-            >
-              <Text style={styles.sortText}>{SORT_LABEL[sort]}</Text>
-            </Pressable>
+            <Eyebrow>
+              {byHave && have.length === 0 ? 'Tap what you have' : list.data ? plural(list.data.total, 'recipe') : ' '}
+            </Eyebrow>
+            {!byHave && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Sorted by ${SORT_LABEL[sort]}. Switch to ${SORT_LABEL[nextSort]}`}
+                onPress={() => setSort(nextSort)}
+                style={styles.sort}
+              >
+                <Text style={styles.sortText}>{SORT_LABEL[sort]}</Text>
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -184,10 +246,38 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
             <SecondaryButton label="Try again" onPress={list.reload} />
           </View>
         )}
-        {list.data && list.data.items.length === 0 && (
-          <Text style={[type.body, { color: color.muted }]}>Nothing here yet{q ? ` for “${q}”` : ''}.</Text>
+        {list.data && list.data.items.length === 0 && !(byHave && have.length === 0) && (
+          <Text style={[type.body, { color: color.muted }]}>
+            {byHave ? 'Nothing in Discover uses those yet.' : `Nothing here yet${q ? ` for “${q}”` : ''}.`}
+          </Text>
         )}
-        {list.data && (
+        {byHave && have.length > 0 && list.data && (
+          <View>
+            {list.data.items.map((c) => (
+              <Pressable
+                key={c.id}
+                accessibilityRole="button"
+                onPress={() => router.push(`/discover/${c.id}`)}
+                style={styles.row}
+              >
+                <DiscoverArt card={c} style={styles.thumb} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={type.source} numberOfLines={1}>
+                    {c.match ? `You have ${c.match.have} of ${c.match.total}` : (c.creator ?? '')}
+                  </Text>
+                  <Text style={styles.rowTitle} numberOfLines={2}>
+                    {c.title}
+                  </Text>
+                  <Text style={type.small} numberOfLines={2}>
+                    {c.match?.missing.length ? `Missing: ${c.match.missing.join(', ')}` : 'You have everything'}
+                  </Text>
+                </View>
+                <ChevronRight size={16} color={color.borderStrong} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {!byHave && list.data && (
           <Grid
             cards={list.data.items}
             badge={(c) =>
@@ -209,6 +299,18 @@ const styles = StyleSheet.create({
   header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   searchActive: { flex: 1, height: 48, borderWidth: 1.5, borderColor: color.ink, paddingHorizontal: 14 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  haveChip: { height: 40, paddingHorizontal: 16, borderRadius: 20 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+  },
+  thumb: { width: 60, height: 60, borderRadius: 30 },
+  rowTitle: { fontFamily: font.display, fontSize: 18, lineHeight: 21, color: color.ink },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sort: {
     height: 40,

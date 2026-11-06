@@ -1,3 +1,4 @@
+import type { PantryMatch } from './pantry';
 import type { Ingredient, Nutrition, SourcePlatform, Step } from './recipe';
 
 /**
@@ -18,6 +19,8 @@ export type DiscoverCard = {
   protein: number | null;
   viewCount: number | null;
   saveCount: number;
+  /** With "Use what I have": how much of it the person has. */
+  match?: PantryMatch;
 };
 
 export type DiscoverRecipe = DiscoverCard & {

@@ -39,7 +39,11 @@ export function profileUrl(platform: AvatarPlatform, name: string): URL {
   return new URL(`https://www.instagram.com/${name}/`);
 }
 
-const unescapeJson = (s: string) => s.replace(/\\u002F/gi, '/').replace(/\\\//g, '/').replace(/&amp;/g, '&');
+const unescapeJson = (s: string) =>
+  s
+    .replace(/\\u002F/gi, '/')
+    .replace(/\\\//g, '/')
+    .replace(/&amp;/g, '&');
 
 /** The profile picture's address on a profile page, or null. */
 export function avatarInPage(platform: AvatarPlatform, html: string): URL | null {
@@ -81,7 +85,8 @@ export async function getAvatar(
   const name = cleanHandle(handle);
   if (!name) return null;
   const key = `${platform}:${name}`;
-  const row = db.prepare('SELECT mime, data, fetched_at FROM creator_avatars WHERE key = ?').get(key) as Row | undefined;
+  const row = db.prepare('SELECT mime, data, fetched_at FROM creator_avatars WHERE key = ?').get(key) as
+    Row | undefined;
   const cached = row?.data && row.mime ? { mime: row.mime, data: row.data } : null;
   if (row && now - row.fetched_at < (cached ? FRESH_MS : RETRY_MS)) return cached;
 

@@ -25,6 +25,8 @@ import Stripe from 'stripe';
 import { config } from './config';
 import { billingRoutes, cancelForDeletedUser, type BillingConfig, type StripeLike } from './routes/billing';
 import type { AvatarDeps } from './avatars';
+import { coverRoute, keepCover, origin, type FetchCover } from './covers';
+import { backfillLinks, knownImport, rememberLinks } from './import-cache';
 import { adminRoutes, discoverRoutes } from './routes/discover';
 import { syncRoutes } from './routes/sync';
 import { deleteUserFiles } from './sync';
@@ -72,6 +74,8 @@ export type AppDeps = {
   swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
   estimateFood?: typeof estimateFood;
   avatarDeps?: AvatarDeps;
+  /** Downloads covers to keep; tests pass a fake. */
+  fetchCover?: FetchCover;
 };
 
 /** The HTTP app, separate from the listener so tests can call it directly. */
@@ -80,6 +84,7 @@ export function createApp(deps: AppDeps = {}) {
   if (process.env.NODE_ENV !== 'test') app.use(logger());
   const importDeps = deps.importDeps ?? liveDeps;
   const db = deps.db ?? openDb(':memory:');
+  backfillLinks(db);
 
   app.get('/health', (c) => c.json({ ok: true }));
   const mail = deps.sendEmail ?? sendEmail;
@@ -109,7 +114,7 @@ export function createApp(deps: AppDeps = {}) {
   );
   app.route('/', syncRoutes({ db, dataDir }));
   app.route('/', billingRoutes({ db, stripe, config: billing }));
-  app.route('/', discoverRoutes({ db, sendEmail: mail, avatarDeps: deps.avatarDeps }));
+  app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
 
   /**
@@ -141,11 +146,23 @@ export function createApp(deps: AppDeps = {}) {
     if (!body.success) return c.json({ ok: false, error: 'invalid_link', message: 'Send { url }' }, 400);
     const { subject, plan } = quota(c);
     if (!canImport(plan)) return c.json(limitReached(plan));
+    // Someone brought this post before: the kept recipe, at once. It still counts as an import.
+    const known = knownImport(db, body.data.url, (id) => `${origin(c)}${coverRoute(id)}`);
+    if (known) {
+      countImport(db, subject);
+      void keepCover(db, dataDir, known.id, known.response.ok ? known.response.thumbnailUrl : null, deps.fetchCover);
+      return c.json(known.response);
+    }
     const result = await importRecipe(body.data.url, importDeps);
     // Only a recipe that was actually read counts toward the free imports.
     if (result.ok) countImport(db, subject);
-    // Kept for Discover; it only appears there once someone saves it.
-    if (result.ok) recordImport(db, result);
+    // Kept for Discover (it only appears there once someone saves it) and for the next person
+    // who brings any link to the same post.
+    const keptId = result.ok ? recordImport(db, result) : null;
+    if (result.ok && keptId) {
+      rememberLinks(db, [body.data.url, result.draft.source.url ?? ''], keptId);
+      void keepCover(db, dataDir, keptId, result.thumbnailUrl, deps.fetchCover);
+    }
     if (!result.ok && result.error === 'failed') console.error('import failed', body.data.url, result.message);
     // The app tells people unsupported sites are logged so support can be added.
     if (!result.ok && result.error === 'unsupported') {

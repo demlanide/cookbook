@@ -19,6 +19,7 @@ import {
   type Step,
 } from '@ladle/shared';
 
+import { coverRoute } from './covers';
 import { nowIso, type Db } from './db';
 
 type Row = {
@@ -33,6 +34,7 @@ type Row = {
   steps: string;
   nutrition: string | null;
   image_url: string | null;
+  cover_mime: string | null;
   view_count: number | null;
   posted_at: string | null;
   status: 'pending' | 'live' | 'removed';
@@ -46,6 +48,8 @@ type Row = {
 /** Who the recipe is credited to: a correction from the creator wins over what the post said. */
 const creatorOf = (r: Row) => r.credit_name ?? r.author;
 const creatorKey = (platform: string, handle: string) => `${platform}:${handle.toLowerCase()}`;
+/** Our kept copy of the cover when there is one (a server-relative link), else the post's. */
+const imageOf = (r: Row) => (r.cover_mime ? coverRoute(r.id) : r.image_url);
 
 function card(r: Row): DiscoverCard {
   const n = r.nutrition ? (JSON.parse(r.nutrition) as Nutrition) : null;
@@ -55,7 +59,7 @@ function card(r: Row): DiscoverCard {
     creator: creatorOf(r),
     platform: r.platform,
     sourceUrl: r.source_url,
-    imageUrl: r.image_url,
+    imageUrl: imageOf(r),
     totalMinutes: r.total_minutes,
     kcal: n ? Math.round(n.kcal) : null,
     protein: n ? Math.round(n.protein) : null,
@@ -66,10 +70,10 @@ function card(r: Row): DiscoverCard {
 
 /**
  * Keeps what the server read from a public link, so Discover never relies on the phone's copy.
- * A recipe the creator had removed stays removed.
+ * A recipe the creator had removed stays removed. Returns the kept recipe's id.
  */
-export function recordImport(db: Db, result: ImportResponse) {
-  if (!result.ok || !result.draft.source.url) return;
+export function recordImport(db: Db, result: ImportResponse): string | null {
+  if (!result.ok || !result.draft.source.url) return null;
   const d = result.draft;
   const at = nowIso();
   db.prepare(
@@ -97,6 +101,8 @@ export function recordImport(db: Db, result: ImportResponse) {
     posted: result.stats?.postedAt ?? null,
     at,
   });
+  const row = db.prepare('SELECT id FROM discover_recipes WHERE source_url = ?').get(d.source.url) as { id: string };
+  return row.id;
 }
 
 /** Someone saved a recipe they imported: it goes live in Discover. Returns its Discover id. */
@@ -348,7 +354,10 @@ export function listEdits(db: Db): EditSummary[] {
         blurb: e.blurb,
         recipeCount: rows.length,
         creatorCount: new Set(rows.map((r) => creatorOf(r)).filter(Boolean)).size,
-        imageUrl: rows.find((r) => r.image_url)?.image_url ?? null,
+        imageUrl: (() => {
+          const r = rows.find((x) => x.cover_mime || x.image_url);
+          return r ? imageOf(r) : null;
+        })(),
       };
     })
     .filter((e) => e.recipeCount > 0);

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { DISCOVER_CATEGORIES, DISCOVER_SORTS } from '@ladle/shared';
 
 import { userForToken } from '../auth';
+import { origin, readCover, withOrigin } from '../covers';
 import { AVATAR_PLATFORMS, getAvatar, type AvatarDeps, type AvatarPlatform } from '../avatars';
 import { config } from '../config';
 import type { Db } from '../db';
@@ -43,14 +44,26 @@ const CreatorRequest = z.object({
 /** Discover is free and needs no account; following creators does. */
 export function discoverRoutes({
   db,
+  dataDir,
   sendEmail,
   avatarDeps,
 }: {
   db: Db;
+  dataDir: string;
   sendEmail: SendEmail;
   avatarDeps?: AvatarDeps;
 }) {
   const r = new Hono<Env>();
+
+  /** Our copy of a Discover recipe's cover. */
+  r.get('/discover/recipes/:id/cover', async (c) => {
+    const cover = await readCover(db, dataDir, c.req.param('id'));
+    if (!cover) return c.body(null, 404);
+    return c.body(new Uint8Array(cover.data), 200, {
+      'content-type': cover.mime,
+      'cache-control': 'public, max-age=604800, immutable',
+    });
+  });
 
   /** A creator's profile picture, or 404 so the app shows their initial. */
   r.get('/discover/creators/:platform/:handle/avatar', async (c) => {
@@ -64,22 +77,22 @@ export function discoverRoutes({
     });
   });
 
-  r.get('/discover', (c) => c.json({ ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null) }));
+  r.get('/discover', (c) => c.json(withOrigin({ ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null) }, origin(c))));
 
   r.get('/discover/list', (c) => {
     const q = ListQuery.safeParse(c.req.query());
     if (!q.success) return c.json({ ok: false, message: 'Bad query' }, 400);
-    return c.json({ ok: true, ...listDiscover(db, q.data), categoryCounts: categoryCounts(db) });
+    return c.json(withOrigin({ ok: true, ...listDiscover(db, q.data), categoryCounts: categoryCounts(db) }, origin(c)));
   });
 
   r.get('/discover/recipes/:id', (c) => {
     const recipe = getDiscoverRecipe(db, c.req.param('id'));
-    return recipe ? c.json({ ok: true, recipe }) : c.json({ ok: false, message: 'Not in Discover' }, 404);
+    return recipe ? c.json(withOrigin({ ok: true, recipe }, origin(c))) : c.json({ ok: false, message: 'Not in Discover' }, 404);
   });
 
   r.get('/discover/edits/:id', (c) => {
     const edit = getEdit(db, c.req.param('id'));
-    return edit ? c.json({ ok: true, edit }) : c.json({ ok: false, message: 'No such Edit' }, 404);
+    return edit ? c.json(withOrigin({ ok: true, edit }, origin(c))) : c.json({ ok: false, message: 'No such Edit' }, 404);
   });
 
   /** The phone saved a recipe it imported from this link. Anonymous: who saved it is not kept. */

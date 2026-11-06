@@ -54,7 +54,7 @@ export async function fetchPage(url: URL, signal?: AbortSignal): Promise<string>
   throw new FetchError('Too many redirects', 'unreachable');
 }
 
-async function assertPublic(url: URL) {
+export async function assertPublic(url: URL) {
   if (isPrivateHost(url.hostname)) throw new FetchError('Private address', 'blocked');
   const addrs = await lookup(url.hostname, { all: true }).catch(() => {
     throw new FetchError('Host not found', 'not_found');

@@ -153,6 +153,17 @@ const MIGRATIONS: string[] = [
     fetched_at INTEGER NOT NULL
   );
   `,
+  `
+  -- Kept recipes are served again to whoever brings the same post; every link seen points here.
+  CREATE TABLE import_links (
+    key TEXT PRIMARY KEY NOT NULL,
+    recipe_id TEXT NOT NULL REFERENCES discover_recipes (id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX import_links_recipe ON import_links (recipe_id);
+  -- Set once a copy of the cover is kept on the server (data/covers/<id>.img).
+  ALTER TABLE discover_recipes ADD COLUMN cover_mime TEXT;
+  `,
 ];
 
 export function openDb(file: string): Db {

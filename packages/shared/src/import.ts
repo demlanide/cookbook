@@ -5,7 +5,8 @@ export type ImportErrorCode =
   'invalid_link' | 'no_recipe' | 'private' | 'not_found' | 'unsupported' | 'too_long' | 'failed' | 'limit';
 
 /** How the recipe was found; the cheaper the better. */
-export type ImportVia = 'page' | 'caption' | 'linked_page' | 'video' | 'images';
+/** How the recipe was read; 'known' means someone brought the same post before and it was kept. */
+export type ImportVia = 'page' | 'caption' | 'linked_page' | 'video' | 'images' | 'known';
 
 /** Body of POST /import. */
 export type ImportResponse =

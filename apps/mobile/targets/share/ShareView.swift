@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Tokens from the design canvas, as in the app's theme.ts.
 private enum C {
@@ -99,11 +100,11 @@ struct ShareView: View {
 
   private var header: some View {
     HStack(spacing: 10) {
-      Text("DS")
-        .font(F.italic(13))
-        .foregroundStyle(.white)
-        .frame(width: 32, height: 32)
-        .background(Circle().fill(C.ink))
+      // The Dinner Shelf cloche, from assets/logo-mark@2x/@3x.png in this extension's bundle.
+      Image(uiImage: UIImage(named: "logo-mark") ?? UIImage())
+        .resizable()
+        .scaledToFit()
+        .frame(width: 44, height: 28)
         .accessibilityHidden(true)
       (Text("Save to ").font(F.display(24)) + Text("Dinner Shelf").font(F.italic(24)))
         .frame(maxWidth: .infinity, alignment: .leading)

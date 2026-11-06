@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
 import { NumberedList, OnboardingStep } from '@/components/onboarding';
 import { Display, Italic } from '@/components/ui';
@@ -38,20 +38,10 @@ export default function ShareHowToScreen() {
             <ShareTile key={n} label={n} />
           ))}
           <View style={{ alignItems: 'center', gap: 6, width: 64 }}>
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 14,
-                backgroundColor: color.ink,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 2,
-                borderColor: color.accent,
-              }}
-            >
-              <Text style={{ fontFamily: font.displayItalic, fontSize: 21, color: color.onInk }}>DS</Text>
-            </View>
+            <Image
+              source={require('../../../assets/images/icon.png')}
+              style={{ width: 56, height: 56, borderRadius: 14, borderWidth: 2, borderColor: color.accent }}
+            />
             <Text style={{ fontFamily: font.semibold, fontSize: 11, color: color.ink, textAlign: 'center' }}>
               Save to Dinner Shelf
             </Text>

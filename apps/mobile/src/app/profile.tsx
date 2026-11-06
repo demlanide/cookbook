@@ -15,7 +15,7 @@ import {
 } from '@ladle/shared';
 
 import { AppleButton } from '@/components/apple-button';
-import { ChevronLeft, ChevronRight } from '@/components/icons';
+import { ChevronLeft, ChevronRight, Person } from '@/components/icons';
 import {
   Chip,
   CircleButton,
@@ -110,9 +110,13 @@ export default function ProfileScreen() {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View style={styles.avatar} accessibilityElementsHidden>
-          <Text style={{ fontFamily: font.displayItalic, fontSize: 30, color: color.onInk }}>
-            {displayName ? displayName.charAt(0).toUpperCase() : 'DS'}
-          </Text>
+          {displayName ? (
+            <Text style={{ fontFamily: font.displayItalic, fontSize: 30, color: color.onInk }}>
+              {displayName.charAt(0).toUpperCase()}
+            </Text>
+          ) : (
+            <Person size={30} color={color.onInk} />
+          )}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           {displayName ? (

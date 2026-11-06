@@ -190,6 +190,9 @@ let body = [
     .replaceAll('style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"', 'class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px"'),
 ].join('\n\n');
 
+// The logo (an SVG on the canvas) is served from the site root.
+const LOGO = { '5b2296ad162a522ca2b86ca6a097dd1a': '/logo.svg', fbe611c008cde7a56c4fe351aeb07010: '/icon.svg' };
+for (const [id, path] of Object.entries(LOGO)) body = body.replaceAll(`/_blob/${id}`, path);
 for (const [id, name] of Object.entries(IMG)) body = body.replaceAll(`/_blob/${id}`, `/img/${name}.jpg`);
 if (body.includes('/_blob/')) throw new Error('an image was not mapped');
 if (/\{\{|<sc-/.test(body)) throw new Error('template left over');

@@ -143,6 +143,16 @@ const MIGRATIONS: string[] = [
     WHERE author GLOB '@[0-9]*' AND NOT author GLOB '@*[^0-9]*' AND platform = 'tiktok' AND instr(source_url, '/@') > 0 AND instr(substr(source_url, instr(source_url, '/@') + 2), '/') > 1;
   UPDATE discover_recipes SET author = NULL WHERE author GLOB '@[0-9]*' AND NOT author GLOB '@*[^0-9]*';
   `,
+  `
+  -- Creators' profile pictures, read from their public profile and kept: the networks' links expire.
+  -- No data means the last look found none; fetched_at says when to look again.
+  CREATE TABLE creator_avatars (
+    key TEXT PRIMARY KEY NOT NULL,
+    mime TEXT,
+    data BLOB,
+    fetched_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function openDb(file: string): Db {

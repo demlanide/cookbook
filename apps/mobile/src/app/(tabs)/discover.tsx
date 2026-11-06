@@ -3,13 +3,14 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CATEGORY_LABEL, visibleCategories, toneFor, type DiscoverCreator } from '@ladle/shared';
+import { CATEGORY_LABEL, visibleCategories, type DiscoverCreator } from '@ladle/shared';
 
 import { DiscoverArt, Grid, TrendingCard } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
 import { Search } from '@/components/icons';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
+import { CreatorAvatar } from '@/components/creator-avatar';
 import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
@@ -178,9 +179,7 @@ export default function DiscoverScreen() {
                       }
                       style={{ alignItems: 'center', gap: 6 }}
                     >
-                      <View style={[styles.avatar, { backgroundColor: toneFor(c.key) }]}>
-                        <Text style={styles.avatarText}>{c.handle.replace('@', '').charAt(0).toUpperCase()}</Text>
-                      </View>
+                      <CreatorAvatar platform={c.platform} handle={c.handle} size={64} />
                       <Text style={styles.handle} numberOfLines={1}>
                         {c.handle}
                       </Text>
@@ -286,8 +285,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 12,
     borderBottomRightRadius: 12,
   },
-  avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: font.displayItalic, fontSize: 24, color: color.onInk },
   handle: { maxWidth: 86, fontFamily: font.medium, fontSize: 12, color: color.ink },
   follow: {
     height: 30,

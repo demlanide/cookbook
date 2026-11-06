@@ -24,6 +24,7 @@ import Stripe from 'stripe';
 
 import { config } from './config';
 import { billingRoutes, cancelForDeletedUser, type BillingConfig, type StripeLike } from './routes/billing';
+import type { AvatarDeps } from './avatars';
 import { adminRoutes, discoverRoutes } from './routes/discover';
 import { syncRoutes } from './routes/sync';
 import { deleteUserFiles } from './sync';
@@ -70,6 +71,7 @@ export type AppDeps = {
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
   swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
   estimateFood?: typeof estimateFood;
+  avatarDeps?: AvatarDeps;
 };
 
 /** The HTTP app, separate from the listener so tests can call it directly. */
@@ -107,7 +109,7 @@ export function createApp(deps: AppDeps = {}) {
   );
   app.route('/', syncRoutes({ db, dataDir }));
   app.route('/', billingRoutes({ db, stripe, config: billing }));
-  app.route('/', discoverRoutes({ db, sendEmail: mail }));
+  app.route('/', discoverRoutes({ db, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
 
   /**

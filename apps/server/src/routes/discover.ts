@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { DISCOVER_CATEGORIES, DISCOVER_SORTS } from '@ladle/shared';
 
 import { userForToken } from '../auth';
+import { AVATAR_PLATFORMS, getAvatar, type AvatarDeps, type AvatarPlatform } from '../avatars';
 import { config } from '../config';
 import type { Db } from '../db';
 import {
@@ -40,8 +41,28 @@ const CreatorRequest = z.object({
 });
 
 /** Discover is free and needs no account; following creators does. */
-export function discoverRoutes({ db, sendEmail }: { db: Db; sendEmail: SendEmail }) {
+export function discoverRoutes({
+  db,
+  sendEmail,
+  avatarDeps,
+}: {
+  db: Db;
+  sendEmail: SendEmail;
+  avatarDeps?: AvatarDeps;
+}) {
   const r = new Hono<Env>();
+
+  /** A creator's profile picture, or 404 so the app shows their initial. */
+  r.get('/discover/creators/:platform/:handle/avatar', async (c) => {
+    const platform = c.req.param('platform') as AvatarPlatform;
+    if (!AVATAR_PLATFORMS.includes(platform)) return c.body(null, 404);
+    const avatar = await getAvatar(db, platform, c.req.param('handle'), avatarDeps);
+    if (!avatar) return c.body(null, 404, { 'cache-control': 'public, max-age=3600' });
+    return c.body(new Uint8Array(avatar.data), 200, {
+      'content-type': avatar.mime,
+      'cache-control': 'public, max-age=86400',
+    });
+  });
 
   r.get('/discover', (c) => c.json({ ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null) }));
 

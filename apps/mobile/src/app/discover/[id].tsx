@@ -13,10 +13,10 @@ import {
   formatClock,
   formatCount,
   ingredientAmount,
-  toneFor,
   type DiscoverRecipe,
 } from '@ladle/shared';
 
+import { CreatorAvatar } from '@/components/creator-avatar';
 import { DietWarning } from '@/components/diet-warning';
 import { ArchCard, DiscoverArt, Pill } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
@@ -128,7 +128,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
                 }
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
               >
-                <View style={[styles.creatorDot, { backgroundColor: toneFor(r.creator) }]} />
+                <CreatorAvatar platform={r.platform} handle={r.creator} size={32} />
                 <View style={{ flex: 1 }}>
                   <Text style={[type.bodyMedium, { fontSize: 14 }]}>
                     {r.creator}
@@ -299,7 +299,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.gutter,
     gap: 14,
   },
-  creatorDot: { width: 32, height: 32, borderRadius: 16 },
   stats: { flexDirection: 'row', paddingVertical: 12, borderRadius: 18, backgroundColor: color.surface },
   stat: { flex: 1, alignItems: 'center', gap: 2 },
   statValue: { fontFamily: font.semibold, fontSize: 16, color: color.ink },

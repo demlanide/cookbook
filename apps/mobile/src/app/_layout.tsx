@@ -56,12 +56,13 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="profile" />
         <Stack.Screen name="collections" />
-        <Stack.Screen name="search" options={{ animation: 'fade' }} />
+        <Stack.Screen name="search" />
         <Stack.Screen name="collection/[id]" />
         <Stack.Screen name="account/email" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="premium" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="discover/list" />
+        <Stack.Screen name="discover/search" options={{ animation: 'fade', animationDuration: 200 }} />
         <Stack.Screen name="discover/[id]" />
         <Stack.Screen name="discover/edit/[id]" />
         <Stack.Screen name="discover/claim/[id]" options={{ presentation: 'modal' }} />

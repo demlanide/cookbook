@@ -146,7 +146,12 @@ export default function SearchScreen() {
             <Text style={type.small}>What do you have? Tap to add</Text>
             <View style={styles.wrap}>
               {suggestions.map((w) => (
-                <Pill key={w} label={w[0].toUpperCase() + w.slice(1)} on={have.includes(w)} onPress={() => setHave(toggle(have, w))} />
+                <Pill
+                  key={w}
+                  label={w[0].toUpperCase() + w.slice(1)}
+                  on={have.includes(w)}
+                  onPress={() => setHave(toggle(have, w))}
+                />
               ))}
             </View>
           </View>
@@ -174,14 +179,16 @@ export default function SearchScreen() {
               Nothing in your library
             </Display>
             <Text style={[type.small, { textAlign: 'center', lineHeight: 19 }]}>
-              {active.length > 0 ? 'Try fewer filters, or look for it in Discover.' : 'Look for it in Discover instead.'}
+              {active.length > 0
+                ? 'Try fewer filters, or look for it in Discover.'
+                : 'Look for it in Discover instead.'}
             </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() =>
                 router.push({
-                  pathname: '/discover/list',
-                  params: { search: '1', q: byHave ? have.join(' ') : q.trim() },
+                  pathname: '/discover/search',
+                  params: { q: byHave ? have.join(' ') : q.trim() },
                 })
               }
               style={styles.emptyBtn}

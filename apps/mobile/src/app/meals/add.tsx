@@ -15,6 +15,7 @@ import {
   weekDays,
   weekLabel,
   weekStart,
+  type Collection,
   type MealSlot,
   type Recipe,
 } from '@ladle/shared';
@@ -23,10 +24,11 @@ import { ChevronLeft, ChevronRight, Close, Search } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
 import { CircleButton, Display, Eyebrow, Italic, PrimaryButton, Stepper, SwitchRow } from '@/components/ui';
 import { addMeal, listMeals } from '@/db/meals';
-import { listRecipes } from '@/db/repo';
+import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta } from '@/lib/format';
+import { searchText } from '@/lib/library-search';
 import { color, font, space, type } from '@/theme';
 
 // When nothing is chosen, a recipe goes to the first free one of these.
@@ -39,6 +41,7 @@ export default function AddToMealsScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const recipes = useDbQuery(listRecipes, []);
+  const collections = useDbQuery(listCollections, []);
   const settings = useDbQuery(getSettings, []);
   const [recipeId, setRecipeId] = useState<string | null>(params.recipeId ?? null);
   const [day, setDay] = useState(() => params.day ?? dayKey(new Date()));
@@ -52,11 +55,13 @@ export default function AddToMealsScreen() {
   const to = dayKey(days[6]);
   const meals = useDbQuery((d) => listMeals(d, from, to), [from, to]);
 
-  if (!recipes || !settings || !meals) return <View style={styles.screen} />;
+  if (!recipes || !collections || !settings || !meals) return <View style={styles.screen} />;
   const recipe = recipes.find((r) => r.id === recipeId);
 
   if (!recipe) {
-    return <RecipePicker recipes={recipes} onPick={(r) => setRecipeId(r.id)} slot={params.slot} />;
+    return (
+      <RecipePicker recipes={recipes} collections={collections} onPick={(r) => setRecipeId(r.id)} slot={params.slot} />
+    );
   }
 
   const taken = (k: string, s: MealSlot) => meals.some((m) => m.day === k && m.slot === s);
@@ -234,10 +239,26 @@ export default function AddToMealsScreen() {
   );
 }
 
-function RecipePicker({ recipes, onPick, slot }: { recipes: Recipe[]; onPick: (r: Recipe) => void; slot?: MealSlot }) {
+function RecipePicker({
+  recipes,
+  collections,
+  onPick,
+  slot,
+}: {
+  recipes: Recipe[];
+  collections: Collection[];
+  onPick: (r: Recipe) => void;
+  slot?: MealSlot;
+}) {
   const [q, setQ] = useState('');
-  const query = q.trim().toLowerCase();
-  const shown = query ? recipes.filter((r) => r.title.toLowerCase().includes(query)) : recipes;
+  const [collectionId, setCollectionId] = useState<string | null>(null);
+  // Collections with recipes in them, the pinned ones first, as quick filters under the search.
+  const usable = collections
+    .filter((c) => recipes.some((r) => r.collectionIds.includes(c.id)))
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  const current = usable.some((c) => c.id === collectionId) ? collectionId : null;
+  const inCollection = current ? recipes.filter((r) => r.collectionIds.includes(current)) : recipes;
+  const shown = searchText(inCollection, collections, q);
   return (
     <View style={styles.screen}>
       <View style={[styles.body, { paddingBottom: 8 }]}>
@@ -262,6 +283,30 @@ function RecipePicker({ recipes, onPick, slot }: { recipes: Recipe[]; onPick: (r
             autoCorrect={false}
           />
         </View>
+        {usable.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ marginHorizontal: -space.gutter }}
+            contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
+          >
+            {[{ id: null, name: 'All' }, ...usable].map((c) => {
+              const on = c.id === current;
+              return (
+                <Pressable
+                  key={c.id ?? 'all'}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setCollectionId(c.id)}
+                  style={[styles.pill, on && styles.pillOn]}
+                >
+                  <Text style={[styles.pillText, on && { color: color.onInk }]}>{c.name}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
       </View>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: 40 }}
@@ -349,6 +394,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   searchInput: { flex: 1, fontFamily: font.body, fontSize: 15, color: color.ink },
+  pill: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: color.border,
+    justifyContent: 'center',
+  },
+  pillOn: { backgroundColor: color.ink, borderColor: color.ink },
+  pillText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -58,7 +58,7 @@ export default function DiscoverScreen() {
 
         <Pressable
           accessibilityRole="search"
-          onPress={() => router.push({ pathname: '/discover/list', params: { search: '1' } })}
+          onPress={() => router.push('/discover/search')}
           style={styles.search}
         >
           <Search size={18} />

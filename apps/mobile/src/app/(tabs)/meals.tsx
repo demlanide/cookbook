@@ -24,9 +24,11 @@ import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
 import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
-import { listMeals, removeMeal, setMealLogged, type MealEntry } from '@/db/meals';
-import { getSettings } from '@/db/settings';
+import { WaterCard } from '@/components/water-card';
+import { groceriesFromMeal, listMeals, removeMeal, setMealLogged, type MealEntry } from '@/db/meals';
+import { getSettings, setWater } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -39,6 +41,18 @@ export default function MealsScreen() {
   const [week, setWeek] = useState(() => weekStart(new Date()));
   const [picked, setPicked] = useState<string | null>(null);
   const [actions, setActions] = useState<MealEntry | null>(null);
+  // Taking a meal off the plan whose ingredients are on the grocery list: ask what to do with them.
+  const [removing, setRemoving] = useState<{ meal: MealEntry; count: number } | null>(null);
+  const remove = async (meal: MealEntry) => {
+    const count = await groceriesFromMeal(db, meal.id);
+    if (count === 0) {
+      setActions(null);
+      await removeMeal(db, meal.id);
+    } else {
+      setRemoving({ meal, count });
+      setActions(null);
+    }
+  };
 
   // Coming back to the tab on a new day moves "today" along.
   useFocusEffect(
@@ -104,11 +118,7 @@ export default function MealsScreen() {
           }
           actions={
             !weekEmpty && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.navigate('/groceries')}
-                style={styles.shop}
-              >
+              <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')} style={styles.shop}>
                 <Basket size={15} />
                 <Text style={styles.shopText}>Shop week</Text>
               </Pressable>
@@ -199,6 +209,14 @@ export default function MealsScreen() {
           })}
         </View>
 
+        {settings.trackWater && (
+          <WaterCard
+            glasses={settings.water[selected] ?? 0}
+            goal={settings.waterGoal}
+            onChange={(n) => setWater(db, selected, n)}
+          />
+        )}
+
         <SecondaryButton
           label="Quick add: snack, coffee, eating out"
           icon={<Plus size={15} />}
@@ -206,6 +224,38 @@ export default function MealsScreen() {
           style={{ height: 48 }}
         />
       </ScrollView>
+
+      <Sheet visible={removing !== null} onClose={() => setRemoving(null)} label="Remove from Meals">
+        {removing && (
+          <View style={{ gap: 12, paddingTop: 6 }}>
+            <Display size={26}>
+              Its groceries are <Italic>on your list</Italic>
+            </Display>
+            <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
+              {removing.meal.title} added {plural(removing.count, 'ingredient')} to Groceries. Take them off the list
+              too, or keep them for something else?
+            </Text>
+            <PrimaryButton
+              label="Remove meal and its groceries"
+              tone="danger"
+              onPress={() => {
+                removeMeal(db, removing.meal.id);
+                setRemoving(null);
+              }}
+            />
+            <SecondaryButton
+              label="Remove meal, keep groceries"
+              onPress={() => {
+                removeMeal(db, removing.meal.id, { keepGroceries: true });
+                setRemoving(null);
+              }}
+            />
+            <Pressable accessibilityRole="button" onPress={() => setRemoving(null)} style={{ alignSelf: 'center' }}>
+              <Text style={type.link}>Keep it in Meals</Text>
+            </Pressable>
+          </View>
+        )}
+      </Sheet>
 
       <Sheet visible={actions !== null} onClose={() => setActions(null)} label="Meal actions">
         {actions && (
@@ -242,15 +292,7 @@ export default function MealsScreen() {
                   setMealLogged(db, actions, !actions.logged);
                 }}
               />
-              <SheetRow
-                label="Remove from Meals"
-                note={actions.recipeId && !actions.logged ? 'Its grocery items leave the list too' : undefined}
-                danger
-                onPress={() => {
-                  setActions(null);
-                  removeMeal(db, actions.id);
-                }}
-              />
+              <SheetRow label="Remove from Meals" danger onPress={() => remove(actions)} />
             </View>
             <SecondaryButton label="Cancel" onPress={() => setActions(null)} />
           </>

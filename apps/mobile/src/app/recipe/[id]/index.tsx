@@ -46,6 +46,8 @@ export default function RecipeScreen() {
   const collections = useDbQuery(listCollections, []) ?? [];
   const settings = useDbQuery(getSettings, []);
   const [toast, setToast] = useState<string | null>(null);
+  // The toast sits just above the bottom bar, whatever its height.
+  const [barHeight, setBarHeight] = useState(100);
   const [swapping, setSwapping] = useState(false);
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [swapped, setSwapped] = useState<{
@@ -232,21 +234,24 @@ export default function RecipeScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
-        {toast && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLiveRegion="polite"
-            onPress={() => {
-              setToast(null);
-              router.navigate('/groceries');
-            }}
-            style={styles.toast}
-          >
-            <Text style={[type.body, { color: color.onInk, flex: 1, fontSize: 14 }]}>{toast}</Text>
-            <Text style={[type.link, { color: color.onInk }]}>View</Text>
-          </Pressable>
-        )}
+      {toast && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLiveRegion="polite"
+          onPress={() => {
+            setToast(null);
+            router.navigate('/groceries');
+          }}
+          style={[styles.toast, { bottom: barHeight + 10 }]}
+        >
+          <Text style={[type.body, { color: color.onInk, flex: 1, fontSize: 14 }]}>{toast}</Text>
+          <Text style={[type.link, { color: color.onInk }]}>View</Text>
+        </Pressable>
+      )}
+      <View
+        onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+        style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}
+      >
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable
             accessibilityRole="button"
@@ -516,8 +521,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: space.gutter,
     right: space.gutter,
-    bottom: '100%',
-    marginBottom: 10,
+    zIndex: 2,
     minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 10,

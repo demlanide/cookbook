@@ -66,11 +66,15 @@ export function RecipeActionsSheet({
     router.push(`/recipe/${id}/edit`);
   };
 
-  const remove = async () => {
+  // Off the screen first (once the sheet has slid away), then out of the library, so the recipe
+  // screen never shows a recipe that is gone.
+  const remove = () => {
     close();
-    await deleteRecipe(db, recipe.id);
-    deleteCoverImage(recipe.imageUri);
-    router.back();
+    setTimeout(async () => {
+      if (router.canGoBack()) router.back();
+      await deleteRecipe(db, recipe.id);
+      deleteCoverImage(recipe.imageUri);
+    }, 220);
   };
 
   return (
@@ -183,15 +187,18 @@ function recipeAsText(r: Recipe): string {
 }
 
 /** "It also leaves Weeknight and 2 planned meals (Mon dinner, Thu lunch). This can’t be undone." */
+/** What deleting does: it leaves its collections; planned meals and groceries stay as they are. */
 function deleteNote(collections: string[], planned: { day: string; slot: keyof typeof SLOT_LABEL }[]): string {
-  const leaves: string[] = [];
-  if (collections.length) leaves.push(collectionsLabel(collections));
+  const parts: string[] = [];
+  if (collections.length) parts.push(`It leaves ${collectionsLabel(collections)}.`);
   if (planned.length) {
     const when = planned
       .slice(0, 3)
       .map((p) => `${shortDow(parseDay(p.day))} ${SLOT_LABEL[p.slot].toLowerCase()}`)
       .join(', ');
-    leaves.push(`${plural(planned.length, 'planned meal')} (${when}${planned.length > 3 ? '…' : ''})`);
+    parts.push(
+      `${planned.length === 1 ? 'Its planned meal' : `Its ${plural(planned.length, 'planned meal')}`} (${when}${planned.length > 3 ? '…' : ''}) ${planned.length === 1 ? 'stays' : 'stay'} in Meals.`,
+    );
   }
-  return `${leaves.length ? `It also leaves ${leaves.join(' and ')}. ` : ''}This can’t be undone.`;
+  return [...parts, 'This can’t be undone.'].join(' ');
 }

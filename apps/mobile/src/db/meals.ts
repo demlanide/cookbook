@@ -134,7 +134,13 @@ export async function quickAdd(
 }
 
 /** Recent quick adds, newest first, one per name. */
-export type RecentQuickAdd = { title: string; kcal: number; protein: number | null; carbs: number | null; fat: number | null };
+export type RecentQuickAdd = {
+  title: string;
+  kcal: number;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+};
 
 export async function recentQuickAdds(db: SQLiteDatabase): Promise<RecentQuickAdd[]> {
   return db.getAllAsync<RecentQuickAdd>(
@@ -160,9 +166,29 @@ export async function setMealLogged(db: SQLiteDatabase, entry: MealEntry, logged
   );
 }
 
-/** Removes a meal and the grocery items that came with it. */
-export async function removeMeal(db: SQLiteDatabase, id: string) {
-  await db.runAsync('DELETE FROM meal_entries WHERE id = ?', id);
+/** How many ingredients this meal put on the grocery list; 0 when none. */
+export async function groceriesFromMeal(db: SQLiteDatabase, mealId: string): Promise<number> {
+  const rows = await db.getAllAsync<{ ingredients: string }>(
+    'SELECT ingredients FROM grocery_sources WHERE meal_entry_id = ?',
+    mealId,
+  );
+  return rows.reduce((n, r) => n + (JSON.parse(r.ingredients) as unknown[]).length, 0);
+}
+
+/**
+ * Takes a meal off the plan. Its ingredients leave the grocery list too, unless
+ * `keepGroceries`: then they stay, as if added by hand.
+ */
+export async function removeMeal(db: SQLiteDatabase, id: string, opts: { keepGroceries?: boolean } = {}) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      opts.keepGroceries
+        ? 'UPDATE grocery_sources SET meal_entry_id = NULL WHERE meal_entry_id = ?'
+        : 'DELETE FROM grocery_sources WHERE meal_entry_id = ?',
+      id,
+    );
+    await db.runAsync('DELETE FROM meal_entries WHERE id = ?', id);
+  });
 }
 
 /** Today's planned, not yet eaten, meal of this recipe, if any. */

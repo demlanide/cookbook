@@ -242,16 +242,11 @@ export async function unmarkCooked(db: SQLiteDatabase, id: string) {
 }
 
 /**
- * Deletes a recipe and its planned meals. Eaten meals stay in the log, and its grocery
- * items stay on the list until ticked or removed.
+ * Deletes a recipe from the library, nothing else: meals planned or eaten with it stay in Meals
+ * (they keep its title and nutrition) and its ingredients stay on the grocery list.
  */
 export async function deleteRecipe(db: SQLiteDatabase, id: string) {
-  await db.withTransactionAsync(async () => {
-    const planned = 'SELECT id FROM meal_entries WHERE recipe_id = ? AND logged_at IS NULL';
-    await db.runAsync(`UPDATE grocery_sources SET meal_entry_id = NULL WHERE meal_entry_id IN (${planned})`, id);
-    await db.runAsync(`DELETE FROM meal_entries WHERE id IN (${planned})`, id);
-    await db.runAsync('DELETE FROM recipes WHERE id = ?', id);
-  });
+  await db.runAsync('DELETE FROM recipes WHERE id = ?', id);
 }
 
 /** Replace the set of collections a recipe belongs to. Keeps added_at for ones it stays in. */

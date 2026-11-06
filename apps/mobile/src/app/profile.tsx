@@ -234,8 +234,8 @@ export default function ProfileScreen() {
           title="Track water"
           note={
             settings.trackWater
-              ? `${settings.waterGoal} glasses a day, logged in Quick add`
-              : 'Count glasses in Quick add'
+              ? `${settings.waterGoal} glasses a day, in Meals under each day`
+              : 'A glass counter for each day in Meals'
           }
           value={settings.trackWater}
           onChange={(trackWater) => saveSettings(db, { trackWater })}

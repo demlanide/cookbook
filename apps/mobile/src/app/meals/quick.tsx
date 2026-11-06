@@ -18,7 +18,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   MEAL_SLOTS,
   SLOT_LABEL,
-  WATER_GLASS_ML,
   dayKey,
   foodTotals,
   parseDay,
@@ -28,11 +27,11 @@ import {
   type MealSlot,
 } from '@ladle/shared';
 
-import { Camera, Close, Drop, Plus } from '@/components/icons';
+import { Camera, Close, Plus } from '@/components/icons';
 import { LimitSheet } from '@/components/limit-sheet';
 import { Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/components/ui';
 import { listMeals, quickAdd, recentQuickAdds } from '@/db/meals';
-import { getSettings, saveSettings, setWater } from '@/db/settings';
+import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { estimateFood } from '@/lib/api';
 import { pickPhoto, takePhoto, toUploadJpeg, type PickedImage } from '@/lib/photos';
@@ -307,25 +306,6 @@ export default function QuickAddScreen() {
             </Pressable>
           </View>
         )}
-
-        {settings &&
-          (settings.trackWater ? (
-            <WaterRow
-              glasses={settings.water[day] ?? 0}
-              goal={settings.waterGoal}
-              onChange={(n) => setWater(db, day, n)}
-            />
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => saveSettings(db, { trackWater: true })}
-              hitSlop={6}
-              style={styles.waterOffer}
-            >
-              <Drop size={16} color={color.muted} />
-              <Text style={[type.small, { fontSize: 13 }]}>Track water here too</Text>
-            </Pressable>
-          ))}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
@@ -488,47 +468,6 @@ function ItemSheet({
 }
 
 /** One line for water: glasses so far, tap a drop to fill up to it. The goal is set in Profile. */
-function WaterRow({ glasses, goal, onChange }: { glasses: number; goal: number; onChange: (n: number) => void }) {
-  const shown = Math.max(goal, glasses);
-  const liters = (glasses * WATER_GLASS_ML) / 1000;
-  return (
-    <View style={styles.water}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Eyebrow>Water</Eyebrow>
-          <Text style={type.bodyMedium}>
-            {glasses} of {goal} glasses <Text style={type.small}>· {liters.toLocaleString('en-US')} l</Text>
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="One glass less"
-          disabled={glasses === 0}
-          onPress={() => onChange(glasses - 1)}
-          style={[styles.waterBtn, glasses === 0 && { opacity: 0.35 }]}
-        >
-          <Text style={styles.waterBtnText}>−</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`One more glass, ${WATER_GLASS_ML} ml`}
-          onPress={() => onChange(glasses + 1)}
-          style={[styles.waterBtn, { backgroundColor: color.ink, borderColor: color.ink }]}
-        >
-          <Text style={[styles.waterBtnText, { color: color.onInk }]}>+</Text>
-        </Pressable>
-      </View>
-      <View style={styles.drops} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {Array.from({ length: shown }, (_, k) => (
-          <Pressable key={k} onPress={() => onChange(k + 1 === glasses ? k : k + 1)} style={styles.drop}>
-            <Drop size={20} color={k < glasses ? color.ink : color.borderStrong} />
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   body: { paddingHorizontal: space.gutter, paddingTop: 14, paddingBottom: 24, gap: 18 },
@@ -608,21 +547,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   recentText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
-  water: { padding: 16, borderRadius: 22, backgroundColor: color.surface, gap: 10 },
-  waterBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  waterBtnText: { fontFamily: font.medium, fontSize: 20, lineHeight: 24, color: color.ink },
-  drops: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  drop: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
-  waterOffer: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   sheetInput: {
     height: 48,
     paddingHorizontal: 14,

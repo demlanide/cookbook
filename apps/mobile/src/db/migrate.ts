@@ -395,6 +395,31 @@ const MIGRATIONS: string[] = [
     INSERT INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
   END;
   `,
+  `
+  -- Cooking once for several meals: a meal eaten from food cooked at another one points at it.
+  -- No foreign key, so sync can bring the two in any order; removing the cooking removes these.
+  ALTER TABLE meal_entries ADD COLUMN cook_id TEXT;
+  CREATE INDEX meal_entries_cook ON meal_entries (cook_id);
+  -- How many people the cook feeds syncs with the other settings.
+  DROP TRIGGER settings_sync_insert;
+  CREATE TRIGGER settings_sync_insert AFTER INSERT ON settings WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units', 'trackWater', 'waterGoal', 'water', 'household')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER settings_sync_update;
+  CREATE TRIGGER settings_sync_update AFTER UPDATE ON settings WHEN (SELECT applying FROM sync_state) = 0 AND NEW.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units', 'trackWater', 'waterGoal', 'water', 'household')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = NEW.key;
+    INSERT INTO sync_outbox VALUES ('settings', NEW.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  DROP TRIGGER settings_sync_delete;
+  CREATE TRIGGER settings_sync_delete AFTER DELETE ON settings WHEN (SELECT applying FROM sync_state) = 0 AND OLD.key IN ('diets', 'allergies', 'tracking', 'kcalGoal', 'macroSplit', 'body', 'staples', 'shareImports', 'units', 'trackWater', 'waterGoal', 'water', 'household')
+  BEGIN
+    DELETE FROM sync_outbox WHERE kind = 'settings' AND id = OLD.key;
+    INSERT INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+  END;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

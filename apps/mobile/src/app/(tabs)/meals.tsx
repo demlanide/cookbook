@@ -12,6 +12,7 @@ import {
   dayKey,
   dayTitle,
   macroGoals,
+  parseDay,
   shortDow,
   weekDays,
   weekLabel,
@@ -45,7 +46,7 @@ export default function MealsScreen() {
   const [removing, setRemoving] = useState<{ meal: MealEntry; count: number } | null>(null);
   const remove = async (meal: MealEntry) => {
     const count = await groceriesFromMeal(db, meal.id);
-    if (count === 0) {
+    if (count === 0 && meal.laterMeals === 0) {
       setActions(null);
       await removeMeal(db, meal.id);
     } else {
@@ -247,27 +248,45 @@ export default function MealsScreen() {
         {removing && (
           <View style={{ gap: 12, paddingTop: 6 }}>
             <Display size={26}>
-              Its groceries are <Italic>on your list</Italic>
+              {removing.count > 0 ? (
+                <>
+                  Its groceries are <Italic>on your list</Italic>
+                </>
+              ) : (
+                <>
+                  Remove this <Italic>cooking?</Italic>
+                </>
+              )}
             </Display>
             <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
-              {removing.meal.title} added {plural(removing.count, 'ingredient')} to Groceries. Take them off the list
-              too, or keep them for something else?
+              {[
+                removing.meal.laterMeals > 0
+                  ? `Its ${plural(removing.meal.laterMeals, 'meal')} of leftovers go too.`
+                  : null,
+                removing.count > 0
+                  ? `${removing.meal.title} added ${plural(removing.count, 'ingredient')} to Groceries. Take them off the list too, or keep them for something else?`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
             </Text>
             <PrimaryButton
-              label="Remove meal and its groceries"
+              label={removing.count > 0 ? 'Remove meal and its groceries' : 'Remove meal and leftovers'}
               tone="danger"
               onPress={() => {
                 removeMeal(db, removing.meal.id);
                 setRemoving(null);
               }}
             />
-            <SecondaryButton
-              label="Remove meal, keep groceries"
-              onPress={() => {
-                removeMeal(db, removing.meal.id, { keepGroceries: true });
-                setRemoving(null);
-              }}
-            />
+            {removing.count > 0 && (
+              <SecondaryButton
+                label="Remove meal, keep groceries"
+                onPress={() => {
+                  removeMeal(db, removing.meal.id, { keepGroceries: true });
+                  setRemoving(null);
+                }}
+              />
+            )}
             <Pressable accessibilityRole="button" onPress={() => setRemoving(null)} style={{ alignSelf: 'center' }}>
               <Text style={type.link}>Keep it in Meals</Text>
             </Pressable>
@@ -291,7 +310,7 @@ export default function MealsScreen() {
                   }}
                 />
               )}
-              {actions.recipeId && (
+              {actions.recipeId && !actions.cookId && (
                 <SheetRow
                   label="Cook it now"
                   onPress={() => {
@@ -477,8 +496,10 @@ function MealRow({
           <View style={[styles.thumb, { backgroundColor: color.surface }]} />
         )}
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.rowEyebrow}>
+          <Text style={styles.rowEyebrow} numberOfLines={1}>
             {SLOT_LABEL[meal.slot]}
+            {meal.cookId ? ` · Leftovers${meal.cookDay ? ` · ${shortDow(parseDay(meal.cookDay))}` : ''}` : ''}
+            {!meal.cookId && meal.laterMeals > 0 ? ` · +${meal.laterMeals} later` : ''}
             {meal.kcal !== null ? ` · ${Math.round(meal.kcal)} kcal` : ''}
           </Text>
           <Text style={styles.rowTitle} numberOfLines={1}>

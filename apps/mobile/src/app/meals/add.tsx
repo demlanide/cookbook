@@ -33,6 +33,18 @@ import { color, font, space, type } from '@/theme';
 
 // When nothing is chosen, a recipe goes to the first free one of these.
 const SLOT_PREFERENCE: MealSlot[] = ['dinner', 'lunch', 'breakfast', 'snack'];
+
+/** "4 now, 8 for 4 more meals" / "1 now, 2 spare" — what the portions are for. */
+function portionsNote(serv: number, household: number, laterMeals: number): string {
+  const now = Math.min(serv, household);
+  const later = Math.min(serv - now, household * laterMeals);
+  const spare = serv - now - later;
+  const parts = [`${now} now`];
+  if (laterMeals) parts.push(`${later} for ${plural(laterMeals, 'more meal')}`);
+  if (spare > 0) parts.push(`${spare} spare`);
+  if (serv < household * (1 + laterMeals)) parts.push('not enough for everyone');
+  return `${parts.join(', ')} · your log counts 1 a meal`;
+}
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
 /** Puts a recipe on a day and meal. Opened from a recipe, or from an empty slot in Meals (then pick a recipe first). */
@@ -48,11 +60,15 @@ export default function AddToMealsScreen() {
   const [slot, setSlot] = useState<MealSlot | null>(params.slot ?? null);
   const [servings, setServings] = useState<number | null>(params.servings ? Number(params.servings) : null);
   const [groceries, setGroceries] = useState(true);
+  // Cook once, eat again: later days eating from this cooking, and which meal they take.
+  const [later, setLater] = useState<string[]>([]);
+  const [laterSlotPick, setLaterSlot] = useState<MealSlot | null>(null);
   const [saving, setSaving] = useState(false);
 
   const days = weekDays(weekStart(parseDay(day)));
   const from = dayKey(days[0]);
-  const to = dayKey(days[6]);
+  // A week past the chosen day too, for planning leftovers into next week.
+  const to = dayKey(addDays(parseDay(day), 7) > days[6] ? addDays(parseDay(day), 7) : days[6]);
   const meals = useDbQuery((d) => listMeals(d, from, to), [from, to]);
 
   if (!recipes || !collections || !settings || !meals) return <View style={styles.screen} />;
@@ -66,7 +82,16 @@ export default function AddToMealsScreen() {
 
   const taken = (k: string, s: MealSlot) => meals.some((m) => m.day === k && m.slot === s);
   const chosenSlot = slot ?? SLOT_PREFERENCE.find((s) => !taken(day, s)) ?? 'dinner';
-  const serv = servings ?? recipe.servings;
+  const household = Math.max(1, settings.household);
+  // Everyone eats a portion at each meal: now, and at every meal of leftovers.
+  const needed = household * (1 + later.length);
+  const serv = servings ?? needed;
+  const laterSlot: MealSlot = laterSlotPick ?? (chosenSlot === 'dinner' ? 'lunch' : chosenSlot);
+  const nextDays = Array.from({ length: 6 }, (_, i) => dayKey(addDays(parseDay(day), i + 1)));
+  const toggleLater = (k: string) => {
+    setLater((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k].sort()));
+    setServings(null);
+  };
   const kcal = recipe.nutrition?.kcal ?? 0;
   const dayTotal = meals.filter((m) => m.day === day).reduce((s, m) => s + (m.kcal ?? 0), 0);
   const after = dayTotal + kcal;
@@ -77,7 +102,15 @@ export default function AddToMealsScreen() {
   const save = async () => {
     setSaving(true);
     try {
-      await addMeal(db, { day, slot: chosenSlot, recipe, servings: serv, groceries });
+      await addMeal(db, {
+        day,
+        slot: chosenSlot,
+        recipe,
+        servings: serv,
+        groceries,
+        later: later.map((k) => ({ day: k, slot: laterSlot })),
+        portions: household,
+      });
       router.back();
     } finally {
       setSaving(false);
@@ -185,19 +218,67 @@ export default function AddToMealsScreen() {
           </View>
         </View>
 
+        <View style={{ gap: 10 }}>
+          <View style={{ gap: 2 }}>
+            <Text style={type.bodyMedium}>Eat it again</Text>
+            <Text style={type.small}>
+              Cook once, have the rest later. Pick the days{household > 1 ? `; ${household} portions each` : ''}.
+            </Text>
+          </View>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Leftovers for"
+            style={{ flexDirection: 'row', gap: 6 }}
+          >
+            {(['breakfast', 'lunch', 'dinner'] as MealSlot[]).map((s) => {
+              const on = s === laterSlot;
+              return (
+                <Pressable
+                  key={s}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setLaterSlot(s)}
+                  style={[styles.laterSlot, on && styles.on]}
+                >
+                  <Text style={[styles.slotName, on && { color: color.onInk }]}>{SLOT_LABEL[s]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 5 }}>
+            {nextDays.map((k) => {
+              const d = parseDay(k);
+              const on = later.includes(k);
+              const busy = taken(k, laterSlot);
+              return (
+                <Pressable
+                  key={k}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${longDow(d)} ${SLOT_LABEL[laterSlot].toLowerCase()}${busy ? ', already planned' : ''}`}
+                  onPress={() => toggleLater(k)}
+                  style={[styles.day, on && styles.on]}
+                >
+                  <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
+                  <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
+                  {busy && !on && <View style={styles.busyDot} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ gap: 1, flex: 1 }}>
-            <Text style={type.bodyMedium}>Cooking for</Text>
-            <Text style={type.small}>
-              You eat 1 serving · {serv > 1 ? `${serv - 1} left as leftovers` : 'no leftovers'}
-            </Text>
+            <Text style={type.bodyMedium}>Portions to cook</Text>
+            <Text style={type.small}>{portionsNote(serv, household, later.length)}</Text>
           </View>
           <Stepper
             value={String(serv)}
             onLess={() => setServings(Math.max(1, serv - 1))}
-            onMore={() => setServings(Math.min(24, serv + 1))}
-            lessLabel="Fewer servings"
-            moreLabel="More servings"
+            onMore={() => setServings(Math.min(48, serv + 1))}
+            lessLabel="Fewer portions"
+            moreLabel="More portions"
           />
         </View>
 
@@ -350,6 +431,24 @@ const styles = StyleSheet.create({
   },
   recipeThumb: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden' },
   recipeTitle: { fontFamily: font.display, fontSize: 16, lineHeight: 20, color: color.ink },
+  laterSlot: {
+    flex: 1,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: color.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  busyDot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: color.accent,
+  },
   day: {
     flex: 1,
     height: 54,

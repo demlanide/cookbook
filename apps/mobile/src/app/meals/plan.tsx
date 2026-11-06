@@ -22,6 +22,7 @@ import { RecipeArt } from '@/components/recipe-art';
 import { CircleButton, Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/components/ui';
 import { addMeal, listMeals } from '@/db/meals';
 import { listCollections, listRecipes } from '@/db/repo';
+import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
@@ -54,6 +55,7 @@ export default function PlanFromCollectionScreen() {
   const collections = useDbQuery(listCollections, []);
   const recipes = useDbQuery(listRecipes, []);
   const meals = useDbQuery((d) => listMeals(d, from, to), [from, to]);
+  const household = useDbQuery(getSettings, [])?.household ?? 1;
   if (!collections || !recipes || !meals) return <View style={styles.screen} />;
 
   const collection = collections.find((c) => c.id === collectionId);
@@ -141,7 +143,8 @@ export default function PlanFromCollectionScreen() {
     setSaving(true);
     try {
       for (const p of picks) {
-        await addMeal(db, { day: p.day, slot: p.slot, recipe: p.recipe, servings: p.recipe.servings, groceries: true });
+        // A portion for everyone at the table.
+        await addMeal(db, { day: p.day, slot: p.slot, recipe: p.recipe, servings: household, groceries: true });
       }
       router.back();
     } finally {

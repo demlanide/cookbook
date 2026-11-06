@@ -31,12 +31,14 @@ export type Settings = {
   shareImports: boolean;
   /** Show amounts and oven temperatures in these units; null keeps them as the recipe wrote them. */
   units: UnitSystem | null;
-  /** Count glasses of water in Quick add. */
+  /** Count glasses of water, in Meals under each day. */
   trackWater: boolean;
   /** Glasses a day. */
   waterGoal: number;
   /** Glasses drunk, by day key; only recent days are kept. */
   water: Record<string, number>;
+  /** People the cook feeds, themselves included: everyone eats a portion, the log counts one. */
+  household: number;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -55,6 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trackWater: false,
   waterGoal: 8,
   water: {},
+  household: 1,
 };
 
 export async function getSettings(db: SQLiteDatabase): Promise<Settings> {

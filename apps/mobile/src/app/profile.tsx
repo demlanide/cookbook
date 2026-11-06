@@ -180,6 +180,24 @@ export default function ProfileScreen() {
         </View>
       )}
 
+      <View style={styles.row}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text style={type.bodyMedium}>Cooking for</Text>
+          <Text style={type.small}>
+            {settings.household === 1
+              ? 'Just you · a portion a meal'
+              : `${settings.household} people, you included · your log counts your portion`}
+          </Text>
+        </View>
+        <Stepper
+          value={String(settings.household)}
+          onLess={() => saveSettings(db, { household: Math.max(1, settings.household - 1) })}
+          onMore={() => saveSettings(db, { household: Math.min(16, settings.household + 1) })}
+          lessLabel="Fewer people"
+          moreLabel="More people"
+        />
+      </View>
+
       <View style={{ gap: 12 }}>
         <Display size={22}>
           Daily <Italic>goals</Italic>

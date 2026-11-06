@@ -50,6 +50,7 @@ const SYNCED_SETTINGS = [
   'trackWater',
   'waterGoal',
   'water',
+  'household',
 ];
 
 type Row = Record<string, unknown>;

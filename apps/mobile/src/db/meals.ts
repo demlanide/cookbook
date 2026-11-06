@@ -13,8 +13,17 @@ export type MealEntry = {
   slot: MealSlot;
   recipeId: string | null;
   title: string;
-  /** Portions cooked; the cook eats one, the rest are leftovers. */
+  /**
+   * Portions. Cooking: all portions made (eaten now and kept for later meals). Leftovers: the
+   * portions eaten at this meal. Calories always count one portion, the cook's own.
+   */
   servings: number;
+  /** Eaten from food cooked at another meal: that meal's id. Null when this meal is cooked. */
+  cookId: string | null;
+  /** For leftovers: the day it was cooked. */
+  cookDay: string | null;
+  /** For a cooking: how many later meals are planned from it. */
+  laterMeals: number;
   /** One eaten portion. Null when the recipe has no nutrition yet. */
   kcal: number | null;
   protein: number | null;
@@ -37,6 +46,9 @@ type Row = {
   carbs: number | null;
   fat: number | null;
   logged_at: string | null;
+  cook_id: string | null;
+  cook_day: string | null;
+  later_meals: number;
   r_title: string | null;
   r_nutrition: string | null;
   tone: string | null;
@@ -56,6 +68,9 @@ function toEntry(row: Row): MealEntry {
     recipeId: row.recipe_id,
     title: (!logged && row.r_title) || row.title,
     servings: row.servings,
+    cookId: row.cook_id,
+    cookDay: row.cook_day,
+    laterMeals: row.later_meals,
     kcal: live ? live.kcal : row.kcal,
     protein: live ? live.protein : row.protein,
     carbs: live ? live.carbs : row.carbs,
@@ -69,8 +84,9 @@ function toEntry(row: Row): MealEntry {
 /** Meals from `from` to `to`, both "YYYY-MM-DD" and inclusive, in the order they were added. */
 export async function listMeals(db: SQLiteDatabase, from: string, to: string): Promise<MealEntry[]> {
   const rows = await db.getAllAsync<Row>(
-    `SELECT m.*, r.title AS r_title, r.nutrition AS r_nutrition, r.tone, r.image_uri
-     FROM meal_entries m LEFT JOIN recipes r ON r.id = m.recipe_id
+    `SELECT m.*, r.title AS r_title, r.nutrition AS r_nutrition, r.tone, r.image_uri, c.day AS cook_day,
+       (SELECT count(*) FROM meal_entries l WHERE l.cook_id = m.id) AS later_meals
+     FROM meal_entries m LEFT JOIN recipes r ON r.id = m.recipe_id LEFT JOIN meal_entries c ON c.id = m.cook_id
      WHERE m.day BETWEEN ? AND ? ORDER BY m.created_at`,
     from,
     to,
@@ -78,27 +94,47 @@ export async function listMeals(db: SQLiteDatabase, from: string, to: string): P
   return rows.map(toEntry);
 }
 
+/**
+ * Plans a recipe: cooked on `day`/`slot` with `servings` portions in all, and, for each of
+ * `later`, a meal of leftovers eating `portions` of them. Groceries are for the cooking only.
+ */
 export async function addMeal(
   db: SQLiteDatabase,
-  opts: { day: string; slot: MealSlot; recipe: Recipe; servings: number; groceries: boolean },
+  opts: {
+    day: string;
+    slot: MealSlot;
+    recipe: Recipe;
+    servings: number;
+    groceries: boolean;
+    /** Meals eaten from this cooking. */
+    later?: { day: string; slot: MealSlot }[];
+    /** Portions eaten at each of those meals (the household). */
+    portions?: number;
+  },
 ): Promise<string> {
   const id = randomUUID();
   const n = opts.recipe.nutrition;
-  await db.runAsync(
-    `INSERT INTO meal_entries (id, day, slot, recipe_id, title, servings, kcal, protein, carbs, fat, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id,
-    opts.day,
-    opts.slot,
-    opts.recipe.id,
-    opts.recipe.title,
-    opts.servings,
-    n?.kcal ?? null,
-    n?.protein ?? null,
-    n?.carbs ?? null,
-    n?.fat ?? null,
-    now(),
-  );
+  const insert = (entryId: string, day: string, slot: MealSlot, servings: number, cookId: string | null) =>
+    db.runAsync(
+      `INSERT INTO meal_entries (id, day, slot, recipe_id, title, servings, kcal, protein, carbs, fat, cook_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      entryId,
+      day,
+      slot,
+      opts.recipe.id,
+      opts.recipe.title,
+      servings,
+      n?.kcal ?? null,
+      n?.protein ?? null,
+      n?.carbs ?? null,
+      n?.fat ?? null,
+      cookId,
+      now(),
+    );
+  await db.withTransactionAsync(async () => {
+    await insert(id, opts.day, opts.slot, opts.servings, null);
+    for (const l of opts.later ?? []) await insert(randomUUID(), l.day, l.slot, opts.portions ?? 1, id);
+  });
   if (opts.groceries) await addRecipeToGroceries(db, opts.recipe, opts.servings, id);
   return id;
 }
@@ -181,6 +217,8 @@ export async function groceriesFromMeal(db: SQLiteDatabase, mealId: string): Pro
  */
 export async function removeMeal(db: SQLiteDatabase, id: string, opts: { keepGroceries?: boolean } = {}) {
   await db.withTransactionAsync(async () => {
+    // Leftovers of a cooking that's no longer planned have nothing to come from.
+    await db.runAsync('DELETE FROM meal_entries WHERE cook_id = ?', id);
     await db.runAsync(
       opts.keepGroceries
         ? 'UPDATE grocery_sources SET meal_entry_id = NULL WHERE meal_entry_id = ?'
@@ -194,7 +232,7 @@ export async function removeMeal(db: SQLiteDatabase, id: string, opts: { keepGro
 /** Today's planned, not yet eaten, meal of this recipe, if any. */
 export async function plannedToday(db: SQLiteDatabase, recipeId: string): Promise<MealEntry | null> {
   const rows = await listMeals(db, dayKey(new Date()), dayKey(new Date()));
-  return rows.find((m) => m.recipeId === recipeId && !m.logged) ?? null;
+  return rows.find((m) => m.recipeId === recipeId && !m.logged && !m.cookId) ?? null;
 }
 
 /** After cooking: logs the planned meal, or adds one to today at the current mealtime. */

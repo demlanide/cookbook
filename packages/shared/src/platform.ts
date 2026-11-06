@@ -21,7 +21,8 @@ export class ImportInputError extends Error {}
 export function parseRecipeUrl(input: string): URL {
   const match = input.match(/https?:\/\/\S+/i) ?? input.trim().match(/^[\w-]+(\.[\w-]+)+\S*$/);
   if (!match) throw new ImportInputError('No link found');
-  const raw = match[0].startsWith('http') ? match[0] : `https://${match[0]}`;
+  // "Https://…" after iOS autocapitalization is still a link with a scheme.
+  const raw = /^https?:\/\//i.test(match[0]) ? match[0] : `https://${match[0]}`;
 
   let url: URL;
   try {

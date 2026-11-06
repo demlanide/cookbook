@@ -172,13 +172,20 @@ async function ytDlp(args: string[], timeout: number) {
     return await run('yt-dlp', args, { timeout, maxBuffer: 20 * 1024 * 1024 });
   } catch (err) {
     const stderr = String((err as { stderr?: string }).stderr ?? (err as Error).message);
-    if (/private|login|log in|sign in|age.restricted|members.only|not available to you/i.test(stderr)) {
-      throw new MediaError(stderr, 'private');
-    }
-    if (/404|not found|removed|deleted|unavailable|does not exist/i.test(stderr))
-      throw new MediaError(stderr, 'not_found');
-    if (/unsupported url/i.test(stderr)) throw new MediaError(stderr, 'unsupported');
-    if (/max-filesize|larger than max/i.test(stderr)) throw new MediaError(stderr, 'too_long');
-    throw new MediaError(stderr, 'failed');
+    throw new MediaError(stderr, mediaErrorKind(stderr));
   }
+}
+
+/** What a yt-dlp failure means for the person who shared the link. */
+export function mediaErrorKind(stderr: string): MediaError['kind'] {
+  if (/private|login|log in|sign in|age.restricted|members.only|not available to you/i.test(stderr)) return 'private';
+  // TikTok answers a deleted or region-locked post with "your IP address is blocked from accessing this
+  // post"; Instagram with an empty media response. Either way the post can't be opened.
+  if (
+    /404|not found|removed|deleted|unavailable|does not exist|ip address is blocked|empty media response/i.test(stderr)
+  )
+    return 'not_found';
+  if (/unsupported url/i.test(stderr)) return 'unsupported';
+  if (/max-filesize|larger than max/i.test(stderr)) return 'too_long';
+  return 'failed';
 }

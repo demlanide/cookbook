@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:live": "LADLE_LIVE=1 vitest run src/import/import.live.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",

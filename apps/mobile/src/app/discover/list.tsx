@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,9 +41,8 @@ export default function DiscoverListScreen() {
 
   const [counts, setCounts] = useState<DiscoverHome['categoryCounts']>();
   const latestCounts = list.data?.categoryCounts;
-  useEffect(() => {
-    if (latestCounts) setCounts(latestCounts);
-  }, [latestCounts]);
+  // Keeps the last counts while the next page loads, so the pills don't blink.
+  if (latestCounts && latestCounts !== counts) setCounts(latestCounts);
   const pills = visibleCategories(counts, category);
 
   const [head, tail] = params.title

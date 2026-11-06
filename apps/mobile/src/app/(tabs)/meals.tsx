@@ -22,6 +22,7 @@ import {
 import { Basket, Check, ChevronLeft, ChevronRight, Plus } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
+import { TabHeader } from '@/components/tab-header';
 import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import { listMeals, removeMeal, setMealLogged, type MealEntry } from '@/db/meals';
 import { getSettings } from '@/db/settings';
@@ -78,8 +79,9 @@ export default function MealsScreen() {
           gap: 14,
         }}
       >
-        <View style={styles.header}>
-          <View style={{ gap: 4, flex: 1 }}>
+        <TabHeader
+          title="Meals"
+          eyebrow={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Pressable
                 accessibilityRole="button"
@@ -99,17 +101,20 @@ export default function MealsScreen() {
                 <ChevronRight size={14} color={color.muted} />
               </Pressable>
             </View>
-            <Display size={50} italic>
-              Meals
-            </Display>
-          </View>
-          {!weekEmpty && (
-            <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')} style={styles.shop}>
-              <Basket size={15} />
-              <Text style={styles.shopText}>Shop week</Text>
-            </Pressable>
-          )}
-        </View>
+          }
+          actions={
+            !weekEmpty && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.navigate('/groceries')}
+                style={styles.shop}
+              >
+                <Basket size={15} />
+                <Text style={styles.shopText}>Shop week</Text>
+              </Pressable>
+            )
+          }
+        />
 
         <View accessibilityRole="tablist" accessibilityLabel="Days" style={styles.days}>
           {days.map((d) => {
@@ -485,7 +490,6 @@ function SheetRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   shop: {
     height: 40,
     paddingHorizontal: 14,
@@ -495,7 +499,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    marginBottom: 8,
   },
   shopText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   days: { flexDirection: 'row', gap: 5 },

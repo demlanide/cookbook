@@ -9,7 +9,8 @@ import { DiscoverArt, Grid, TrendingCard } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
 import { Search } from '@/components/icons';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
-import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
+import { TabHeader } from '@/components/tab-header';
+import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { fetchHome, setFollow, useRemote } from '@/lib/discover';
@@ -52,12 +53,7 @@ export default function DiscoverScreen() {
           gap: 18,
         }}
       >
-        <View style={{ gap: 4 }}>
-          <Eyebrow>{data?.edits.length ? 'Curated weekly' : 'What people are saving'}</Eyebrow>
-          <Display size={50} italic>
-            Discover
-          </Display>
-        </View>
+        <TabHeader eyebrow={data?.edits.length ? 'Curated weekly' : 'What people are saving'} title="Discover" />
 
         <Pressable
           accessibilityRole="search"

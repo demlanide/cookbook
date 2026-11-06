@@ -8,7 +8,8 @@ import { AISLES, STAPLES } from '@ladle/shared';
 
 import { Basket, Check, Plus, ShareIcon } from '@/components/icons';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
-import { Chip, CircleButton, Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
+import { TabHeader } from '@/components/tab-header';
+import { Chip, CircleButton, Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import {
   addManualItem,
   clearChecked,
@@ -79,19 +80,17 @@ export default function GroceriesScreen() {
           gap: 18,
         }}
       >
-        <View style={styles.header}>
-          <View style={{ gap: 4 }}>
-            <Eyebrow>{eyebrow}</Eyebrow>
-            <Display size={50} italic>
-              Groceries
-            </Display>
-          </View>
-          {items.length > 0 && (
-            <CircleButton onPress={share} accessibilityLabel="Share list" style={{ marginBottom: 6 }}>
-              <ShareIcon />
-            </CircleButton>
-          )}
-        </View>
+        <TabHeader
+          eyebrow={eyebrow}
+          title="Groceries"
+          actions={
+            items.length > 0 && (
+              <CircleButton onPress={share} accessibilityLabel="Share list">
+                <ShareIcon />
+              </CircleButton>
+            )
+          }
+        />
 
         {items.length > 0 && (
           <View style={{ gap: 8 }}>
@@ -257,7 +256,6 @@ function Staples({ settings }: { settings: Settings }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   progress: { height: 4, borderRadius: 2, backgroundColor: color.borderSoft, overflow: 'hidden' },
   addRow: {
     height: 54,

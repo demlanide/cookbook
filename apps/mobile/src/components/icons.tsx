@@ -107,3 +107,5 @@ export function Star(p: IconProps & { filled?: boolean }) {
 }
 export const Compass = (p: IconProps) =>
   stroke(p, ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'm15.5 8.5-2 5-5 2 2-5z'], 1.6);
+export const Person = (p: IconProps) =>
+  stroke(p, ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4.5 20a7.5 7.5 0 0 1 15 0'], 1.7);

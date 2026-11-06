@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -150,8 +150,9 @@ export function Sheet({
   const bottomPad = Math.max(insets.bottom, 20) + 16;
   // Kept mounted while it slides away.
   const [mounted, setMounted] = useState(visible);
-  const shown = useRef(new Animated.Value(0)).current;
-  const lift = useRef(new Animated.Value(0)).current;
+  if (visible && !mounted) setMounted(true);
+  const [shown] = useState(() => new Animated.Value(0));
+  const [lift] = useState(() => new Animated.Value(0));
   const translateY = useMemo(
     () => Animated.add(lift, shown.interpolate({ inputRange: [0, 1], outputRange: [480, 0] })),
     [lift, shown],
@@ -159,7 +160,6 @@ export function Sheet({
 
   useEffect(() => {
     if (visible) {
-      setMounted(true);
       Animated.timing(shown, {
         toValue: 1,
         duration: 240,

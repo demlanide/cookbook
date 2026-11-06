@@ -178,6 +178,7 @@ let body = [
   one('plan'),
   one('track'),
   one('feat'),
+  ...(ds.wid ? [ms.wid ? both('wid') : one('wid')] : []),
   both('stmt'),
   one('price'),
   one('journal'),
@@ -192,6 +193,11 @@ let body = [
 
 // The logo (an SVG on the canvas) is served from the site root.
 const LOGO = { '5b2296ad162a522ca2b86ca6a097dd1a': '/logo.svg', fbe611c008cde7a56c4fe351aeb07010: '/icon.svg' };
+// Sections drawn twice (desktop and phone) keep their anchor id on the first copy only.
+for (const id of ['widgets']) {
+  const first = body.indexOf(`id="${id}"`);
+  if (first >= 0) body = body.slice(0, first + 1) + body.slice(first + 1).replaceAll(` id="${id}"`, '');
+}
 for (const [id, path] of Object.entries(LOGO)) body = body.replaceAll(`/_blob/${id}`, path);
 for (const [id, name] of Object.entries(IMG)) body = body.replaceAll(`/_blob/${id}`, `/img/${name}.jpg`);
 if (body.includes('/_blob/')) throw new Error('an image was not mapped');

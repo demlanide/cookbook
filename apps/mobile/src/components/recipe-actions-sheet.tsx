@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { SLOT_LABEL, ingredientAmount, parseDay, shortDow, type Recipe } from '@ladle/shared';
 
@@ -72,8 +72,13 @@ export function RecipeActionsSheet({
     close();
     setTimeout(async () => {
       if (router.canGoBack()) router.back();
-      await deleteRecipe(db, recipe.id);
-      deleteCoverImage(recipe.imageUri);
+      try {
+        await deleteRecipe(db, recipe.id);
+        deleteCoverImage(recipe.imageUri);
+      } catch (err) {
+        // Shouldn't happen; if it does, say what went wrong instead of silently keeping the recipe.
+        Alert.alert('Couldn’t delete the recipe', err instanceof Error ? err.message : String(err));
+      }
     }, 220);
   };
 

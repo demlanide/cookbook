@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -23,7 +23,7 @@ import { Basket, Check, ChevronLeft, ChevronRight, Plus } from '@/components/ico
 import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
-import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
+import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import { WaterCard } from '@/components/water-card';
 import { groceriesFromMeal, listMeals, removeMeal, setMealLogged, type MealEntry } from '@/db/meals';
 import { getSettings, setWater } from '@/db/settings';
@@ -79,9 +79,13 @@ export default function MealsScreen() {
   const weekEmpty = meals.length === 0;
 
   const shiftWeek = (n: number) => {
-    setWeek(addDays(week, 7 * n));
+    setWeek((w) => addDays(w, 7 * n));
     setPicked(null);
   };
+  const thisWeek = weekStart(new Date());
+  const weeksAway = Math.round((week.getTime() - thisWeek.getTime()) / (7 * 86_400_000));
+  const relative =
+    weeksAway === 0 ? 'This week' : weeksAway === 1 ? 'Next week' : weeksAway === -1 ? 'Last week' : null;
 
   return (
     <View style={styles.screen}>
@@ -95,27 +99,7 @@ export default function MealsScreen() {
       >
         <TabHeader
           title="Meals"
-          eyebrow={
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Previous week"
-                hitSlop={10}
-                onPress={() => shiftWeek(-1)}
-              >
-                <ChevronLeft size={14} color={color.muted} />
-              </Pressable>
-              <Eyebrow>Week of {weekLabel(week)}</Eyebrow>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Next week"
-                hitSlop={10}
-                onPress={() => shiftWeek(1)}
-              >
-                <ChevronRight size={14} color={color.muted} />
-              </Pressable>
-            </View>
-          }
+          eyebrow={relative ?? `Week of ${weekLabel(week)}`}
           actions={
             !weekEmpty && (
               <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')} style={styles.shop}>
@@ -126,37 +110,71 @@ export default function MealsScreen() {
           }
         />
 
-        <View accessibilityRole="tablist" accessibilityLabel="Days" style={styles.days}>
-          {days.map((d) => {
-            const key = dayKey(d);
-            const on = key === selected;
-            const list = meals.filter((m) => m.day === key);
-            const total = sum(list, 'kcal');
-            const pct = settings.tracking ? Math.min(1, total / goal) : Math.min(1, list.length / 4);
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${dayTitle(d, today)}, ${list.length ? `${fmt(total)} kcal planned` : 'nothing planned'}`}
-                onPress={() => setPicked(key)}
-                style={[styles.day, on ? styles.dayOn : null, key === todayKey && !on && { borderColor: color.ink }]}
-              >
-                <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
-                <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
-                <View style={[styles.dayTrack, { backgroundColor: on ? '#4A4A48' : color.borderSoft }]}>
-                  <View
-                    style={{
-                      width: `${Math.round(pct * 100)}%`,
-                      height: 3,
-                      backgroundColor: on ? color.onInk : color.accent,
-                    }}
-                  />
-                </View>
-              </Pressable>
-            );
-          })}
+        <View style={styles.weekRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous week"
+            hitSlop={8}
+            onPress={() => shiftWeek(-1)}
+            style={styles.weekBtn}
+          >
+            <ChevronLeft size={16} />
+          </Pressable>
+          <Text style={styles.weekText}>{weekLabel(week)}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next week"
+            hitSlop={8}
+            onPress={() => shiftWeek(1)}
+            style={styles.weekBtn}
+          >
+            <ChevronRight size={16} />
+          </Pressable>
+          {weeksAway !== 0 && (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => shiftWeek(-weeksAway)}
+              style={{ marginLeft: 'auto' }}
+            >
+              <Text style={type.link}>This week</Text>
+            </Pressable>
+          )}
         </View>
+
+        <WeekSwipe onSwipe={shiftWeek}>
+          <View accessibilityRole="tablist" accessibilityLabel="Days" style={styles.days}>
+            {days.map((d) => {
+              const key = dayKey(d);
+              const on = key === selected;
+              const list = meals.filter((m) => m.day === key);
+              const total = sum(list, 'kcal');
+              const pct = settings.tracking ? Math.min(1, total / goal) : Math.min(1, list.length / 4);
+              return (
+                <Pressable
+                  key={key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${dayTitle(d, today)}, ${list.length ? `${fmt(total)} kcal planned` : 'nothing planned'}`}
+                  onPress={() => setPicked(key)}
+                  style={[styles.day, on ? styles.dayOn : null, key === todayKey && !on && { borderColor: color.ink }]}
+                >
+                  <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
+                  <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
+                  <View style={[styles.dayTrack, { backgroundColor: on ? '#4A4A48' : color.borderSoft }]}>
+                    <View
+                      style={{
+                        width: `${Math.round(pct * 100)}%`,
+                        height: 3,
+                        backgroundColor: on ? color.onInk : color.accent,
+                      }}
+                    />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </WeekSwipe>
 
         {weekEmpty ? (
           <>
@@ -544,6 +562,17 @@ const styles = StyleSheet.create({
   },
   shopText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   days: { flexDirection: 'row', gap: 5 },
+  weekRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -6 },
+  weekBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: color.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weekText: { fontFamily: font.medium, fontSize: 14, color: color.ink, minWidth: 110, textAlign: 'center' },
   day: {
     flex: 1,
     height: 70,
@@ -633,3 +662,40 @@ const styles = StyleSheet.create({
   logText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   sheetRow: { minHeight: 56, justifyContent: 'center', gap: 1, borderBottomWidth: 1, borderBottomColor: color.line },
 });
+
+/**
+ * Swipe the week strip sideways to go to the next or previous week. The strip follows the
+ * finger, then slides in from the side it came from.
+ */
+function WeekSwipe({ onSwipe, children }: { onSwipe: (n: number) => void; children: React.ReactNode }) {
+  const [x] = useState(() => new Animated.Value(0));
+  const [responder] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_, g) => x.setValue(g.dx),
+      onPanResponderRelease: (_, g) => {
+        const n = g.dx < -50 || g.vx < -0.5 ? 1 : g.dx > 50 || g.vx > 0.5 ? -1 : 0;
+        if (n === 0) {
+          Animated.spring(x, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+          return;
+        }
+        Animated.timing(x, { toValue: -n * 360, duration: 140, useNativeDriver: true }).start(() => {
+          onSwipe(n);
+          x.setValue(n * 360);
+          Animated.timing(x, {
+            toValue: 0,
+            duration: 200,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }).start();
+        });
+      },
+      onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
+    }),
+  );
+  return (
+    <Animated.View {...responder.panHandlers} style={{ transform: [{ translateX: x }] }}>
+      {children}
+    </Animated.View>
+  );
+}

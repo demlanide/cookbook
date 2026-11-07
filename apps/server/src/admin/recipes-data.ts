@@ -28,6 +28,7 @@ export const STATUS_TABS = [
   ['needs_review', 'Needs review'],
   ['failed', 'Failed'],
   ['hidden', 'Hidden'],
+  ['reported', 'Reported'],
 ] as const;
 export type StatusTab = (typeof STATUS_TABS)[number][0];
 
@@ -61,6 +62,8 @@ export type RecipeRow = {
   created_via: string;
   version: number;
   merged_into: string | null;
+  /** Reports took it out of Discover; its status before, to restore when they're dismissed. */
+  hidden_by_reports: string | null;
   save_count: number;
   created_at: string;
   updated_at: string;
@@ -108,7 +111,9 @@ export function listRecipes(
 ): { total: number; items: ListItem[] } {
   const where = ['r.merged_into IS NULL'];
   const params: unknown[] = [];
-  if (q.status && q.status !== 'all') {
+  if (q.status === 'reported') {
+    where.push('r.id IN (SELECT recipe_id FROM discover_reports WHERE resolved_at IS NULL)');
+  } else if (q.status && q.status !== 'all') {
     where.push('r.status = ?');
     params.push(q.status);
   }
@@ -154,7 +159,17 @@ export function libraryStats(db: Db, now = Date.now()) {
     needsReview: one(
       `SELECT count(*) AS n FROM discover_recipes WHERE status = 'needs_review' AND merged_into IS NULL`,
     ),
+    reported: openReportCount(db),
   };
+}
+
+/** Recipes with reports nobody has looked at yet (the Reported tab and the menu badge). */
+export function openReportCount(db: Db): number {
+  return (
+    db.prepare('SELECT count(DISTINCT recipe_id) AS n FROM discover_reports WHERE resolved_at IS NULL').get() as {
+      n: number;
+    }
+  ).n;
 }
 
 export function findByRcp(db: Db, rcpId: string): RecipeRow | null {
@@ -178,6 +193,19 @@ export type RecipeDetail = {
   history: AuditRow[];
   openClaim: { id: string; action: string; created_at: string } | null;
   mergedInto: string | null;
+  /** Reports from people in Discover that nobody has handled yet, newest first. */
+  reports: OpenReport[];
+};
+
+export type OpenReport = { reason: string; note: string | null; created_at: string };
+
+export const REPORT_REASON_LABEL: Record<string, string> = {
+  offensive: 'Offensive or inappropriate',
+  spam: 'Spam or not a recipe',
+  not_a_recipe: 'Not a recipe',
+  wrong_info: 'Wrong or dangerous information',
+  copyright: 'Copyright',
+  other: 'Something else',
 };
 
 export function recipeDetail(db: Db, rcpId: string, now = Date.now()): RecipeDetail | null {
@@ -244,6 +272,12 @@ export function recipeDetail(db: Db, rcpId: string, now = Date.now()): RecipeDet
     history: auditFor(db, 'recipe', row.rcp_id),
     openClaim,
     mergedInto: merged,
+    reports: db
+      .prepare(
+        `SELECT reason, note, created_at FROM discover_reports WHERE recipe_id = ? AND resolved_at IS NULL
+         ORDER BY created_at DESC`,
+      )
+      .all(row.id) as OpenReport[],
   };
 }
 
@@ -287,6 +321,10 @@ export function setRecipeFlags(
     nowIso(),
     before.id,
   );
+  // Deciding on a reported recipe handles its reports: hidden, or kept in Discover.
+  if (change.status === 'hidden' || change.status === 'live') {
+    resolveReports(db, admin, before.id, change.status === 'hidden' ? 'hidden' : 'kept');
+  }
   const after = mustFind(db, rcpId);
   const action =
     change.status === 'live'
@@ -300,6 +338,42 @@ export function setRecipeFlags(
           : 'recipe.discover_eligible';
   audit(db, admin, action, { type: 'recipe', id: rcpId }, snap(before), snap(after));
   return after;
+}
+
+function resolveReports(db: Db, admin: Admin, recipeId: string, resolution: string): number {
+  const at = nowIso();
+  db.prepare('UPDATE discover_recipes SET hidden_by_reports = NULL WHERE id = ?').run(recipeId);
+  return db
+    .prepare(
+      `UPDATE discover_reports SET resolved_at = ?, resolved_by = ?, resolution = ?
+       WHERE recipe_id = ? AND resolved_at IS NULL`,
+    )
+    .run(at, admin.id, resolution, recipeId).changes;
+}
+
+/**
+ * The reports were wrong: they're closed, and a recipe they took out of Discover goes back to
+ * how it was.
+ */
+export function dismissReports(db: Db, admin: Admin, rcpId: string): RecipeRow {
+  const before = mustFind(db, rcpId);
+  db.transaction(() => {
+    if (before.hidden_by_reports && before.status === 'needs_review') {
+      db.prepare('UPDATE discover_recipes SET status = ?, updated_at = ? WHERE id = ?').run(
+        before.hidden_by_reports,
+        nowIso(),
+        before.id,
+      );
+    }
+    const closed = resolveReports(db, admin, before.id, 'dismissed');
+    if (closed === 0) throw new RecipeActionError('No open reports on this recipe');
+    const after = mustFind(db, rcpId);
+    audit(db, admin, 'recipe.reports_dismissed', { type: 'recipe', id: rcpId }, snap(before), {
+      ...snap(after),
+      reports: closed,
+    });
+  })();
+  return mustFind(db, rcpId);
 }
 
 export type RecipeEdit = {
@@ -467,6 +541,7 @@ export function recipeJson(d: RecipeDetail) {
     versions: d.versions,
     openClaim: d.openClaim,
     mergedInto: d.mergedInto,
+    reports: d.reports.map((r) => ({ reason: r.reason, note: r.note, at: r.created_at })),
     parsedAt: r.created_at,
     updatedAt: r.updated_at,
   };

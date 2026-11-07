@@ -22,6 +22,7 @@ import {
   type Step,
 } from '@dinnershelf/shared';
 
+import { audit } from './admin/audit';
 import { orderedEdits } from './admin/collections-rank';
 import { newRcpId, snapshotVersion } from './admin/rcp';
 import { coverRoute } from './covers';
@@ -488,4 +489,72 @@ export function createEdit(db: Db, input: { title: string; blurb: string; recipe
     );
   })();
   return id;
+}
+
+// ---------- Reports (App Store guideline 1.2) ----------
+
+export const REPORT_REASONS = ['offensive', 'spam', 'not_a_recipe', 'copyright', 'wrong_info', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** Different people reporting a recipe before it leaves Discover until someone looks. */
+export const REPORTS_TO_HIDE = 3;
+/** Reports one person (account, device or address) can send in a day. */
+export const REPORTS_PER_DAY = 10;
+
+/**
+ * Anyone can report a Discover recipe. One open report per person and recipe (sending again is
+ * fine and changes nothing). Once {@link REPORTS_TO_HIDE} different people report it, it leaves
+ * Discover and waits in the admin's review queue.
+ */
+export function reportRecipe(
+  db: Db,
+  input: { recipeId: string; reason: ReportReason; note: string | null; subject: string },
+  now = Date.now(),
+): 'ok' | 'not_found' | 'too_many' {
+  const recipe = db.prepare('SELECT id, rcp_id, status FROM discover_recipes WHERE id = ?').get(input.recipeId) as
+    { id: string; rcp_id: string; status: string } | undefined;
+  if (!recipe) return 'not_found';
+  const already = db
+    .prepare('SELECT 1 FROM discover_reports WHERE recipe_id = ? AND subject = ? AND resolved_at IS NULL')
+    .get(recipe.id, input.subject);
+  if (already) return 'ok';
+  if (recipe.status !== 'live') return 'not_found';
+  const today = (
+    db
+      .prepare('SELECT count(*) AS n FROM discover_reports WHERE subject = ? AND created_at >= ?')
+      .get(input.subject, new Date(now - 86_400_000).toISOString()) as { n: number }
+  ).n;
+  if (today >= REPORTS_PER_DAY) return 'too_many';
+
+  const at = new Date(now).toISOString();
+  db.transaction(() => {
+    db.prepare(
+      'INSERT INTO discover_reports (id, recipe_id, reason, note, subject, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(randomUUID(), recipe.id, input.reason, input.note?.trim() || null, input.subject, at);
+    const reporters = (
+      db
+        .prepare(
+          'SELECT count(DISTINCT subject) AS n FROM discover_reports WHERE recipe_id = ? AND resolved_at IS NULL',
+        )
+        .get(recipe.id) as { n: number }
+    ).n;
+    if (reporters >= REPORTS_TO_HIDE) {
+      db.prepare(
+        `UPDATE discover_recipes SET status = 'needs_review', hidden_by_reports = status, updated_at = ? WHERE id = ?`,
+      ).run(at, recipe.id);
+      audit(
+        db,
+        null,
+        'recipe.reported_out',
+        { type: 'recipe', id: recipe.rcp_id },
+        { status: 'live' },
+        {
+          status: 'needs_review',
+          reporters,
+        },
+      );
+      console.log(`discover: ${recipe.rcp_id} left Discover after ${reporters} reports`);
+    }
+  })();
+  return 'ok';
 }

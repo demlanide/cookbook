@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import type { SQLiteDatabase } from 'expo-sqlite';
+import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 
 import type {
@@ -10,10 +10,11 @@ import type {
   DiscoverRecipe,
   DiscoverSort,
   EditDetail,
+  SourcePlatform,
 } from '@dinnershelf/shared';
 
 import { findRecipeBySourceUrl, insertRecipe } from '@/db/repo';
-import { getSettings } from '@/db/settings';
+import { getSettings, saveSettings } from '@/db/settings';
 
 import { track } from './events';
 import { getToken } from './session';
@@ -27,7 +28,41 @@ async function get<T>(path: string, withToken = false): Promise<T> {
   return json;
 }
 
-export const fetchHome = () => get<DiscoverHome>('/discover', true);
+// ---------- Creators hidden on this phone ----------
+
+/** The same key the server uses for a creator: "platform:handle", lowercase. */
+export const creatorKey = (platform: SourcePlatform, creator: string) => `${platform}:${creator.toLowerCase()}`;
+
+let hidden = new Set<string>();
+let hiddenLoaded = false;
+let hiddenVersion = 0;
+const hiddenListeners = new Set<() => void>();
+
+async function loadHidden(db: SQLiteDatabase) {
+  if (hiddenLoaded) return;
+  hidden = new Set((await getSettings(db)).hiddenCreators);
+  hiddenLoaded = true;
+}
+
+/** Leaves a creator's recipes out of Discover on this phone (kept in settings, not synced). */
+export async function hideCreator(db: SQLiteDatabase, platform: SourcePlatform, creator: string) {
+  await loadHidden(db);
+  hidden.add(creatorKey(platform, creator));
+  await saveSettings(db, { hiddenCreators: [...hidden] });
+  hiddenVersion++;
+  for (const l of hiddenListeners) l();
+}
+
+const shown = (c: Pick<DiscoverCard, 'platform' | 'creator'>) =>
+  !c.creator || !hidden.has(creatorKey(c.platform, c.creator));
+
+export const fetchHome = () =>
+  get<DiscoverHome>('/discover', true).then((h) => ({
+    ...h,
+    trending: h.trending.filter(shown),
+    quick: h.quick.filter(shown),
+    creators: h.creators.filter((c) => !hidden.has(c.key.toLowerCase())),
+  }));
 
 export function fetchList(q: {
   category?: DiscoverCategory;
@@ -44,7 +79,7 @@ export function fetchList(q: {
   }
   return get<{ total: number; items: DiscoverCard[]; categoryCounts?: DiscoverHome['categoryCounts'] }>(
     `/discover/list?${params}`,
-  );
+  ).then((l) => ({ ...l, items: l.items.filter(shown) }));
 }
 
 /** Ingredients Discover's recipes use most, offered as chips in "Use what I have". */
@@ -52,8 +87,33 @@ export const fetchIngredients = () =>
   get<{ ingredients: string[] }>('/discover/ingredients').then((r) => r.ingredients);
 
 export const fetchRecipe = (id: string) =>
-  get<{ recipe: DiscoverRecipe }>(`/discover/recipes/${id}`).then((r) => r.recipe);
-export const fetchEdit = (id: string) => get<{ edit: EditDetail }>(`/discover/edits/${id}`).then((r) => r.edit);
+  get<{ recipe: DiscoverRecipe }>(`/discover/recipes/${id}`).then(({ recipe }) => ({
+    ...recipe,
+    moreFromCreator: recipe.moreFromCreator.filter(shown),
+  }));
+export const fetchEdit = (id: string) =>
+  get<{ edit: EditDetail }>(`/discover/edits/${id}`).then(({ edit }) => ({
+    ...edit,
+    recipes: edit.recipes.filter(shown),
+  }));
+
+export const REPORT_REASONS = [
+  ['offensive', 'Offensive or inappropriate'],
+  ['spam', 'Spam or not a recipe'],
+  ['wrong_info', 'Wrong or dangerous information'],
+  ['copyright', 'Copyright'],
+  ['other', 'Something else'],
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number][0];
+
+/** Reports a Discover recipe for the team to look at. Throws OfflineError when offline. */
+export async function reportRecipe(id: string, reason: ReportReason, note: string) {
+  const { status, json } = await request('POST', `/discover/recipes/${id}/report`, {
+    token: await getToken(),
+    body: { reason, ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}) },
+  });
+  if (status !== 200) throw new Error(json?.message ?? 'Couldn’t send that. Try again.');
+}
 
 /**
  * After saving a recipe imported from a public link: it goes live in Discover with credit.
@@ -118,28 +178,41 @@ export async function sendCreatorRequest(
 
 /** Loads remote data for a screen; `reload` retries after an error. */
 export function useRemote<T>(load: () => Promise<T>, deps: unknown[]) {
+  const db = useSQLiteContext();
   const [state, setState] = useState<{ data?: T; error?: string; loading: boolean }>({ loading: true });
   const [attempt, setAttempt] = useState(0);
+  // Hiding a creator loads Discover again without them.
+  const [hiddenSeen, setHiddenSeen] = useState(hiddenVersion);
+  useEffect(() => {
+    const changed = () => setHiddenSeen(hiddenVersion);
+    hiddenListeners.add(changed);
+    return () => {
+      hiddenListeners.delete(changed);
+    };
+  }, []);
   useEffect(() => {
     let alive = true;
-    load().then(
-      (data) => alive && setState({ data, loading: false }),
-      (err) =>
-        alive &&
-        setState((s) => ({
-          data: s.data,
-          loading: false,
-          error:
-            err instanceof OfflineError
-              ? 'Can’t reach Dinner Shelf. Check your connection.'
-              : 'Couldn’t load this. Try again.',
-        })),
-    );
+    loadHidden(db)
+      .catch(() => undefined)
+      .then(load)
+      .then(
+        (data) => alive && setState({ data, loading: false }),
+        (err) =>
+          alive &&
+          setState((s) => ({
+            data: s.data,
+            loading: false,
+            error:
+              err instanceof OfflineError
+                ? 'Can’t reach Dinner Shelf. Check your connection.'
+                : 'Couldn’t load this. Try again.',
+          })),
+      );
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, ...deps]);
+  }, [db, attempt, hiddenSeen, ...deps]);
   const reload = useCallback(() => {
     setState((s) => ({ ...s, loading: true, error: undefined }));
     setAttempt((n) => n + 1);

@@ -25,7 +25,13 @@ export function navBadges(db: Db): Partial<Record<Screen, number>> {
       n: number;
     }
   ).n;
-  return open ? { claims: open } : {};
+  // Recipes people reported in Discover that nobody has looked at yet.
+  const reported = (
+    db.prepare('SELECT count(DISTINCT recipe_id) AS n FROM discover_reports WHERE resolved_at IS NULL').get() as {
+      n: number;
+    }
+  ).n;
+  return { ...(open ? { claims: open } : {}), ...(reported ? { recipes: reported } : {}) };
 }
 
 /** Renders a screen inside the admin shell. */

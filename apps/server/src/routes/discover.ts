@@ -20,12 +20,20 @@ import {
   listCreatorRequests,
   listDiscover,
   publishImport,
+  REPORT_REASONS,
+  reportRecipe,
   resolveCreatorRequest,
   setFollow,
 } from '../discover';
 import { claimRef } from '../admin/claims-data';
 import { claimEmail, type SendEmail } from '../email';
+import { usageSubject } from '../plan';
 import { bearer, requireUser, type Env } from './account';
+
+const Report = z.object({
+  reason: z.enum(REPORT_REASONS),
+  note: z.string().max(500).optional(),
+});
 
 const ListQuery = z.object({
   category: z.enum(DISCOVER_CATEGORIES).optional(),
@@ -131,6 +139,24 @@ export function discoverRoutes({
     const body = (await c.req.json().catch(() => null)) as { collection?: unknown } | null;
     const collection = typeof body?.collection === 'string' && body.collection.length < 80 ? body.collection : null;
     countSave(db, c.req.param('id'), collection ? `discover:${collection}` : 'discover');
+    return c.json({ ok: true });
+  });
+
+  /** Anyone can report a recipe (App Store guideline 1.2). Who reported isn't shown to anyone. */
+  r.post('/discover/recipes/:id/report', async (c) => {
+    const body = Report.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, message: 'Pick a reason' }, 400);
+    const user = userForToken(db, bearer(c));
+    const ip = c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
+    const result = reportRecipe(db, {
+      recipeId: c.req.param('id'),
+      reason: body.data.reason,
+      note: body.data.note ?? null,
+      subject: usageSubject(user?.id ?? null, c.req.header('x-ds-device'), ip),
+    });
+    if (result === 'not_found') return c.json({ ok: false, message: 'Not in Discover' }, 404);
+    if (result === 'too_many')
+      return c.json({ ok: false, message: 'That’s a lot of reports today. Try tomorrow.' }, 429);
     return c.json({ ok: true });
   });
 

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { can, requireScreen, type AdminEnv } from '../auth';
 import { back, flash, render, type AdminDeps } from '../page';
 import {
+  dismissReports,
   editRecipe,
   ingredientLine,
   libraryStats,
@@ -15,6 +16,7 @@ import {
   recipeDetail,
   recipeJson,
   RecipeActionError,
+  REPORT_REASON_LABEL,
   reparseRecipe,
   setRecipeFlags,
   STATUS_TABS,
@@ -116,7 +118,11 @@ export function recipesRoutes({ db, importDeps }: AdminDeps) {
         <div style="display: flex; flex-wrap: wrap; gap: 8px">
           <Segments
             label="Status"
-            items={STATUS_TABS.map(([id, label]) => ({ label, href: href({ status: id }), on: q.status === id }))}
+            items={STATUS_TABS.map(([id, label]) => ({
+              label: id === 'reported' && stats.reported ? `${label} · ${num(stats.reported)}` : label,
+              href: href({ status: id }),
+              on: q.status === id,
+            }))}
           />
           <Segments
             label="Source"
@@ -220,6 +226,14 @@ export function recipesRoutes({ db, importDeps }: AdminDeps) {
       c.req.param('rcp'),
       () => setRecipeFlags(db, c.get('admin'), c.req.param('rcp'), { status: 'live' }),
       'Back to live',
+    ),
+  );
+  r.post('/admin/recipes/:rcp/dismiss-reports', (c) =>
+    act(
+      c,
+      c.req.param('rcp'),
+      () => dismissReports(db, c.get('admin'), c.req.param('rcp')),
+      'Reports dismissed: it stays as it was',
     ),
   );
   r.post('/admin/recipes/:rcp/eligible', async (c) => {
@@ -360,6 +374,9 @@ export function recipesRoutes({ db, importDeps }: AdminDeps) {
       }
     });
   });
+  r.post('/admin/v1/recipes/:rcp/dismiss-reports', (c) =>
+    json(c, () => dismissReports(db, c.get('admin'), c.req.param('rcp'))),
+  );
   r.post('/admin/v1/recipes/:rcp/reparse', (c) =>
     json(c, () => reparseRecipe(db, c.get('admin'), c.req.param('rcp'), importDeps)),
   );
@@ -435,9 +452,52 @@ const ACTION_LABEL: Record<string, string> = {
   'recipe.reparse_failed': 'Re-parse failed',
   'recipe.merge': 'Merged into another recipe',
   'recipe.merged_in': 'A duplicate was merged in',
+  'recipe.reported_out': 'Left Discover after reports',
+  'recipe.reports_dismissed': 'Reports dismissed',
   'import.create': 'Imported from the admin',
   'import.update': 'Re-imported from the admin',
 };
+
+/** Open reports from people in Discover, and what to do about them. */
+function Reports({ d, canEdit, rcp }: { d: RecipeDetail; canEdit: boolean; rcp: string }) {
+  const r = d.row;
+  return (
+    <section
+      aria-label="Reports"
+      style={`display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: ${C.badBg}`}
+    >
+      <span style={`font-size: 13px; font-weight: 600; color: ${C.bad}`}>
+        {d.reports.length} open {d.reports.length === 1 ? 'report' : 'reports'}
+        {r.hidden_by_reports && r.status === 'needs_review' ? ' · taken out of Discover until you decide' : ''}
+      </span>
+      {d.reports.map((x) => (
+        <span style="display: flex; flex-direction: column; gap: 1px; font-size: 13px">
+          <span>
+            <strong>{REPORT_REASON_LABEL[x.reason] ?? x.reason}</strong>
+            <span class="muted"> · {dateTime(x.created_at)}</span>
+          </span>
+          {x.note ? <span class="muted">“{x.note}”</span> : null}
+        </span>
+      ))}
+      {canEdit && !r.merged_into ? (
+        <span style="display: flex; flex-wrap: wrap; gap: 8px">
+          <ActionButton
+            action={`/admin/recipes/${rcp}/dismiss-reports`}
+            label={r.hidden_by_reports && r.status === 'needs_review' ? 'Dismiss and put back' : 'Dismiss reports'}
+          />
+          {r.status !== 'hidden' && r.status !== 'removed' ? (
+            <ActionButton
+              action={`/admin/recipes/${rcp}/hide`}
+              label="Hide recipe"
+              tone="danger"
+              confirm="Hide this recipe? It leaves search and Discover; people who saved it keep it."
+            />
+          ) : null}
+        </span>
+      ) : null}
+    </section>
+  );
+}
 
 function DetailCard({
   d,
@@ -507,6 +567,7 @@ function DetailCard({
           Open creator claim ({d.openClaim.action.replace(/_/g, ' ')}) since {day(d.openClaim.created_at)} → review it
         </a>
       ) : null}
+      {d.reports.length ? <Reports d={d} canEdit={canEdit} rcp={rcp} /> : null}
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
         {stats.map(([k, v]) => (
           <span style="display: flex; flex-direction: column; gap: 2px">

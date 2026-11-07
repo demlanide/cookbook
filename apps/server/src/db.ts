@@ -361,6 +361,25 @@ const MIGRATIONS: string[] = [
   -- Premium by the month as well as by the year (for revenue: MRR, ARR).
   ALTER TABLE subscriptions ADD COLUMN interval TEXT;
   `,
+  `
+  -- Reports from anyone in Discover (App Store guideline 1.2). Anonymous: the subject (account,
+  -- device or address) is kept only to limit reports and count distinct reporters.
+  CREATE TABLE discover_reports (
+    id TEXT PRIMARY KEY NOT NULL,
+    recipe_id TEXT NOT NULL REFERENCES discover_recipes (id) ON DELETE CASCADE,
+    reason TEXT NOT NULL,
+    note TEXT,
+    subject TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    resolved_at TEXT,
+    resolved_by TEXT,
+    resolution TEXT
+  );
+  CREATE INDEX discover_reports_open ON discover_reports (recipe_id) WHERE resolved_at IS NULL;
+  CREATE INDEX discover_reports_subject ON discover_reports (subject, created_at);
+  -- Reports took the recipe out of Discover: its status before, to put it back when they're dismissed.
+  ALTER TABLE discover_recipes ADD COLUMN hidden_by_reports TEXT;
+  `,
 ];
 
 export function openDb(file: string): Db {

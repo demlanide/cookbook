@@ -39,6 +39,8 @@ export type Settings = {
   water: Record<string, number>;
   /** People the cook feeds, themselves included: everyone eats a portion, the log counts one. */
   household: number;
+  /** Creators whose recipes Discover leaves out on this phone ("platform:handle", lowercase). */
+  hiddenCreators: string[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: Settings = {
   waterGoal: 8,
   water: {},
   household: 1,
+  hiddenCreators: [],
 };
 
 export async function getSettings(db: SQLiteDatabase): Promise<Settings> {

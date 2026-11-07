@@ -21,6 +21,7 @@ import { DietWarning } from '@/components/diet-warning';
 import { ArchCard, DiscoverArt, Pill } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
 import { Bookmark, ChevronLeft, Play, ShareIcon } from '@/components/icons';
+import { ReportSheet } from '@/components/report-sheet';
 import { CircleButton, Display, Italic, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
@@ -60,6 +61,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
   const settings = useDbQuery(getSettings, []);
   const { save, savedId, sheet } = useDiscoverSave();
   const [tab, setTab] = useState<Tab>('ing');
+  const [reporting, setReporting] = useState(false);
   const local = savedId(r);
   const [head, tail] = splitTitle(r.title);
   const platform = SOURCE_LABEL[r.platform];
@@ -221,6 +223,9 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
               <Pressable accessibilityRole="link" hitSlop={6} onPress={() => router.push(`/discover/claim/${r.id}`)}>
                 <Text style={[type.link, { lineHeight: 24, color: color.muted }]}>Is this your recipe?</Text>
               </Pressable>
+              <Pressable accessibilityRole="button" hitSlop={6} onPress={() => setReporting(true)}>
+                <Text style={[type.link, { lineHeight: 24, color: color.muted }]}>Report</Text>
+              </Pressable>
             </View>
           </View>
 
@@ -254,6 +259,13 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
         </Pressable>
       </View>
       {sheet}
+      <ReportSheet
+        visible={reporting}
+        onClose={() => setReporting(false)}
+        recipe={r}
+        // Their recipes are hidden now, this one included.
+        onHidCreator={() => router.back()}
+      />
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,6 +31,8 @@ export default function CollectionScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [more, setMore] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
+  // Opened once the options sheet is gone; iOS can't show the share sheet over a closing one.
+  const shareAfterClose = useRef(false);
   if (!collections || !recipes) return <View style={styles.screen} />;
   const c = collections.find((x) => x.id === id);
   if (!c) return <View style={styles.screen} />;
@@ -175,7 +177,16 @@ export default function CollectionScreen() {
         </View>
       </ScrollView>
 
-      <Sheet visible={more} onClose={() => setMore(false)} label="Collection options">
+      <Sheet
+        visible={more}
+        onClose={() => setMore(false)}
+        afterClose={() => {
+          if (!shareAfterClose.current) return;
+          shareAfterClose.current = false;
+          share();
+        }}
+        label="Collection options"
+      >
         <Text style={{ fontFamily: font.display, fontSize: 24, color: color.ink }}>{c.name}</Text>
         {renaming !== null ? (
           <View style={{ gap: 10 }}>
@@ -205,8 +216,8 @@ export default function CollectionScreen() {
             <SheetRow
               label="Share collection"
               onPress={() => {
+                shareAfterClose.current = true;
                 setMore(false);
-                share();
               }}
             />
             <View style={styles.sheetRow}>

@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { SLOT_LABEL, ingredientAmount, parseDay, shortDow, type Recipe } from '@dinnershelf/shared';
@@ -31,27 +31,29 @@ export function RecipeActionsSheet({
   const [confirm, setConfirm] = useState(false);
   const planned = useDbQuery((d) => plannedMealsOf(d, recipe.id), [recipe.id]) ?? [];
 
-  const close = () => {
+  // What to do once the sheet has slid away: iOS can't open the editor, the share sheet or go back
+  // while this sheet is still closing (the screen would stop answering).
+  const next = useRef<(() => void) | null>(null);
+  const close = (then?: () => void) => {
+    next.current = then ?? null;
     setConfirm(false);
     onClose();
+  };
+  const afterClose = () => {
+    const then = next.current;
+    next.current = null;
+    then?.();
   };
 
   const lastCooked = recipe.lastCookedAt
     ? new Date(recipe.lastCookedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : null;
 
-  const edit = () => {
-    close();
-    router.push(`/recipe/${recipe.id}/edit`);
-  };
+  const edit = () => close(() => router.push(`/recipe/${recipe.id}/edit`));
 
-  const share = async () => {
-    close();
-    await Share.share({ message: recipeAsText(recipe) });
-  };
+  const share = () => close(() => void Share.share({ message: recipeAsText(recipe) }));
 
   const duplicate = async () => {
-    close();
     const id = randomUUID();
     await insertRecipe(
       db,
@@ -62,15 +64,16 @@ export function RecipeActionsSheet({
         imageUri: saveLocalCover(recipe.imageUri, id),
       },
     );
-    router.push(`/recipe/${id}`);
-    router.push(`/recipe/${id}/edit`);
+    close(() => {
+      router.push(`/recipe/${id}`);
+      router.push(`/recipe/${id}/edit`);
+    });
   };
 
   // Off the screen first (once the sheet has slid away), then out of the library, so the recipe
   // screen never shows a recipe that is gone.
-  const remove = () => {
-    close();
-    setTimeout(async () => {
+  const remove = () =>
+    close(async () => {
       if (router.canGoBack()) router.back();
       try {
         await deleteRecipe(db, recipe.id);
@@ -79,11 +82,15 @@ export function RecipeActionsSheet({
         // Shouldn't happen; if it does, say what went wrong instead of silently keeping the recipe.
         Alert.alert('Couldn’t delete the recipe', err instanceof Error ? err.message : String(err));
       }
-    }, 220);
-  };
+    });
 
   return (
-    <Sheet visible={visible} onClose={close} label={confirm ? 'Delete recipe?' : 'Recipe actions'}>
+    <Sheet
+      visible={visible}
+      onClose={() => close()}
+      afterClose={afterClose}
+      label={confirm ? 'Delete recipe?' : 'Recipe actions'}
+    >
       {confirm ? (
         <View style={{ gap: 12, paddingTop: 10 }}>
           <Display size={28}>
@@ -149,7 +156,7 @@ export function RecipeActionsSheet({
             <Trash size={20} color={color.accent} />
             <Text style={[styles.label, { color: color.accent, flex: 1 }]}>Delete recipe</Text>
           </Pressable>
-          <SecondaryButton label="Cancel" onPress={close} style={{ marginTop: 8 }} />
+          <SecondaryButton label="Cancel" onPress={() => close()} style={{ marginTop: 8 }} />
         </View>
       )}
     </Sheet>

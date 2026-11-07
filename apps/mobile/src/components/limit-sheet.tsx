@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useRef } from 'react';
 import { Text, View } from 'react-native';
 
 import { Check } from '@/components/icons';
@@ -24,8 +25,19 @@ export function LimitSheet({
   queuedUrl?: string | null;
 }) {
   const day = shortDay(resetsAt);
+  const toPaywall = useRef(false);
   return (
-    <Sheet visible={visible} onClose={onClose} label="Free AI uses used up">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      afterClose={() => {
+        // The paywall opens once this sheet is gone; iOS can't present it over a closing sheet.
+        if (!toPaywall.current) return;
+        toPaywall.current = false;
+        router.push('/paywall');
+      }}
+      label="Free AI uses used up"
+    >
       <View style={{ gap: 8, paddingTop: 6 }}>
         <Eyebrow>Free plan</Eyebrow>
         <Display size={30}>
@@ -65,8 +77,8 @@ export function LimitSheet({
       <PrimaryButton
         label="Unlimited AI · try 7 days free"
         onPress={() => {
+          toPaywall.current = true;
           onClose();
-          router.push('/paywall');
         }}
       />
       <SecondaryButton label={queuedUrl ? `Import it on ${day}` : 'Not now'} onPress={onClose} />

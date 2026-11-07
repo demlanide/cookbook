@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
   Keyboard,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Switch,
@@ -138,14 +139,25 @@ const KEYBOARD_EASE = Easing.bezier(0.2, 0.9, 0.3, 1);
 export function Sheet({
   visible,
   onClose,
+  afterClose,
   children,
   label,
 }: {
   visible: boolean;
   onClose: () => void;
+  /**
+   * Runs once the sheet is fully gone. Open the next sheet, a full-screen screen or the share sheet
+   * from here, not while this one is sliding away: iOS can't present over a closing modal, and the
+   * screen stops answering touches.
+   */
+  afterClose?: () => void;
   children: ReactNode;
   label: string;
 }) {
+  const afterCloseRef = useRef(afterClose);
+  useEffect(() => {
+    afterCloseRef.current = afterClose;
+  }, [afterClose]);
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 20) + 16;
   // Kept mounted while it slides away.
@@ -167,9 +179,17 @@ export function Sheet({
         useNativeDriver: true,
       }).start();
     } else {
-      Animated.timing(shown, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(
-        ({ finished }) => finished && setMounted(false),
-      );
+      Animated.timing(shown, {
+        toValue: 0,
+        duration: 180,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (!finished) return;
+        setMounted(false);
+        // iOS says when the modal is really gone (onDismiss); elsewhere, now is the moment.
+        if (Platform.OS !== 'ios') afterCloseRef.current?.();
+      });
     }
   }, [visible, shown]);
 
@@ -178,7 +198,12 @@ export function Sheet({
     if (!mounted) return;
     const above = (height: number) => -Math.max(0, height - (bottomPad - 16));
     const move = (to: number, duration?: number) =>
-      Animated.timing(lift, { toValue: to, duration: duration || 250, easing: KEYBOARD_EASE, useNativeDriver: true }).start();
+      Animated.timing(lift, {
+        toValue: to,
+        duration: duration || 250,
+        easing: KEYBOARD_EASE,
+        useNativeDriver: true,
+      }).start();
     const open = Keyboard.metrics();
     if (open) lift.setValue(above(open.height));
     const show = Keyboard.addListener('keyboardWillShow', (e) => move(above(e.endCoordinates.height), e.duration));
@@ -191,7 +216,14 @@ export function Sheet({
   }, [mounted, lift, bottomPad]);
 
   return (
-    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={mounted}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+      onDismiss={() => afterCloseRef.current?.()}
+      statusBarTranslucent
+    >
       <View style={styles.sheetRoot}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: shown }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />

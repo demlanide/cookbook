@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -35,6 +35,8 @@ import { color, font, space, type } from '@/theme';
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const sum = (xs: MealEntry[], k: 'kcal' | 'protein' | 'carbs' | 'fat') => xs.reduce((s, m) => s + (m[k] ?? 0), 0);
 
+const couldntRemove = () => Alert.alert('Couldn’t remove the meal', 'Please try again.');
+
 export default function MealsScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
@@ -42,16 +44,29 @@ export default function MealsScreen() {
   const [week, setWeek] = useState(() => weekStart(new Date()));
   const [picked, setPicked] = useState<string | null>(null);
   const [actions, setActions] = useState<MealEntry | null>(null);
-  // Taking a meal off the plan whose ingredients are on the grocery list: ask what to do with them.
+  // Taking a meal off the plan whose ingredients are on the grocery list, or that has leftovers:
+  // ask first. The question takes over the same sheet; iOS can't open a second sheet while the
+  // first one is still sliding away, and the screen would stop answering.
   const [removing, setRemoving] = useState<{ meal: MealEntry; count: number } | null>(null);
+  // What to do once the sheet is gone (open the cook screen…).
+  const next = useRef<(() => void) | null>(null);
+  const closeActions = (then?: () => void) => {
+    next.current = then ?? null;
+    setActions(null);
+    setRemoving(null);
+  };
+  const afterActionsClose = () => {
+    const then = next.current;
+    next.current = null;
+    then?.();
+  };
   const remove = async (meal: MealEntry) => {
     const count = await groceriesFromMeal(db, meal.id);
     if (count === 0 && meal.laterMeals === 0) {
-      setActions(null);
-      await removeMeal(db, meal.id);
+      closeActions();
+      await removeMeal(db, meal.id).catch(couldntRemove);
     } else {
       setRemoving({ meal, count });
-      setActions(null);
     }
   };
 
@@ -244,8 +259,13 @@ export default function MealsScreen() {
         />
       </ScrollView>
 
-      <Sheet visible={removing !== null} onClose={() => setRemoving(null)} label="Remove from Meals">
-        {removing && (
+      <Sheet
+        visible={actions !== null}
+        onClose={() => closeActions()}
+        afterClose={afterActionsClose}
+        label={removing ? 'Remove from Meals' : 'Meal actions'}
+      >
+        {removing ? (
           <View style={{ gap: 12, paddingTop: 6 }}>
             <Display size={26}>
               {removing.count > 0 ? (
@@ -274,28 +294,26 @@ export default function MealsScreen() {
               label={removing.count > 0 ? 'Remove meal and its groceries' : 'Remove meal and leftovers'}
               tone="danger"
               onPress={() => {
-                removeMeal(db, removing.meal.id);
-                setRemoving(null);
+                const id = removing.meal.id;
+                closeActions();
+                removeMeal(db, id).catch(couldntRemove);
               }}
             />
             {removing.count > 0 && (
               <SecondaryButton
                 label="Remove meal, keep groceries"
                 onPress={() => {
-                  removeMeal(db, removing.meal.id, { keepGroceries: true });
-                  setRemoving(null);
+                  const id = removing.meal.id;
+                  closeActions();
+                  removeMeal(db, id, { keepGroceries: true }).catch(couldntRemove);
                 }}
               />
             )}
-            <Pressable accessibilityRole="button" onPress={() => setRemoving(null)} style={{ alignSelf: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => closeActions()} style={{ alignSelf: 'center' }}>
               <Text style={type.link}>Keep it in Meals</Text>
             </Pressable>
           </View>
-        )}
-      </Sheet>
-
-      <Sheet visible={actions !== null} onClose={() => setActions(null)} label="Meal actions">
-        {actions && (
+        ) : actions ? (
           <>
             <Text style={[type.small, { fontSize: 13 }]}>
               {SLOT_LABEL[actions.slot]} · {actions.title}
@@ -305,8 +323,8 @@ export default function MealsScreen() {
                 <SheetRow
                   label="Open recipe"
                   onPress={() => {
-                    setActions(null);
-                    router.push(`/recipe/${actions.recipeId}`);
+                    const id = actions.recipeId!;
+                    closeActions(() => router.push(`/recipe/${id}`));
                   }}
                 />
               )}
@@ -314,26 +332,23 @@ export default function MealsScreen() {
                 <SheetRow
                   label="Cook it now"
                   onPress={() => {
-                    setActions(null);
-                    router.push({
-                      pathname: '/recipe/[id]/cook',
-                      params: { id: actions.recipeId!, servings: String(actions.servings) },
-                    });
+                    const params = { id: actions.recipeId!, servings: String(actions.servings) };
+                    closeActions(() => router.push({ pathname: '/recipe/[id]/cook', params }));
                   }}
                 />
               )}
               <SheetRow
                 label={actions.logged ? 'Mark as not eaten' : 'Mark as eaten'}
                 onPress={() => {
-                  setActions(null);
+                  closeActions();
                   setMealLogged(db, actions, !actions.logged);
                 }}
               />
               <SheetRow label="Remove from Meals" danger onPress={() => remove(actions)} />
             </View>
-            <SecondaryButton label="Cancel" onPress={() => setActions(null)} />
+            <SecondaryButton label="Cancel" onPress={() => closeActions()} />
           </>
-        )}
+        ) : null}
       </Sheet>
     </View>
   );

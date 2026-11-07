@@ -47,11 +47,20 @@ details.faq[open] .faq-icon{transform:rotate(45deg)}
   .m-only header{flex-wrap:nowrap !important;gap:8px !important}
   .m-only header > a > span:last-child{font-size:22px !important}
   .m-only header a[href="#download"]{padding:0 14px !important}
+  .m-only header a{white-space:nowrap}
 }
-@media (max-width: 370px){
+@media (max-width: 420px){
+  .m-only header{padding-left:16px !important;padding-right:16px !important}
   .m-only header > a{gap:8px !important}
   .m-only header > a > img{width:44px !important;height:28px !important}
   .m-only header > a > span:last-child{font-size:20px !important}
+  .m-only header a[href="#download"]{padding:0 12px !important}
+}
+@media (max-width: 370px){
+  .m-only header > a > img{width:38px !important;height:24px !important}
+  .m-only header > a > span:last-child{font-size:18px !important}
+  .m-only header a[href="#download"]{font-size:13px !important}
+  .m-only header > div{gap:6px !important}
 }
 /* The welcome offer: half off the first month, once the visitor reaches the food log. */
 dialog.offer{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;margin:auto;padding:0;border:0;border-radius:32px;background:#FFFFFF;color:#111111;font-family:Jost,system-ui,sans-serif;box-shadow:0 30px 80px rgba(17,17,17,.25);overflow:auto}
@@ -80,6 +89,13 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 .offer-stores{display:flex;gap:10px;flex-wrap:wrap}
 .offer-stores a{flex:1 1 150px;height:54px;border-radius:27px;background:#111111;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center}
 .offer-stores a + a{background:#FFFFFF;color:#111111;border:1.5px solid #111111;box-sizing:border-box}
+/* Storage notice: a small card at the bottom that doesn't block the page. */
+.consent{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;width:min(640px,calc(100vw - 32px));box-sizing:border-box;padding:12px 12px 12px 20px;border-radius:24px;border:1px solid #E0E0DC;background:#FFFFFF;color:#111111;box-shadow:0 12px 40px rgba(17,17,17,.12);font-family:Jost,system-ui,sans-serif;display:flex;align-items:center;gap:16px}
+.consent p{margin:0;flex:1;font-size:13px;line-height:1.45;color:#3A3A37}
+.consent-actions{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+.consent-ok{height:44px;padding:0 22px;border:0;border-radius:22px;background:#111111;color:#FFFFFF;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.consent-no{min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:14px;color:#666660;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (max-width: 640px){.consent{flex-direction:column;align-items:stretch;gap:10px;padding:16px 16px 12px}.consent-actions{justify-content:space-between}.consent-ok{flex:1}}
 @media (max-width: 640px){.offer-body{padding:24px 22px 24px}.offer h2{font-size:34px}.offer-price b{font-size:42px}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Dinner Shelf?","acceptedAnswer":{"@type":"Answer","text":"Two apps in one. A recipe saver that turns videos, links and screenshots into clean recipes with calories, and an AI food log that counts anything you eat from a photo or a short description. Both feed the same daily calorie and macro goal, on iPhone and Android."}},{"@type":"Question","name":"Which apps and sites can I save recipes from?","acceptedAnswer":{"@type":"Answer","text":"TikTok, Instagram, YouTube, Pinterest, Facebook and almost any recipe website. You can also add screenshots, scan a page from a cookbook or type a recipe in yourself."}},{"@type":"Question","name":"How do I save a recipe from TikTok or Instagram?","acceptedAnswer":{"@type":"Answer","text":"Open the post, tap Share and choose Dinner Shelf. A small sheet reads the recipe, you pick a collection, and it is saved. You can also copy the link and paste it in the app."}},{"@type":"Question","name":"What if the recipe is only spoken in the video?","acceptedAnswer":{"@type":"Answer","text":"We read the caption, the spoken audio and the text on screen, and check the creator’s website when the caption points there. Then we put the recipe together. Before saving you see a review screen, so you can fix anything that was unclear."}},{"@type":"Question","name":"Can I import screenshots or cookbook pages?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add up to 6 screenshots and we combine them into one recipe, or scan a printed page with your camera. Typing a recipe in is always free and never counts toward your AI uses."}},{"@type":"Question","name":"How does the week planner work?","acceptedAnswer":{"@type":"Answer","text":"Choose a day and a meal, then pick from your saved recipes, or auto-fill free days from a collection. Servings scale the ingredients, and one tap turns the week into a grocery list."}},{"@type":"Question","name":"Do I have to cook from recipes to track calories?","acceptedAnswer":{"@type":"Answer","text":"No. Recipes are optional. Eat out, grab a snack or have dinner at a friend’s, then snap a photo or type what you ate. AI lists the items with calories and macros, and you add them to the right meal."}},{"@type":"Question","name":"How does AI food logging work?","acceptedAnswer":{"@type":"Answer","text":"Take a photo of your plate or describe it in your own words, like 2 eggs, toast and a latte. AI recognises each item and estimates the portion. Tap any item to adjust it, then add the meal to your day."}},{"@type":"Question","name":"How accurate are the calories and macros?","acceptedAnswer":{"@type":"Answer","text":"For recipes they are calculated from the ingredients and amounts. For photos and descriptions they are AI estimates you can correct item by item. Both are meant for everyday tracking, not medical advice."}},{"@type":"Question","name":"Can I share my grocery list or collections?","acceptedAnswer":{"@type":"Answer","text":"Yes. Share a grocery list with whoever does the shopping, or send a recipe or a whole collection as a link."}},{"@type":"Question","name":"What is included in the free plan?","acceptedAnswer":{"@type":"Answer","text":"Everything that doesn’t use AI: unlimited saved recipes, collections, cook mode, the week planner with calorie tracking, grocery lists and Discover. Plus 10 AI uses a month: each recipe import, meal logged from a photo or text, or calorie count for your own recipe uses one. Typing things in yourself never does. Premium makes AI unlimited."}},{"@type":"Question","name":"Is Dinner Shelf on iPhone and Android?","acceptedAnswer":{"@type":"Answer","text":"Yes. Get it on the App Store or Google Play. Sign in with the same account and your recipes, collections and meal plans sync between your devices."}},{"@type":"Question","name":"Are there iPhone widgets?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add Dinner Shelf to your Home Screen or Lock Screen to see tonight’s dinner, calories left, today&#39;s meals, water and your grocery list. On iOS 17 and later you can log a glass of water, a quick snack or tick groceries right from the widget."}},{"@type":"Question","name":"How do I cancel my free trial?","acceptedAnswer":{"@type":"Answer","text":"Right in the app: open Profile and tap Cancel free trial. Cancel before the 7 days end and you will not be charged. You keep the free plan and everything you saved."}},{"@type":"Question","name":"Do creators get credit for their recipes?","acceptedAnswer":{"@type":"Answer","text":"Always. Every saved recipe keeps the creator’s handle and a link to the original post. Creators can ask us to fix a credit or remove a recipe at any time."}}]}</script>
@@ -1091,6 +1107,39 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
   </footer>
 </div>
 </div>
+<div class="consent" id="consent" role="region" aria-label="Browser storage" hidden>
+  <p>We keep a little data in your browser to count visits and remember your offer. No ads, no tracking across sites.</p>
+  <div class="consent-actions">
+    <button type="button" class="consent-no" data-consent-no>No thanks</button>
+    <button type="button" class="consent-ok" data-consent-yes>OK</button>
+  </div>
+</div>
+<script>
+// Storage notice. Until the visitor chooses, nothing is written to the browser: visits are counted
+// with ids kept in memory only. OK keeps the visitor and offer ids; No thanks deletes them and
+// turns visit counting off. The choice itself (ds_consent) is the one thing always stored.
+(() => {
+  let consent = null;
+  try { consent = localStorage.getItem('ds_consent'); } catch {}
+  window.dsConsent = () => consent;
+  const bar = document.getElementById('consent');
+  if (!bar || consent === 'yes' || consent === 'no') return;
+  bar.hidden = false;
+  const choose = (value) => {
+    consent = value;
+    try { localStorage.setItem('ds_consent', value); } catch {}
+    if (value === 'no') {
+      for (const [area, key] of [['localStorage', 'ds_vid'], ['sessionStorage', 'ds_sid'], ['localStorage', 'ds_offer'], ['sessionStorage', 'ds_offer_email']]) {
+        try { window[area].removeItem(key); } catch {}
+      }
+    }
+    bar.hidden = true;
+    dispatchEvent(new CustomEvent('ds-consent', { detail: value }));
+  };
+  bar.querySelector('[data-consent-yes]').addEventListener('click', () => choose('yes'));
+  bar.querySelector('[data-consent-no]').addEventListener('click', () => choose('no'));
+})();
+</script>
 <script>
 (() => {
   const data = {"plan":[{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Monday · goal 2,100 kcal","total":"1,470 kcal planned","pct":"70%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Tuesday · goal 2,100 kcal","total":"1,450 kcal planned","pct":"69%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"}],"label":"Wednesday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Beef Ragù Pappardelle","kcal":"620 kcal","img":"/img/beef.jpg"}],"label":"Thursday · goal 2,100 kcal","total":"1,550 kcal planned","pct":"74%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Friday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Brunch","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"},{"slot":"Dessert","title":"Raspberry Layer Cake","kcal":"380 kcal","img":"/img/cake.jpg"}],"label":"Saturday · goal 2,100 kcal","total":"1,430 kcal planned","pct":"68%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Sunday · goal 2,100 kcal","total":"1,400 kcal planned","pct":"67%"}],"styles":{"dayOn":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #111111; background: #111111; color: #FFFFFF;","dayOff":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;","modeOn":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","modeOff":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: transparent; color: #666660;"},"log":{"off":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #FFFFFF; color: #111111;","label":"Add to Breakfast"},"on":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","label":"Added to Breakfast"}}};
@@ -1182,9 +1231,13 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 </script>
 <script>
 // Visit analytics for the admin's landing screen: no cookies, no third parties. A random visitor id
-// (this browser) and session id (this tab) go to our own server with sendBeacon.
+// (this browser) and session id (this tab) go to our own server with sendBeacon. They're kept in the
+// browser only after OK on the storage notice; before that they live in memory, and after No thanks
+// nothing is sent at all.
 (() => {
   if (navigator.webdriver || !navigator.sendBeacon) return;
+  const consent = () => (window.dsConsent ? window.dsConsent() : null);
+  if (consent() === 'no') return;
   const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '');
   const keep = (store, key) => {
     try {
@@ -1195,8 +1248,8 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
       return rid();
     }
   };
-  const visitor = keep(localStorage, 'ds_vid');
-  const session = keep(sessionStorage, 'ds_sid');
+  const visitor = consent() === 'yes' ? keep(localStorage, 'ds_vid') : rid();
+  const session = consent() === 'yes' ? keep(sessionStorage, 'ds_sid') : rid();
   const q = new URLSearchParams(location.search);
   const base = {
     visitor_id: visitor,
@@ -1213,7 +1266,19 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     navigator.sendBeacon('/e', new Blob([JSON.stringify(queue.splice(0, 20))], { type: 'text/plain' }));
     if (queue.length) flush();
   };
+  let off = false;
+  addEventListener('ds-consent', (e) => {
+    if (e.detail === 'yes') {
+      // Keep the ids this visit already used.
+      try { localStorage.setItem('ds_vid', visitor); } catch {}
+      try { sessionStorage.setItem('ds_sid', session); } catch {}
+    } else {
+      off = true;
+      queue = [];
+    }
+  });
   const send = (name, extra) => {
+    if (off) return;
     queue.push({ name, ...base, ...extra });
     clearTimeout(send.t);
     send.t = setTimeout(flush, 800);
@@ -1257,6 +1322,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     const a = e.target.closest?.('a');
     if (!a) return;
     const href = a.getAttribute('href') || '';
+    if (off) return;
     if (href.startsWith('/go/')) {
       const u = new URL(href, location.origin);
       u.searchParams.set('s', session);
@@ -1309,7 +1375,15 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
   const done = dialog.querySelector('[data-offer-done]');
   const err = dialog.querySelector('[data-offer-err]');
   const go = dialog.querySelector('.offer-go');
+  // The offer remembers itself only when the visitor said OK to the storage notice.
+  const allowed = () => window.dsConsent && window.dsConsent() === 'yes';
   const store = (fn) => { try { return fn(); } catch { return null; } };
+  const keepOffer = (fn) => allowed() && store(fn);
+  // Shown before the visitor chose: remembered once they say OK, so it doesn't come back next visit.
+  let shownNow = false;
+  addEventListener('ds-consent', (e) => {
+    if (e.detail === 'yes' && shownNow) keepOffer(() => localStorage.setItem('ds_offer', 'shown'));
+  });
   const track = (name) => window.dsSend && window.dsSend(name, { section: 'track' });
   let opener = null;
   const open = () => {
@@ -1342,7 +1416,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.url) throw new Error(body.message || 'Checkout didn’t open. Try again in a moment.');
-      store(() => sessionStorage.setItem('ds_offer_email', email));
+      keepOffer(() => sessionStorage.setItem('ds_offer_email', email));
       track('offer_checkout');
       location.href = body.url;
     } catch (x) {
@@ -1364,7 +1438,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     if (email) dialog.querySelector('[data-offer-email]').textContent = email;
     form.hidden = true;
     done.hidden = false;
-    store(() => localStorage.setItem('ds_offer', 'paid'));
+    keepOffer(() => localStorage.setItem('ds_offer', 'paid'));
     open();
     return;
   }
@@ -1378,7 +1452,8 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      store(() => localStorage.setItem('ds_offer', 'shown'));
+      shownNow = true;
+      keepOffer(() => localStorage.setItem('ds_offer', 'shown'));
       setTimeout(() => {
         const menu = document.querySelector('[data-menu]');
         if (menu && !menu.hidden) return;

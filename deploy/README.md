@@ -4,7 +4,7 @@ One small VPS runs the API (Node, yt-dlp, ffmpeg, whisper.cpp, SQLite) behind Ca
 
 ## 1. The server (once)
 
-1. In Hetzner Cloud, create a server: **Ubuntu 24.04**, type **CX22** (2 vCPU, 4 GB RAM) or larger, with your SSH key. Note its IPv4 address.
+1. In Hetzner Cloud, create a server in **Helsinki** (the privacy policy names it): **Ubuntu 24.04**, type **CX22** (2 vCPU, 4 GB RAM) or larger, with your SSH key. Note its IPv4 address.
 2. At your DNS provider, add **A records** for `api.dinnershelf.com`, `dinnershelf.com` and `www.dinnershelf.com` → that IPv4 address. The bare domain serves the landing page (`apps/web/public`, set by `DS_SITE_DOMAIN`, default `dinnershelf.com`); `www` redirects to it.
 3. Log in and install Docker:
 

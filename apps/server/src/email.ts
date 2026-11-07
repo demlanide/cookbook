@@ -16,7 +16,7 @@ export const sendEmail: SendEmail = async (to, subject, text) => {
     console.log(`\n[email to ${to}] ${subject}\n${text}\n`);
     return;
   }
-  const region = process.env.AWS_REGION ?? 'us-east-1';
+  const region = process.env.AWS_REGION ?? 'us-east-2';
   const body = JSON.stringify({
     FromEmailAddress: process.env.DS_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
     Destination: { ToAddresses: [to] },

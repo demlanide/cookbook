@@ -100,8 +100,34 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 .consent-no{min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:14px;color:#666660;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (max-width: 640px){.consent{flex-direction:column;align-items:stretch;gap:10px;padding:16px 16px 12px}.consent-actions{justify-content:space-between}.consent-ok{flex:1}}
 @media (max-width: 640px){.offer-body{padding:24px 22px 24px}.offer h2{font-size:34px}.offer-price b{font-size:42px}}
+
+/* Scroll reveal. <html class="ds-anim"> is set in <head> only when motion is welcome; until a
+   piece scrolls into view it waits slightly lower and transparent. Cards and list items move as
+   one, so what's inside them isn't animated twice. */
+.ds-anim [data-section] :is(h1,h2,h3,p,img,figure,article,ol>li,ul>li):not(article *, li *, .ds-float *, nav *, header *, footer *, summary *, details *, [data-menu] *){opacity:0;transform:translate3d(0,26px,0);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0ms);will-change:opacity,transform}
+.ds-anim [data-section] :is(article,ol>li,ul>li):not(article *, li *){transform:translate3d(0,34px,0) scale(.97)}
+.ds-anim [data-section] img:not(article *, li *, .ds-float *){transform:scale(1.05);transform-origin:50% 60%}
+.ds-anim [data-section] .ds-in{opacity:1 !important;transform:none !important}
+/* Headings come up word by word. */
+.ds-anim [data-section] h2.ds-split,.ds-anim [data-section] h1.ds-split{opacity:1;transform:none}
+.ds-w{display:inline-block;opacity:0;transform:translate3d(0,.45em,0);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0ms) + var(--i,0) * 45ms)}
+.ds-in .ds-w{opacity:1;transform:none}
+/* If the script never runs, show everything. */
+.ds-anim.ds-anim-off [data-section] *{opacity:1 !important;transform:none !important}
+.ds-progress{position:fixed;left:0;top:0;height:3px;width:100%;background:#9C4126;transform-origin:0 50%;transform:scaleX(0);z-index:60;pointer-events:none}
+@media (prefers-reduced-motion: reduce){.ds-progress{display:none}}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Dinner Shelf?","acceptedAnswer":{"@type":"Answer","text":"Two apps in one. A recipe saver that turns videos, links and screenshots into clean recipes with calories, and an AI food log that counts anything you eat from a photo or a short description. Both feed the same daily calorie and macro goal, on iPhone and Android."}},{"@type":"Question","name":"Which apps and sites can I save recipes from?","acceptedAnswer":{"@type":"Answer","text":"TikTok, Instagram, YouTube, Pinterest, Facebook and almost any recipe website. You can also add screenshots, scan a page from a cookbook or type a recipe in yourself."}},{"@type":"Question","name":"How do I save a recipe from TikTok or Instagram?","acceptedAnswer":{"@type":"Answer","text":"Open the post, tap Share and choose Dinner Shelf. A small sheet reads the recipe, you pick a collection, and it is saved. You can also copy the link and paste it in the app."}},{"@type":"Question","name":"What if the recipe is only spoken in the video?","acceptedAnswer":{"@type":"Answer","text":"We read the caption, the spoken audio and the text on screen, and check the creator’s website when the caption points there. Then we put the recipe together. Before saving you see a review screen, so you can fix anything that was unclear."}},{"@type":"Question","name":"Can I import screenshots or cookbook pages?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add up to 6 screenshots and we combine them into one recipe, or scan a printed page with your camera. Typing a recipe in is always free and never counts toward your AI uses."}},{"@type":"Question","name":"How does the week planner work?","acceptedAnswer":{"@type":"Answer","text":"Choose a day and a meal, then pick from your saved recipes, or auto-fill free days from a collection. Servings scale the ingredients, and one tap turns the week into a grocery list."}},{"@type":"Question","name":"Do I have to cook from recipes to track calories?","acceptedAnswer":{"@type":"Answer","text":"No. Recipes are optional. Eat out, grab a snack or have dinner at a friend’s, then snap a photo or type what you ate. AI lists the items with calories and macros, and you add them to the right meal."}},{"@type":"Question","name":"How does AI food logging work?","acceptedAnswer":{"@type":"Answer","text":"Take a photo of your plate or describe it in your own words, like 2 eggs, toast and a latte. AI recognises each item and estimates the portion. Tap any item to adjust it, then add the meal to your day."}},{"@type":"Question","name":"How accurate are the calories and macros?","acceptedAnswer":{"@type":"Answer","text":"For recipes they are calculated from the ingredients and amounts. For photos and descriptions they are AI estimates you can correct item by item. Both are meant for everyday tracking, not medical advice."}},{"@type":"Question","name":"Can I share my grocery list or collections?","acceptedAnswer":{"@type":"Answer","text":"Yes. Share a grocery list with whoever does the shopping, or send a recipe or a whole collection as a link."}},{"@type":"Question","name":"What is included in the free plan?","acceptedAnswer":{"@type":"Answer","text":"Everything that doesn’t use AI: unlimited saved recipes, collections, cook mode, the week planner with calorie tracking, grocery lists and Discover. Plus 10 AI uses a month: each recipe import, meal logged from a photo or text, or calorie count for your own recipe uses one. Typing things in yourself never does. Premium makes AI unlimited."}},{"@type":"Question","name":"Is Dinner Shelf on iPhone and Android?","acceptedAnswer":{"@type":"Answer","text":"Yes. Get it on the App Store or Google Play. Sign in with the same account and your recipes, collections and meal plans sync between your devices."}},{"@type":"Question","name":"Are there iPhone widgets?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add Dinner Shelf to your Home Screen or Lock Screen to see tonight’s dinner, calories left, today&#39;s meals, water and your grocery list. On iOS 17 and later you can log a glass of water, a quick snack or tick groceries right from the widget."}},{"@type":"Question","name":"How do I cancel my free trial?","acceptedAnswer":{"@type":"Answer","text":"Right in the app: open Profile and tap Cancel free trial. Cancel before the 7 days end and you will not be charged. You keep the free plan and everything you saved."}},{"@type":"Question","name":"Do creators get credit for their recipes?","acceptedAnswer":{"@type":"Answer","text":"Always. Every saved recipe keeps the creator’s handle and a link to the original post. Creators can ask us to fix a credit or remove a recipe at any time."}}]}</script>
+<script>
+// Scroll animations only when the visitor hasn't asked for less motion; a safety net shows the
+// page anyway if the reveal script doesn't run.
+(function () {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var html = document.documentElement;
+  html.classList.add('ds-anim');
+  setTimeout(function () { if (!html.dataset.revealed) html.classList.add('ds-anim-off'); }, 2500);
+})();
+</script>
 </head>
 <body>
 <div id="top" style="position: relative; background: #FFFFFF; font-family: Jost, system-ui, sans-serif; color: #111111; overflow-x: hidden">
@@ -1502,6 +1528,74 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     }, { threshold: 0.3 });
     io.observe(target);
   }
+})();
+</script>
+<div class="ds-progress" aria-hidden="true"></div>
+<script>
+// Scroll reveal: pieces of each section rise into place as they come into view, a little after
+// one another; headings word by word. Runs once per piece.
+(function () {
+  var html = document.documentElement;
+  if (!html.classList.contains('ds-anim')) return;
+  html.dataset.revealed = '1';
+  var SEL = '[data-section] :is(h1,h2,h3,p,img,figure,article,ol>li,ul>li):not(article *, li *, .ds-float *, nav *, header *, footer *, summary *, details *, [data-menu] *)';
+  // Pieces inside a sideways-scrolling row would wait for a swipe; those just show.
+  var items = Array.prototype.slice.call(document.querySelectorAll(SEL)).filter(function (el) {
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      var x = getComputedStyle(p).overflowX;
+      if (x === 'auto' || x === 'scroll') { el.classList.add('ds-in'); return false; }
+    }
+    return true;
+  });
+
+  // Split big headings into words, keeping inner markup (italics) intact.
+  items.forEach(function (el) {
+    if (el.tagName !== 'H1' && el.tagName !== 'H2') return;
+    var i = 0;
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+        if (child.nodeType === 3) {
+          var parts = child.textContent.split(/(\s+)/);
+          var frag = document.createDocumentFragment();
+          parts.forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+            var w = document.createElement('span');
+            w.className = 'ds-w';
+            w.style.setProperty('--i', String(i++));
+            w.textContent = part;
+            frag.appendChild(w);
+          });
+          node.replaceChild(frag, child);
+        } else if (child.nodeType === 1 && child.tagName !== 'SVG' && child.tagName !== 'svg' && child.tagName !== 'BR') {
+          walk(child);
+        }
+      });
+    })(el);
+    el.classList.add('ds-split');
+  });
+
+  var io = new IntersectionObserver(function (entries) {
+    var shown = entries.filter(function (e) { return e.isIntersecting; })
+      .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left; });
+    shown.forEach(function (e, n) {
+      e.target.style.setProperty('--d', Math.min(n, 6) * 80 + 'ms');
+      e.target.classList.add('ds-in');
+      io.unobserve(e.target);
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+  items.forEach(function (el) { io.observe(el); });
+
+  // A thin line at the top shows how far down the page you are.
+  var bar = document.querySelector('.ds-progress');
+  var ticking = false;
+  function progress() {
+    ticking = false;
+    var max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, scrollY / max) : 0) + ')';
+  }
+  addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(progress); } }, { passive: true });
+  progress();
 })();
 </script>
 </body>

@@ -51,7 +51,7 @@ In development, a fresh install fills the library with sample recipes (see `apps
 
 ## Accounts and Discover
 
-- **Sign-in**: Sign in with Apple, or a 6-digit code by email. Without `RESEND_API_KEY` the code is printed in the server log. On a real iPhone, Sign in with Apple needs a paid Apple Developer membership.
+- **Sign-in**: Sign in with Apple, or a 6-digit code by email. Emails go through Amazon SES; without `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` the code is printed in the server log. On a real iPhone, Sign in with Apple needs a paid Apple Developer membership.
 - **Data**: the server keeps accounts, Discover and synced libraries in SQLite at `apps/server/data/dinnershelf.db`, and synced photos in `apps/server/data/files/` (neither committed).
 - **Sync**: on the phone, triggers note every change in `sync_outbox`; a sync pushes those and pulls what's newer. When the same thing changed on two devices, the later edit wins. Signing in merges the phone's library into the account; signing out keeps the recipes on the phone.
 - **Discover** only shows recipes people saved from public links. The server keeps what it read itself, credits the creator and links to the original post. Saving from a link publishes it anonymously; people can turn that off in Profile.

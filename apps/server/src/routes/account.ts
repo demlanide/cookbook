@@ -16,7 +16,7 @@ import {
 } from '../auth';
 import type { Db } from '../db';
 import { mergeDeviceUsage } from '../plan';
-import { signInEmail, type SendEmail } from '../email';
+import { emailConfigured, signInEmail, type SendEmail } from '../email';
 
 export type Env = { Variables: { user: User; token: string } };
 
@@ -81,7 +81,7 @@ export function accountRoutes({
       await sendEmail(email, mail.subject, mail.text);
       // Local development with no mail provider: hand the code to the app so it fills itself in.
       // Never on a production server.
-      const devCode = !process.env.RESEND_API_KEY && process.env.NODE_ENV !== 'production' ? code : undefined;
+      const devCode = !emailConfigured() && process.env.NODE_ENV !== 'production' ? code : undefined;
       return c.json({ ok: true, email, devCode });
     } catch (err) {
       return authFail(c, err);

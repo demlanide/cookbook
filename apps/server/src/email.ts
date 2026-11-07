@@ -1,30 +1,95 @@
+import { createHash, createHmac } from 'node:crypto';
+
 import { CODE_TTL_MS } from './auth';
 
 export type SendEmail = (to: string, subject: string, text: string) => Promise<void>;
 
+/** Amazon SES is set up: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (AWS_REGION optional). */
+export const emailConfigured = () => !!(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY);
+
 /**
- * Sends through Resend when RESEND_API_KEY is set. Without it (development) the email
- * is printed to the server log, so sign-in works with no mail provider.
+ * Sends through Amazon SES. Without AWS keys (development) the email is printed to the server log,
+ * so sign-in works with no mail provider.
  */
 export const sendEmail: SendEmail = async (to, subject, text) => {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) {
+  if (!emailConfigured()) {
     console.log(`\n[email to ${to}] ${subject}\n${text}\n`);
     return;
   }
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: process.env.DS_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
-      to,
-      subject,
-      text,
-    }),
-    signal: AbortSignal.timeout(15_000),
+  const region = process.env.AWS_REGION ?? 'us-east-1';
+  const body = JSON.stringify({
+    FromEmailAddress: process.env.DS_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
+    Destination: { ToAddresses: [to] },
+    Content: {
+      Simple: {
+        Subject: { Data: subject, Charset: 'UTF-8' },
+        Body: { Text: { Data: text, Charset: 'UTF-8' } },
+      },
+    },
   });
-  if (!res.ok) throw new Error(`Resend answered ${res.status}: ${await res.text()}`);
+  const url = new URL(`https://email.${region}.amazonaws.com/v2/email/outbound-emails`);
+  const headers = signAws({
+    method: 'POST',
+    url,
+    body,
+    headers: { 'content-type': 'application/json' },
+    region,
+    service: 'ses',
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  });
+  const res = await fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`SES answered ${res.status}: ${await res.text()}`);
 };
+
+const sha256 = (data: string) => createHash('sha256').update(data, 'utf8').digest('hex');
+const hmac = (key: string | Buffer, data: string) => createHmac('sha256', key).update(data, 'utf8').digest();
+
+/**
+ * AWS Signature Version 4 for one request: returns the headers to send (the given ones plus host,
+ * x-amz-date and authorization). Small enough to keep instead of the AWS SDK.
+ */
+export function signAws(r: {
+  method: string;
+  url: URL;
+  body: string;
+  headers: Record<string, string>;
+  region: string;
+  service: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  now?: Date;
+}): Record<string, string> {
+  const amzDate = (r.now ?? new Date()).toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const day = amzDate.slice(0, 8);
+  const all: Record<string, string> = { ...r.headers, host: r.url.host, 'x-amz-date': amzDate };
+  const names = Object.keys(all)
+    .map((k) => k.toLowerCase())
+    .sort();
+  const lower = Object.fromEntries(Object.entries(all).map(([k, v]) => [k.toLowerCase(), v.trim()]));
+  const signedHeaders = names.join(';');
+  const query = [...r.url.searchParams.entries()]
+    .map(([k, v]) => [encodeURIComponent(k), encodeURIComponent(v)])
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('&');
+  const canonical = [
+    r.method,
+    r.url.pathname || '/',
+    query,
+    names.map((n) => `${n}:${lower[n]}\n`).join(''),
+    signedHeaders,
+    sha256(r.body),
+  ].join('\n');
+  const scope = `${day}/${r.region}/${r.service}/aws4_request`;
+  const toSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonical)].join('\n');
+  const key = hmac(hmac(hmac(hmac(`AWS4${r.secretAccessKey}`, day), r.region), r.service), 'aws4_request');
+  const signature = createHmac('sha256', key).update(toSign, 'utf8').digest('hex');
+  return {
+    ...all,
+    authorization: `AWS4-HMAC-SHA256 Credential=${r.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+  };
+}
 
 export function signInEmail(code: string) {
   const minutes = CODE_TTL_MS / 60_000;

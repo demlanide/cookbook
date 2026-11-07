@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { visibleCategories, type DiscoverHome, type DiscoverRecipe, type ImportResponse } from '@ladle/shared';
+import { visibleCategories, type DiscoverHome, type DiscoverRecipe, type ImportResponse } from '@dinnershelf/shared';
 
 import { createApp } from '../app';
 import { openDb } from '../db';

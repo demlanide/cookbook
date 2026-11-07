@@ -64,15 +64,15 @@ export function createAdmin(db: Db, a: { email?: string | null; name: string; ro
   return id;
 }
 
-/** The first owner, from LADLE_ADMIN_PASSWORD (LADLE_ADMIN_NAME and LADLE_ADMIN_EMAIL optional), when there are no admins yet. */
+/** The first owner, from DS_ADMIN_PASSWORD (DS_ADMIN_NAME and DS_ADMIN_EMAIL optional), when there are no admins yet. */
 export function bootstrapOwner(db: Db, env: Record<string, string | undefined> = process.env) {
   const n = (db.prepare('SELECT count(*) AS n FROM admin_users').get() as { n: number }).n;
-  if (n > 0 || !env.LADLE_ADMIN_PASSWORD) return;
+  if (n > 0 || !env.DS_ADMIN_PASSWORD) return;
   createAdmin(db, {
-    email: env.LADLE_ADMIN_EMAIL,
-    name: env.LADLE_ADMIN_NAME ?? 'Owner',
+    email: env.DS_ADMIN_EMAIL,
+    name: env.DS_ADMIN_NAME ?? 'Owner',
     role: 'owner',
-    password: env.LADLE_ADMIN_PASSWORD,
+    password: env.DS_ADMIN_PASSWORD,
   });
 }
 

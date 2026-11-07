@@ -7,13 +7,13 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      LADLE_PUBLIC_URL: https://${LADLE_DOMAIN}
+      DS_PUBLIC_URL: https://${DS_DOMAIN}
     volumes:
-      - ladle-data:/data
+      - dinnershelf-data:/data
     expose:
       - '8787'
 
-  # HTTPS with automatic certificates for LADLE_DOMAIN (the API) and LADLE_SITE_DOMAIN (the landing page).
+  # HTTPS with automatic certificates for DS_DOMAIN (the API) and DS_SITE_DOMAIN (the landing page).
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -21,8 +21,8 @@ services:
       - '80:80'
       - '443:443'
     environment:
-      LADLE_DOMAIN: ${LADLE_DOMAIN}
-      LADLE_SITE_DOMAIN: ${LADLE_SITE_DOMAIN:-dinnershelf.com}
+      DS_DOMAIN: ${DS_DOMAIN}
+      DS_SITE_DOMAIN: ${DS_SITE_DOMAIN:-dinnershelf.com}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ../apps/web/public:/srv/site:ro
@@ -31,5 +31,5 @@ services:
       - server
 
 volumes:
-  ladle-data:
+  dinnershelf-data:
   caddy-data:

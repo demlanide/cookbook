@@ -7,7 +7,7 @@
     "@expo-google-fonts/bodoni-moda": "^0.4.2",
     "@expo-google-fonts/jost": "^0.4.2",
     "@expo/ui": "~58.0.27",
-    "@ladle/shared": "workspace:*",
+    "@dinnershelf/shared": "workspace:*",
     "expo": "~58.0.23",
     "expo-apple-authentication": "~58.0.2",
     "expo-clipboard": "~58.0.4",

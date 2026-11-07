@@ -260,7 +260,7 @@ final class ShareModel: ObservableObject {
     req.httpMethod = "POST"
     req.timeoutInterval = timeout
     req.setValue("application/json", forHTTPHeaderField: "content-type")
-    req.setValue(cfg.deviceId, forHTTPHeaderField: "x-ladle-device")
+    req.setValue(cfg.deviceId, forHTTPHeaderField: "x-ds-device")
     if let token = cfg.token { req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization") }
     req.httpBody = try JSONSerialization.data(withJSONObject: body)
     let (data, _) = try await URLSession.shared.data(for: req)

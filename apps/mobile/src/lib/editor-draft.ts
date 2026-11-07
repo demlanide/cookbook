@@ -1,4 +1,4 @@
-import { findStepTimer, parseAmount, type Ingredient, type RecipeDraft, type Step } from '@ladle/shared';
+import { findStepTimer, parseAmount, type Ingredient, type RecipeDraft, type Step } from '@dinnershelf/shared';
 
 export type EditorFields = {
   title: string;

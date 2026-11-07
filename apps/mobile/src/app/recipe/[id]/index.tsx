@@ -14,7 +14,7 @@ import {
   type Recipe,
   type Step,
   type UnitSystem,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DietWarning } from '@/components/diet-warning';

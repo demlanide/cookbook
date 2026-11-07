@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { toneFor, type SourcePlatform } from '@ladle/shared';
+import { toneFor, type SourcePlatform } from '@dinnershelf/shared';
 
 import { API_URL } from '@/lib/api';
 import { color, font } from '@/theme';

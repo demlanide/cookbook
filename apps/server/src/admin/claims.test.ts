@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { ImportResponse } from '@ladle/shared';
+import type { ImportResponse } from '@dinnershelf/shared';
 
 import type { Db } from '../db';
 import { createCreatorRequest, publishImport, recordImport } from '../discover';

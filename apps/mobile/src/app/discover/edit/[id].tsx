@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { EditDetail } from '@ladle/shared';
+import type { EditDetail } from '@dinnershelf/shared';
 
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DiscoverArt } from '@/components/discover-cards';

@@ -87,7 +87,7 @@ export async function readVideo(url: URL, durationSeconds: number | null): Promi
   if (durationSeconds && durationSeconds > config.maxVideoSeconds) {
     throw new MediaError(`Video is ${Math.round(durationSeconds / 60)} min long`, 'too_long');
   }
-  const dir = await mkdtemp(path.join(tmpdir(), 'ladle-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'dinnershelf-'));
   try {
     const video = path.join(dir, 'video.mp4');
     await ytDlp(

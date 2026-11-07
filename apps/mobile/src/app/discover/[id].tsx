@@ -14,7 +14,7 @@ import {
   formatCount,
   ingredientAmount,
   type DiscoverRecipe,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { CreatorAvatar } from '@/components/creator-avatar';
 import { DietWarning } from '@/components/diet-warning';

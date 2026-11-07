@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SOURCE_LABEL, type CreatorRequestAction } from '@ladle/shared';
+import { SOURCE_LABEL, type CreatorRequestAction } from '@dinnershelf/shared';
 
 import { DiscoverArt } from '@/components/discover-cards';
 import { Check } from '@/components/icons';

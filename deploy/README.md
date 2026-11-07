@@ -5,20 +5,20 @@ One small VPS runs the API (Node, yt-dlp, ffmpeg, whisper.cpp, SQLite) behind Ca
 ## 1. The server (once)
 
 1. In Hetzner Cloud, create a server: **Ubuntu 24.04**, type **CX22** (2 vCPU, 4 GB RAM) or larger, with your SSH key. Note its IPv4 address.
-2. At your DNS provider, add **A records** for `api.dinnershelf.com`, `dinnershelf.com` and `www.dinnershelf.com` → that IPv4 address. The bare domain serves the landing page (`apps/web/public`, set by `LADLE_SITE_DOMAIN`, default `dinnershelf.com`); `www` redirects to it.
+2. At your DNS provider, add **A records** for `api.dinnershelf.com`, `dinnershelf.com` and `www.dinnershelf.com` → that IPv4 address. The bare domain serves the landing page (`apps/web/public`, set by `DS_SITE_DOMAIN`, default `dinnershelf.com`); `www` redirects to it.
 3. Log in and install Docker:
 
 ```sh
 ssh root@<server-ip>
 curl -fsSL https://get.docker.com | sh
-adduser --disabled-password --gecos "" ladle && usermod -aG docker ladle
+adduser --disabled-password --gecos "" dinnershelf && usermod -aG docker dinnershelf
 ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 ```
 
 ## 2. The code and settings
 
 ```sh
-su - ladle
+su - dinnershelf
 git clone <your repo url> dinner-shelf && cd dinner-shelf/deploy
 cp .env.example .env && nano .env      # fill in the keys
 docker compose up -d --build           # first build takes ~10 minutes (whisper.cpp)
@@ -43,10 +43,10 @@ yt-dlp updates itself each time the server starts. When TikTok or Instagram impo
 
 ## Backups
 
-Everything lives in the `ladle-data` volume (`/data/ladle.db` and synced photos). A nightly copy:
+Everything lives in the `dinnershelf-data` volume (`/data/dinnershelf.db` and synced photos). A nightly copy:
 
 ```sh
-docker compose exec server sh -c 'cd /data && tar czf - ladle.db* files' > ~/backup-$(date +%F).tgz
+docker compose exec server sh -c 'cd /data && tar czf - dinnershelf.db* files' > ~/backup-$(date +%F).tgz
 ```
 
 Copy those off the server (for example to Hetzner Storage Box).

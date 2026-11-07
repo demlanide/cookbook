@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AISLES, STAPLES } from '@ladle/shared';
+import { AISLES, STAPLES } from '@dinnershelf/shared';
 
 import { Basket, Check, Plus, ShareIcon } from '@/components/icons';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';

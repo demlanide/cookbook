@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DiscoverHome, ImportResponse } from '@ladle/shared';
+import type { DiscoverHome, ImportResponse } from '@dinnershelf/shared';
 
 import type { Db } from '../db';
 import { publishImport, recordImport } from '../discover';

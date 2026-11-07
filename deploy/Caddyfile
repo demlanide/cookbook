@@ -1,4 +1,4 @@
-{$LADLE_DOMAIN} {
+{$DS_DOMAIN} {
 	encode gzip
 	reverse_proxy server:8787 {
 		# Reading a video can take a couple of minutes.
@@ -9,7 +9,7 @@
 }
 
 # The landing page: plain files from apps/web/public.
-{$LADLE_SITE_DOMAIN} {
+{$DS_SITE_DOMAIN} {
 	encode zstd gzip
 	# Visit analytics and the store-button redirect live on the server (admin A1).
 	handle /e {
@@ -26,6 +26,6 @@
 	}
 }
 
-www.{$LADLE_SITE_DOMAIN} {
-	redir https://{$LADLE_SITE_DOMAIN}{uri} permanent
+www.{$DS_SITE_DOMAIN} {
+	redir https://{$DS_SITE_DOMAIN}{uri} permanent
 }

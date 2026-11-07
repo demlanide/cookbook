@@ -16,7 +16,7 @@ type Pull = {
 
 function setup() {
   const db = openDb(':memory:');
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'ladle-sync-'));
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'dinnershelf-sync-'));
   const app = createApp({ db, dataDir, sendEmail: async () => {} });
   for (const [user, token] of [
     ['u1', 'tok1'],

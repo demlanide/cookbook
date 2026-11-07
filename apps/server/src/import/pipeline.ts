@@ -8,7 +8,7 @@ import {
   type ImportResponse,
   type ImportVia,
   type Platform,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { findOnCreatorSite, isSite, pointsToSite } from './creator-site';
 import { extractRecipe, toDraftParts, type Extraction, type ExtractInput } from './extract';

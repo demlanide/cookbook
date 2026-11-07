@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CATEGORY_LABEL, visibleCategories, type DiscoverCreator } from '@ladle/shared';
+import { CATEGORY_LABEL, visibleCategories, type DiscoverCreator } from '@dinnershelf/shared';
 
 import { DiscoverArt, Grid, TrendingCard } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';

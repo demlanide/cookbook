@@ -6,9 +6,9 @@ import {
   type Collection,
   type PantryMatch,
   type Recipe,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
-export { hasIngredient, norm } from '@ladle/shared';
+export { hasIngredient, norm } from '@dinnershelf/shared';
 
 /**
  * Recipes matching every word of the query in the title, an ingredient, the creator or a

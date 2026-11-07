@@ -115,7 +115,7 @@ beforeEach(async () => {
     .run(createHash('sha256').update('tok').digest('hex'));
   net.app = createApp({
     db: server,
-    dataDir: mkdtempSync(path.join(tmpdir(), 'ladle-sync-')),
+    dataDir: mkdtempSync(path.join(tmpdir(), 'dinnershelf-sync-')),
     sendEmail: async () => {},
   });
   a = phone();

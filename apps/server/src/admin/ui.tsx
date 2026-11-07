@@ -103,7 +103,7 @@ export const Layout: FC<
     env?: string;
     badges?: Partial<Record<Screen, number>>;
   }>
-> = ({ title, admin, current, env = process.env.LADLE_ENV ?? 'Production', badges = {}, children }) => (
+> = ({ title, admin, current, env = process.env.DS_ENV ?? 'Production', badges = {}, children }) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" />

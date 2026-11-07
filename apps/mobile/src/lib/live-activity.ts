@@ -1,6 +1,6 @@
 import type { LiveActivity } from 'expo-widgets';
 
-import { formatClock } from '@ladle/shared';
+import { formatClock } from '@dinnershelf/shared';
 
 import type { CookTimerProps } from '@/widgets/cook-timer-activity';
 

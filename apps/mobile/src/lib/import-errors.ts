@@ -1,4 +1,4 @@
-import type { ImportErrorCode } from '@ladle/shared';
+import type { ImportErrorCode } from '@dinnershelf/shared';
 
 export type ImportProblem = ImportErrorCode | 'offline' | 'no_recipe_images';
 

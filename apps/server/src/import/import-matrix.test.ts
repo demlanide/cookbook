@@ -3,11 +3,11 @@
  * a fake model. The fake model "finds" a recipe only when the text or video it is shown contains
  * the marker RECIPE, so each case proves which source the recipe really came from.
  *
- * Real links against the real services: import.live.test.ts (LADLE_LIVE=1).
+ * Real links against the real services: import.live.test.ts (DS_LIVE=1).
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { detectPlatform, parseRecipeUrl, type ImportResponse } from '@ladle/shared';
+import { detectPlatform, parseRecipeUrl, type ImportResponse } from '@dinnershelf/shared';
 
 import { createApp } from '../app';
 import { openDb } from '../db';
@@ -456,7 +456,7 @@ describe('POST /import', () => {
   const send = (app: ReturnType<typeof createApp>, body: string, device = 'device-matrix0000000001') =>
     app.request('/import', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-ladle-device': device },
+      headers: { 'content-type': 'application/json', 'x-ds-device': device },
       body,
     });
 
@@ -487,7 +487,7 @@ describe('POST /import', () => {
     const app = createApp({ db, importDeps: deps, fetchCover: async () => null });
     const used = async () =>
       (
-        (await (await app.request('/plan', { headers: { 'x-ladle-device': 'device-matrix0000000001' } })).json()) as {
+        (await (await app.request('/plan', { headers: { 'x-ds-device': 'device-matrix0000000001' } })).json()) as {
           plan: { importsUsed: number };
         }
       ).plan.importsUsed;
@@ -514,7 +514,7 @@ describe('POST /import/images (screenshots, cookbook photos)', () => {
   const send = (app: ReturnType<typeof createApp>, body: unknown) =>
     app.request('/import/images', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-ladle-device': 'device-matrix0000000002' },
+      headers: { 'content-type': 'application/json', 'x-ds-device': 'device-matrix0000000002' },
       body: JSON.stringify(body),
     });
 

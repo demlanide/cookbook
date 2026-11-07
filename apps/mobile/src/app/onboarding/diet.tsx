@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { ALLERGENS, ALLERGEN_LABEL, DIETS, DIET_LABEL, type Allergen, type Diet } from '@ladle/shared';
+import { ALLERGENS, ALLERGEN_LABEL, DIETS, DIET_LABEL, type Allergen, type Diet } from '@dinnershelf/shared';
 
 import { DietWarning } from '@/components/diet-warning';
 import { OnboardingStep } from '@/components/onboarding';

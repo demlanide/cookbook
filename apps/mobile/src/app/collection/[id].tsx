@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Recipe } from '@ladle/shared';
+import type { Recipe } from '@dinnershelf/shared';
 
 import { ChevronLeft, ChevronRight, More, Plus, ShareIcon } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';

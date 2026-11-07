@@ -1,5 +1,5 @@
 {
-  "name": "@ladle/server",
+  "name": "@dinnershelf/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,12 +7,12 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
-    "test:live": "LADLE_LIVE=1 vitest run src/import/import.live.test.ts"
+    "test:live": "DS_LIVE=1 vitest run src/import/import.live.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
     "@hono/node-server": "^2.1.6",
-    "@ladle/shared": "workspace:*",
+    "@dinnershelf/shared": "workspace:*",
     "better-sqlite3": "^12.11.1",
     "hono": "^4.13.16",
     "jose": "^6.2.15",

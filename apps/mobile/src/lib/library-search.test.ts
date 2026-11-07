@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chipName, type Collection, type Recipe } from '@ladle/shared';
+import { chipName, type Collection, type Recipe } from '@dinnershelf/shared';
 
 import { commonIngredients, hasIngredient, searchByIngredients, searchText } from './library-search';
 

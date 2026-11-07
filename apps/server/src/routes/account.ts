@@ -93,7 +93,7 @@ export function accountRoutes({
     if (!body.success) return c.json({ ok: false, error: 'wrong_code', message: 'Send { email, code }' }, 400);
     try {
       const result = finishEmailSignIn(db, body.data.email, body.data.code);
-      mergeDeviceUsage(db, c.req.header('x-ladle-device'), result.user.id);
+      mergeDeviceUsage(db, c.req.header('x-ds-device'), result.user.id);
       return c.json({ ok: true, ...result });
     } catch (err) {
       return authFail(c, err);
@@ -106,7 +106,7 @@ export function accountRoutes({
     try {
       const identity = await verifyApple(body.data.identityToken);
       const result = appleSignIn(db, identity, body.data.name?.trim() || null);
-      mergeDeviceUsage(db, c.req.header('x-ladle-device'), result.user.id);
+      mergeDeviceUsage(db, c.req.header('x-ds-device'), result.user.id);
       return c.json({ ok: true, ...result });
     } catch (err) {
       return authFail(c, err);

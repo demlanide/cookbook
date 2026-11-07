@@ -66,7 +66,7 @@ export async function readCover(db: Db, dataDir: string, id: string) {
 
 /** Where the phone reaches this server: the configured public address, else the one it used. */
 export function origin(c: Context): string {
-  return process.env.LADLE_PUBLIC_URL?.replace(/\/+$/, '') ?? new URL(c.req.url).origin;
+  return process.env.DS_PUBLIC_URL?.replace(/\/+$/, '') ?? new URL(c.req.url).origin;
 }
 
 /** Turns the server-relative image links in a Discover answer into full ones. */

@@ -10,7 +10,7 @@ import type {
   DiscoverRecipe,
   DiscoverSort,
   EditDetail,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { findRecipeBySourceUrl, insertRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';

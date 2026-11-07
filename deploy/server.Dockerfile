@@ -1,5 +1,5 @@
 # Dinner Shelf API: Node + yt-dlp + ffmpeg + whisper.cpp. Build from the repo root:
-#   docker build -f deploy/server.Dockerfile -t ladle-server .
+#   docker build -f deploy/server.Dockerfile -t dinnershelf-server .
 
 # whisper.cpp's command-line tool and the base speech model.
 FROM debian:bookworm-slim AS whisper
@@ -18,7 +18,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/server/package.json apps/server/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile --filter "@ladle/server..."
+RUN pnpm install --frozen-lockfile --filter "@dinnershelf/server..."
 
 FROM node:22-bookworm-slim
 # yt-dlp from pip so it can be updated in place (sites change often); ffmpeg for audio and frames.
@@ -32,7 +32,7 @@ COPY --from=deps /app/node_modules node_modules
 COPY package.json pnpm-workspace.yaml ./
 COPY packages/shared packages/shared
 COPY apps/server apps/server
-ENV NODE_ENV=production PORT=8787 LADLE_WHISPER_MODEL=/models/ggml-base.bin LADLE_DB=/data/ladle.db LADLE_DATA_DIR=/data
+ENV NODE_ENV=production PORT=8787 DS_WHISPER_MODEL=/models/ggml-base.bin DS_DB=/data/dinnershelf.db DS_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8787
 WORKDIR /app/apps/server

@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { SLOT_LABEL, slotForTime } from '@ladle/shared';
+import { SLOT_LABEL, slotForTime } from '@dinnershelf/shared';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

@@ -25,7 +25,7 @@ import {
   slotForTime,
   type FoodItem,
   type MealSlot,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { Camera, Close, Plus } from '@/components/icons';
 import { LimitSheet } from '@/components/limit-sheet';

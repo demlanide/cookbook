@@ -16,7 +16,7 @@ export const sendEmail: SendEmail = async (to, subject, text) => {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: process.env.LADLE_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
+      from: process.env.DS_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
       to,
       subject,
       text,

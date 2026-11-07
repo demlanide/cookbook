@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 
-import type { Ingredient, Step } from '@ladle/shared';
+import type { Ingredient, Step } from '@dinnershelf/shared';
 
 import { config } from '../config';
 

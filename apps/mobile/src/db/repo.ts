@@ -10,7 +10,7 @@ import {
   type RecipeDraft,
   type SourcePlatform,
   type Step,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { resolveImageUri } from '@/lib/images';
 

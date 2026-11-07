@@ -6,7 +6,7 @@ import { cleanEstimate } from './food';
 const post = (app: ReturnType<typeof createApp>, body: unknown) =>
   app.request('/food/estimate', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-ladle-device': 'device-food-test-000001' },
+    headers: { 'content-type': 'application/json', 'x-ds-device': 'device-food-test-000001' },
     body: JSON.stringify(body),
   });
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { dayKey, slotForTime, type MealSlot, type Nutrition, type Recipe } from '@ladle/shared';
+import { dayKey, slotForTime, type MealSlot, type Nutrition, type Recipe } from '@dinnershelf/shared';
 
 import { resolveImageUri } from '@/lib/images';
 

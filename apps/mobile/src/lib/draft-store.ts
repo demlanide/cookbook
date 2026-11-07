@@ -1,4 +1,4 @@
-import type { RecipeDraft } from '@ladle/shared';
+import type { RecipeDraft } from '@dinnershelf/shared';
 
 /**
  * Hands a recipe read by the server to the editor screen without squeezing it into route

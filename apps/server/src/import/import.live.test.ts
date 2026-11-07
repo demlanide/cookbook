@@ -11,11 +11,11 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { ImportErrorCode, ImportVia } from '@ladle/shared';
+import type { ImportErrorCode, ImportVia } from '@dinnershelf/shared';
 
 import { importRecipe } from './pipeline';
 
-const live = !!process.env.LADLE_LIVE;
+const live = !!process.env.DS_LIVE;
 if (live) {
   try {
     process.loadEnvFile(path.join(import.meta.dirname, '../../.env'));

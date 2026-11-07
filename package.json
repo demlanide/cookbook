@@ -1,10 +1,10 @@
 {
-  "name": "ladle",
+  "name": "dinnershelf",
   "private": true,
   "packageManager": "pnpm@10.32.1",
   "scripts": {
     "mobile": "pnpm --filter mobile start",
-    "server": "pnpm --filter @ladle/server dev",
+    "server": "pnpm --filter @dinnershelf/server dev",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck"
   },

@@ -83,7 +83,7 @@ export function adminKit() {
         : { ...recipe('Something'), status: 'no_recipe', ingredients: [], steps: [] };
     },
   };
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'ladle-admin-'));
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'dinnershelf-admin-'));
   const app = createApp({ db, importDeps: deps, fetchCover: async () => null, dataDir, stripe: null });
 
   const as = async (role: Role) => {

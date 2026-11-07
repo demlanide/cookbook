@@ -1,4 +1,4 @@
-import type { Platform } from '@ladle/shared';
+import type { Platform } from '@dinnershelf/shared';
 
 import { parsePage, type PageContent } from './website';
 

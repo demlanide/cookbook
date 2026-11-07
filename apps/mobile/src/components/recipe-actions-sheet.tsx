@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
-import { SLOT_LABEL, ingredientAmount, parseDay, shortDow, type Recipe } from '@ladle/shared';
+import { SLOT_LABEL, ingredientAmount, parseDay, shortDow, type Recipe } from '@dinnershelf/shared';
 
 import { Check, Copy, Pencil, ShareIcon, Trash } from '@/components/icons';
 import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';

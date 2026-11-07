@@ -1,4 +1,4 @@
-import type { ImportResponse } from '@ladle/shared';
+import type { ImportResponse } from '@dinnershelf/shared';
 
 import { toDraftParts } from './extract';
 import type { ImportDeps } from './pipeline';

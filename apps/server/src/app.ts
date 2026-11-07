@@ -6,7 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { logger } from 'hono/logger';
 import { z } from 'zod';
 
-import { Ingredient, Step } from '@ladle/shared';
+import { Ingredient, Step } from '@dinnershelf/shared';
 
 import { userForToken, type AppleIdentity } from './auth';
 import { openDb, type Db } from './db';
@@ -93,7 +93,7 @@ export function createApp(deps: AppDeps = {}) {
 
   app.get('/health', (c) => c.json({ ok: true }));
   const mail = deps.sendEmail ?? sendEmail;
-  const dataDir = deps.dataDir ?? path.join(tmpdir(), `ladle-test-${process.pid}`);
+  const dataDir = deps.dataDir ?? path.join(tmpdir(), `dinnershelf-test-${process.pid}`);
   const stripe =
     deps.stripe !== undefined
       ? deps.stripe
@@ -134,7 +134,7 @@ export function createApp(deps: AppDeps = {}) {
   const quota = (c: Context) => {
     const user = userForToken(db, bearer(c));
     const ip = c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
-    const subject = usageSubject(user?.id ?? null, c.req.header('x-ladle-device'), ip);
+    const subject = usageSubject(user?.id ?? null, c.req.header('x-ds-device'), ip);
     const plan = getPlan(db, subject, user?.id ?? null);
     return { subject, plan };
   };

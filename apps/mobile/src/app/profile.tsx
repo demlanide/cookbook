@@ -12,7 +12,7 @@ import {
   clampGoal,
   macroGoals,
   type MacroSplit,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { AppleButton } from '@/components/apple-button';
 import { ChevronLeft, ChevronRight, Person } from '@/components/icons';

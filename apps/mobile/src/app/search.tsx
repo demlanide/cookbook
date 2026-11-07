@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Collection, Recipe } from '@ladle/shared';
+import type { Collection, Recipe } from '@dinnershelf/shared';
 
 import { ChevronRight, Close, Search } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';

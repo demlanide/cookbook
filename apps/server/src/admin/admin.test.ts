@@ -86,7 +86,7 @@ describe('admin sign-in and roles', () => {
 
   it('creates the first owner from a password alone', () => {
     const db = openDb(':memory:');
-    bootstrapOwner(db, { LADLE_ADMIN_PASSWORD: 'just the password' });
+    bootstrapOwner(db, { DS_ADMIN_PASSWORD: 'just the password' });
     expect(db.prepare('SELECT name, role FROM admin_users').all()).toEqual([{ name: 'Owner', role: 'owner' }]);
   });
 

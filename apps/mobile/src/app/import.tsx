@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@ladle/shared';
+import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
 
 import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Warning } from '@/components/icons';
 import { PhotoImport, type PhotoKind } from '@/components/photo-import';

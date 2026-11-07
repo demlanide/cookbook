@@ -122,8 +122,8 @@ describe('landing events (/e and /go)', () => {
 
   it('tags store links with the placement', () => {
     const env = {
-      LADLE_APP_STORE_URL: 'https://apps.apple.com/app/id123',
-      LADLE_PLAY_STORE_URL: 'https://play.google.com/store/apps/details?id=com.dinnershelf',
+      DS_APP_STORE_URL: 'https://apps.apple.com/app/id123',
+      DS_PLAY_STORE_URL: 'https://play.google.com/store/apps/details?id=com.dinnershelf',
     };
     expect(storeUrl('ios', 'hero', env)).toBe('https://apps.apple.com/app/id123?ct=landing_hero');
     expect(storeUrl('android', 'cta', env)).toContain('referrer=utm_source%3Dlanding%26utm_content%3Dcta');

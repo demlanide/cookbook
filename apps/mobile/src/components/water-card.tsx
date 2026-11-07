@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { WATER_GLASS_ML } from '@ladle/shared';
+import { WATER_GLASS_ML } from '@dinnershelf/shared';
 
 import { Drop } from '@/components/icons';
 import { Eyebrow } from '@/components/ui';

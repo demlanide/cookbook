@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { raw } from 'hono/html';
 
-import { detectPlatform, parseRecipeUrl } from '@ladle/shared';
+import { detectPlatform, parseRecipeUrl } from '@dinnershelf/shared';
 
 import { can, requireScreen, type AdminEnv } from '../auth';
 import {

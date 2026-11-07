@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { dailyCalories, type Activity, type BodyStats, type GoalKind, type Sex } from '@ladle/shared';
+import { dailyCalories, type Activity, type BodyStats, type GoalKind, type Sex } from '@dinnershelf/shared';
 
 import { OnboardingStep } from '@/components/onboarding';
 import { Chip, Display, Eyebrow, Italic, Segmented, Stepper } from '@/components/ui';

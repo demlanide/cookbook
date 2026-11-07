@@ -76,7 +76,7 @@ export function storeUrl(
   placement: string,
   env: Record<string, string | undefined> = process.env,
 ) {
-  const base = store === 'ios' ? env.LADLE_APP_STORE_URL : env.LADLE_PLAY_STORE_URL;
+  const base = store === 'ios' ? env.DS_APP_STORE_URL : env.DS_PLAY_STORE_URL;
   if (!base) return 'https://dinnershelf.com/#download';
   const u = new URL(base);
   if (store === 'ios') u.searchParams.set('ct', `landing_${placement}`);

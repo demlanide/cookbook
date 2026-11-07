@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { RecipeDraft } from '@ladle/shared';
+import type { RecipeDraft } from '@dinnershelf/shared';
 
 import { addRecipeToGroceries } from '@/db/groceries';
 import { createCollection, getRecipe, insertRecipe, listCollections, listRecipes } from '@/db/repo';

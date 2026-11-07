@@ -4,7 +4,7 @@ import Database from 'better-sqlite3';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Recipe } from '@ladle/shared';
+import type { Recipe } from '@dinnershelf/shared';
 
 vi.mock('expo-crypto', () => ({ randomUUID }));
 vi.mock('@/lib/images', () => ({ resolveImageUri: (u: string | null) => u }));

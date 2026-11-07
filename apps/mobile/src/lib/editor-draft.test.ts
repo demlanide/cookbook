@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RecipeDraft } from '@ladle/shared';
+import type { RecipeDraft } from '@dinnershelf/shared';
 
 import { buildDraft, type EditorFields } from './editor-draft';
 

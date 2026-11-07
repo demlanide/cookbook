@@ -20,7 +20,7 @@ import {
   type Nutrition,
   type SourcePlatform,
   type Step,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { orderedEdits } from './admin/collections-rank';
 import { newRcpId } from './admin/rcp';

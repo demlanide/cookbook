@@ -38,7 +38,7 @@ function setup() {
     (await (
       await app.request(path, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-ladle-device': device },
+        headers: { 'content-type': 'application/json', 'x-ds-device': device },
         body: JSON.stringify(body),
       })
     ).json()) as Record<string, unknown>;

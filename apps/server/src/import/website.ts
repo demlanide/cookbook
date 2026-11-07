@@ -1,6 +1,6 @@
 import { lookup } from 'node:dns/promises';
 
-import { isPrivateHost } from '@ladle/shared';
+import { isPrivateHost } from '@dinnershelf/shared';
 
 const MAX_HTML_BYTES = 3_000_000;
 const MAX_TEXT_CHARS = 20_000;

@@ -4,7 +4,7 @@ import { createApp } from '../app';
 import type { Extraction } from './extract';
 import { MediaError } from './media';
 import { findSiteLink, importRecipe, type ImportDeps } from './pipeline';
-import { detectPlatform, isPrivateHost, parseRecipeUrl } from '@ladle/shared';
+import { detectPlatform, isPrivateHost, parseRecipeUrl } from '@dinnershelf/shared';
 import { parsePage } from './website';
 
 const RECIPE: Extraction = {
@@ -262,7 +262,7 @@ describe('free import limit', () => {
   ) => {
     const res = await app.request('/import', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Ladle-Device': device },
+      headers: { 'Content-Type': 'application/json', 'X-DS-Device': device },
       body: JSON.stringify({ url }),
     });
     return (await res.json()) as { ok: boolean; error?: string; resetsAt?: string };
@@ -277,7 +277,7 @@ describe('free import limit', () => {
     expect(blocked.resetsAt).toMatch(/^\d{4}-\d{2}-01T00:00:00/);
     // Another phone has its own allowance.
     expect((await importAs(app, 'device-bbbbbbbbbbbbbbbb')).ok).toBe(true);
-    const plan = (await (await app.request('/plan', { headers: { 'X-Ladle-Device': device } })).json()) as {
+    const plan = (await (await app.request('/plan', { headers: { 'X-DS-Device': device } })).json()) as {
       plan: { importsUsed: number; importLimit: number; premium: boolean };
     };
     expect(plan.plan).toMatchObject({ importsUsed: 10, importLimit: 10, premium: false });

@@ -38,7 +38,7 @@ function setup() {
     db,
     stripe,
     sendEmail: async () => {},
-    billing: { priceId: 'price_1', webhookSecret: SECRET, publicUrl: 'https://api.ladle.test' },
+    billing: { priceId: 'price_1', webhookSecret: SECRET, publicUrl: 'https://api.dinnershelf.test' },
   });
   const auth = { Authorization: 'Bearer tok', 'Content-Type': 'application/json' };
   const webhook = (event: object) => {
@@ -70,7 +70,7 @@ describe('billing', () => {
         client_reference_id: 'u1',
         line_items: [{ price: 'price_1', quantity: 1 }],
         subscription_data: { metadata: { userId: 'u1' }, trial_period_days: 7 },
-        success_url: 'https://api.ladle.test/billing/return?status=success',
+        success_url: 'https://api.dinnershelf.test/billing/return?status=success',
       }),
     );
     expect((await app.request('/billing/checkout', { method: 'POST' })).status).toBe(401);

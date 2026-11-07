@@ -26,13 +26,13 @@ function setup() {
     (await (
       await app.request(path, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-ladle-device': device },
+        headers: { 'content-type': 'application/json', 'x-ds-device': device },
         body: JSON.stringify(body),
       })
     ).json()) as { ok: boolean; error?: string; nutrition?: unknown };
   const used = async () =>
     (
-      (await (await app.request('/plan', { headers: { 'x-ladle-device': device } })).json()) as {
+      (await (await app.request('/plan', { headers: { 'x-ds-device': device } })).json()) as {
         plan: { importsUsed: number };
       }
     ).plan.importsUsed;

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { formatCount, toneFor, type DiscoverCard } from '@ladle/shared';
+import { formatCount, toneFor, type DiscoverCard } from '@dinnershelf/shared';
 
 import { Bookmark } from '@/components/icons';
 import { color, font } from '@/theme';

@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import type { DiscoverCard, DiscoverRecipe } from '@ladle/shared';
+import type { DiscoverCard, DiscoverRecipe } from '@dinnershelf/shared';
 
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { listRecipes } from '@/db/repo';

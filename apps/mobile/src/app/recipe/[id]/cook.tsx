@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { convertTemperatures, formatClock, ingredientAmount, ingredientsInStep, stepWarning } from '@ladle/shared';
+import { convertTemperatures, formatClock, ingredientAmount, ingredientsInStep, stepWarning } from '@dinnershelf/shared';
 
 import { DietWarning } from '@/components/diet-warning';
 import { ChevronLeft, ChevronRight, Close } from '@/components/icons';

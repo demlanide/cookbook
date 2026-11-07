@@ -38,19 +38,19 @@ function setup() {
     extract,
   };
   const fetchCover = vi.fn(async () => ({ mime: 'image/jpeg', data: Buffer.from('jpeg') }));
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'ladle-covers-'));
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'dinnershelf-covers-'));
   const app = createApp({ db, importDeps, fetchCover, dataDir });
   const importLink = async (url: string, device = 'device-aaaaaaaaaaaaaaaa') => {
     const res = await app.request('/import', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-ladle-device': device },
+      headers: { 'content-type': 'application/json', 'x-ds-device': device },
       body: JSON.stringify({ url }),
     });
     return (await res.json()) as { ok: boolean; via?: string; thumbnailUrl?: string | null; draft?: { title: string } };
   };
   const used = async (device = 'device-aaaaaaaaaaaaaaaa') =>
     (
-      (await (await app.request('/plan', { headers: { 'x-ladle-device': device } })).json()) as {
+      (await (await app.request('/plan', { headers: { 'x-ds-device': device } })).json()) as {
         plan: { importsUsed: number };
       }
     ).plan.importsUsed;

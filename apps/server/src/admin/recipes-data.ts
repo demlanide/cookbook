@@ -5,7 +5,7 @@ import {
   type Nutrition,
   type SourcePlatform,
   type Step,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { coverRoute } from '../covers';
 import { nowIso, type Db } from '../db';

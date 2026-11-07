@@ -1,4 +1,4 @@
-import { SOURCE_LABEL, type Recipe } from '@ladle/shared';
+import { SOURCE_LABEL, type Recipe } from '@dinnershelf/shared';
 
 /**
  * The design sets the end of a title in italics: "Crispy Gochujang *Salmon Bowl*".

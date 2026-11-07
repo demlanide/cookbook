@@ -1,7 +1,7 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 
-import { DISCOVER_CATEGORIES, DISCOVER_SORTS } from '@ladle/shared';
+import { DISCOVER_CATEGORIES, DISCOVER_SORTS } from '@dinnershelf/shared';
 
 import { userForToken } from '../auth';
 import { origin, readCover, withOrigin } from '../covers';
@@ -155,7 +155,7 @@ export function discoverRoutes({
     });
     if (!req) return c.json({ ok: false, message: 'Not in Discover' }, 404);
     console.log(`creator request ${req.id}: ${action} for ${c.req.param('id')}, DM code ${req.code}`);
-    const admin = process.env.LADLE_ADMIN_EMAIL;
+    const admin = process.env.DS_ADMIN_EMAIL;
     if (admin) {
       await sendEmail(
         admin,
@@ -176,7 +176,7 @@ const NewEdit = z.object({
   recipeIds: z.array(z.string()).min(1).max(40),
 });
 
-/** Owner-only routes. Off unless LADLE_ADMIN_TOKEN is set; send it as `Authorization: Bearer <token>`. */
+/** Owner-only routes. Off unless DS_ADMIN_TOKEN is set; send it as `Authorization: Bearer <token>`. */
 export function adminRoutes({ db, adminToken = config.adminToken }: { db: Db; adminToken?: string | null }) {
   const r = new Hono();
   // Each route checks the token itself: a blanket /admin/* guard would also catch the admin panel's pages.

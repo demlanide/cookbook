@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { detectPlatform, parseRecipeUrl } from '@ladle/shared';
+import { detectPlatform, parseRecipeUrl } from '@dinnershelf/shared';
 
 import { keepCover, type FetchCover } from '../covers';
 import { nowIso, type Db } from '../db';

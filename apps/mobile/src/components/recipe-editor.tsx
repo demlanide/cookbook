@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatQuantity, type Ingredient, type Nutrition, type RecipeDraft, type Step } from '@ladle/shared';
+import { formatQuantity, type Ingredient, type Nutrition, type RecipeDraft, type Step } from '@dinnershelf/shared';
 
 import { CollectionPicker } from '@/components/collection-picker';
 import { Close, Plus } from '@/components/icons';

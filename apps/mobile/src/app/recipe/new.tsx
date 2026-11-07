@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
-import { toneFor, type RecipeDraft } from '@ladle/shared';
+import { toneFor, type RecipeDraft } from '@dinnershelf/shared';
 
 import { RecipeEditor } from '@/components/recipe-editor';
 import { insertRecipe } from '@/db/repo';

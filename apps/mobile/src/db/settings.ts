@@ -7,7 +7,7 @@ import {
   type Diet,
   type MacroSplit,
   type UnitSystem,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 /** The signed-in account, mirrored here so screens update; the session token is in the keychain. */
 export type Account = { id: string; email: string | null; name: string | null; hasApple: boolean };

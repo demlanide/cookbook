@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-import type { FoodEstimate, ImportResponse, Ingredient, Nutrition, Step } from '@ladle/shared';
+import type { FoodEstimate, ImportResponse, Ingredient, Nutrition, Step } from '@dinnershelf/shared';
 
 import { identityHeaders } from './session';
 

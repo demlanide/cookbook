@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 
-import type { Ingredient, Nutrition, SharedRecipeUpdate, Step } from '@ladle/shared';
+import type { Ingredient, Nutrition, SharedRecipeUpdate, Step } from '@dinnershelf/shared';
 
 import { userForToken } from '../auth';
 import { nowIso, type Db } from '../db';
@@ -68,7 +68,7 @@ export function appEventRoutes({ db }: { db: Db }) {
     if (!body.success) return c.json({ ok: false, message: 'Send { events: [{ name, rcpId?, collectionId? }] }' }, 400);
     const user = userForToken(db, bearer(c));
     const ip = c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
-    const subject = usageSubject(user?.id ?? null, c.req.header('x-ladle-device'), ip);
+    const subject = usageSubject(user?.id ?? null, c.req.header('x-ds-device'), ip);
     const recipeOf = db.prepare('SELECT id FROM discover_recipes WHERE rcp_id = ?');
     const insert = db.prepare(
       'INSERT INTO app_events (at, subject, name, recipe_id, collection_id, props) VALUES (?, ?, ?, ?, ?, ?)',

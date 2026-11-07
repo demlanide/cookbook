@@ -18,7 +18,7 @@ import {
   type Collection,
   type MealSlot,
   type Recipe,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { ChevronLeft, ChevronRight, Close, Search } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';

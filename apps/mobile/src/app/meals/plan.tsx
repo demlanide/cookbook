@@ -15,7 +15,7 @@ import {
   weekStart,
   type MealSlot,
   type Recipe,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { Check, ChevronLeft, ChevronRight, Close, Plus } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';

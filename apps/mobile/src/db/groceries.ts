@@ -8,7 +8,7 @@ import {
   type GrocerySource,
   type Ingredient,
   type Recipe,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 const now = () => new Date().toISOString();
 

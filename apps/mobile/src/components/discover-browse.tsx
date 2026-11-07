@@ -13,7 +13,7 @@ import {
   type DiscoverCategory,
   type DiscoverHome,
   type DiscoverSort,
-} from '@ladle/shared';
+} from '@dinnershelf/shared';
 
 import { DiscoverArt, Grid } from '@/components/discover-cards';
 import { ChevronLeft, ChevronRight, Search } from '@/components/icons';

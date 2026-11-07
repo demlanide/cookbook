@@ -10,9 +10,12 @@ import { useEffect } from 'react';
 import { ShareBridge } from '@/components/share-bridge';
 import { SyncRunner } from '@/components/sync-runner';
 import { migrate } from '@/db/migrate';
+import { carryOverDatabase, DATABASE_NAME } from '@/lib/carry-over';
 import { color } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+// Before the library is opened for the first time this launch.
+carryOverDatabase();
 
 // Cook-mode timers ring as local notifications; show them even with the app open.
 Notifications.setNotificationHandler({
@@ -41,7 +44,7 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <SQLiteProvider databaseName="ladle.db" onInit={migrate} options={{ enableChangeListener: true }}>
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate} options={{ enableChangeListener: true }}>
       <StatusBar style="dark" />
       <SyncRunner />
       <ShareBridge />

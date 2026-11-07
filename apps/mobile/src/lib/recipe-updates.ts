@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { SharedRecipeUpdate } from '@ladle/shared';
+import type { SharedRecipeUpdate } from '@dinnershelf/shared';
 
 import type { EditableField } from '@/db/repo';
 

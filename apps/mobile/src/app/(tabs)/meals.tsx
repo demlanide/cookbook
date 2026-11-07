@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
-import { Alert, Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -81,7 +81,10 @@ export default function MealsScreen() {
   const days = weekDays(week);
   const from = dayKey(days[0]);
   const to = dayKey(days[6]);
-  const meals = useDbQuery((d) => listMeals(d, from, to), [from, to]);
+  // The weeks on either side too: they're half in view while the strip is dragged, and a swipe
+  // lands on data that's already here.
+  const around = useDbQuery((d) => listMeals(d, dayKey(addDays(days[0], -7)), dayKey(addDays(days[6], 7))), [from]);
+  const meals = around?.filter((m) => m.day >= from && m.day <= to);
   const settings = useDbQuery(getSettings, []);
   if (!meals || !settings) return <View style={styles.screen} />;
 
@@ -95,8 +98,16 @@ export default function MealsScreen() {
   const goal = settings.kcalGoal;
   const weekEmpty = meals.length === 0;
 
+  // Another week keeps the same weekday picked, as Calendar does; "This week" goes back to today.
   const shiftWeek = (n: number) => {
-    setWeek((w) => addDays(w, 7 * n));
+    if (n === 0) return;
+    const offset = days.findIndex((d) => dayKey(d) === selected);
+    const next = addDays(week, 7 * n);
+    setWeek(next);
+    setPicked(dayKey(addDays(next, Math.max(0, offset))));
+  };
+  const backToThisWeek = () => {
+    setWeek(weekStart(new Date()));
     setPicked(null);
   };
   const thisWeek = weekStart(new Date());
@@ -148,50 +159,54 @@ export default function MealsScreen() {
             <ChevronRight size={16} />
           </Pressable>
           {weeksAway !== 0 && (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => shiftWeek(-weeksAway)}
-              style={{ marginLeft: 'auto' }}
-            >
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={backToThisWeek} style={{ marginLeft: 'auto' }}>
               <Text style={type.link}>This week</Text>
             </Pressable>
           )}
         </View>
 
-        <WeekSwipe onSwipe={shiftWeek}>
-          <View accessibilityRole="tablist" accessibilityLabel="Days" style={styles.days}>
-            {days.map((d) => {
-              const key = dayKey(d);
-              const on = key === selected;
-              const list = meals.filter((m) => m.day === key);
-              const total = sum(list, 'kcal');
-              const pct = settings.tracking ? Math.min(1, total / goal) : Math.min(1, list.length / 4);
-              return (
-                <Pressable
-                  key={key}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${dayTitle(d, today)}, ${list.length ? `${fmt(total)} kcal planned` : 'nothing planned'}`}
-                  onPress={() => setPicked(key)}
-                  style={[styles.day, on ? styles.dayOn : null, key === todayKey && !on && { borderColor: color.ink }]}
-                >
-                  <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
-                  <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
-                  <View style={[styles.dayTrack, { backgroundColor: on ? '#4A4A48' : color.borderSoft }]}>
-                    <View
-                      style={{
-                        width: `${Math.round(pct * 100)}%`,
-                        height: 3,
-                        backgroundColor: on ? color.onInk : color.accent,
-                      }}
-                    />
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </WeekSwipe>
+        <WeekPager
+          week={week}
+          onWeek={(w) => shiftWeek(Math.round((w.getTime() - week.getTime()) / (7 * 86_400_000)))}
+          renderWeek={(start) => (
+            <View accessibilityRole="tablist" accessibilityLabel="Days" style={styles.days}>
+              {weekDays(start).map((d) => {
+                const key = dayKey(d);
+                // The neighbours show the same weekday picked, so the strip doesn't jump on landing.
+                const on = key === selected || (dayKey(start) !== from && d.getDay() === selDate.getDay());
+                const list = (around ?? []).filter((m) => m.day === key);
+                const total = sum(list, 'kcal');
+                const pct = settings.tracking ? Math.min(1, total / goal) : Math.min(1, list.length / 4);
+                return (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${dayTitle(d, today)}, ${list.length ? `${fmt(total)} kcal planned` : 'nothing planned'}`}
+                    onPress={() => setPicked(key)}
+                    style={[
+                      styles.day,
+                      on ? styles.dayOn : null,
+                      key === todayKey && !on && { borderColor: color.ink },
+                    ]}
+                  >
+                    <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
+                    <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
+                    <View style={[styles.dayTrack, { backgroundColor: on ? '#4A4A48' : color.borderSoft }]}>
+                      <View
+                        style={{
+                          width: `${Math.round(pct * 100)}%`,
+                          height: 3,
+                          backgroundColor: on ? color.onInk : color.accent,
+                        }}
+                      />
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        />
 
         {weekEmpty ? (
           <>
@@ -701,39 +716,67 @@ const styles = StyleSheet.create({
   sheetRow: { minHeight: 56, justifyContent: 'center', gap: 1, borderBottomWidth: 1, borderBottomColor: color.line },
 });
 
+/** Weeks the strip can page through, either side of this one: about five years. */
+const PAGER_WEEKS = 260;
+
 /**
- * Swipe the week strip sideways to go to the next or previous week. The strip follows the
- * finger, then slides in from the side it came from.
+ * The week strip pages sideways like Calendar's: the neighbouring weeks sit on either side, the
+ * finger drags the next one into view and it settles on a whole week. The arrows and "This week"
+ * scroll it the same way.
  */
-function WeekSwipe({ onSwipe, children }: { onSwipe: (n: number) => void; children: React.ReactNode }) {
-  const [x] = useState(() => new Animated.Value(0));
-  const [responder] = useState(() =>
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderMove: (_, g) => x.setValue(g.dx),
-      onPanResponderRelease: (_, g) => {
-        const n = g.dx < -50 || g.vx < -0.5 ? 1 : g.dx > 50 || g.vx > 0.5 ? -1 : 0;
-        if (n === 0) {
-          Animated.spring(x, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
-          return;
-        }
-        Animated.timing(x, { toValue: -n * 360, duration: 140, useNativeDriver: true }).start(() => {
-          onSwipe(n);
-          x.setValue(n * 360);
-          Animated.timing(x, {
-            toValue: 0,
-            duration: 200,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: true,
-          }).start();
-        });
-      },
-      onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
-    }),
-  );
+function WeekPager({
+  week,
+  onWeek,
+  renderWeek,
+}: {
+  week: Date;
+  onWeek: (start: Date) => void;
+  renderWeek: (start: Date) => React.ReactNode;
+}) {
+  const { width } = useWindowDimensions();
+  // Weeks are counted from a fixed one, so a page's index never changes while the app is open.
+  const [origin] = useState(() => addDays(weekStart(new Date()), -7 * PAGER_WEEKS));
+  const indexOf = (d: Date) => Math.round((d.getTime() - origin.getTime()) / (7 * 86_400_000));
+  const weeks = useMemo(() => Array.from({ length: PAGER_WEEKS * 2 + 1 }, (_, i) => addDays(origin, 7 * i)), [origin]);
+  const list = useRef<FlatList<Date>>(null);
+  const shown = useRef(indexOf(week));
+
+  // Moved by the arrows or "This week": scroll there, gliding for a week or two, jumping for more.
+  const target = indexOf(week);
+  useEffect(() => {
+    if (target === shown.current) return;
+    const far = Math.abs(target - shown.current) > 2;
+    shown.current = target;
+    list.current?.scrollToIndex({ index: target, animated: !far });
+  }, [target]);
+
+  const settle = (x: number) => {
+    const i = Math.max(0, Math.min(weeks.length - 1, Math.round(x / width)));
+    if (i === shown.current) return;
+    shown.current = i;
+    onWeek(weeks[i]);
+  };
+
   return (
-    <Animated.View {...responder.panHandlers} style={{ transform: [{ translateX: x }] }}>
-      {children}
-    </Animated.View>
+    <FlatList
+      ref={list}
+      data={weeks}
+      // New picks and new data reach the weeks in view.
+      extraData={renderWeek}
+      horizontal
+      pagingEnabled
+      decelerationRate="fast"
+      showsHorizontalScrollIndicator={false}
+      initialScrollIndex={target}
+      getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+      initialNumToRender={3}
+      windowSize={3}
+      maxToRenderPerBatch={3}
+      keyExtractor={(d) => dayKey(d)}
+      onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
+      // Full width, so the next week slides in from the screen's edge, not the margin's.
+      style={{ marginHorizontal: -space.gutter }}
+      renderItem={({ item }) => <View style={{ width, paddingHorizontal: space.gutter }}>{renderWeek(item)}</View>}
+    />
   );
 }

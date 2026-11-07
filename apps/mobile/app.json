@@ -20,7 +20,8 @@
         "com.apple.security.application-groups": [
           "group.com.dinnershelf.app"
         ]
-      }
+      },
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {

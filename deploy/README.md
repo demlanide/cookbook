@@ -34,6 +34,21 @@ In the Stripe dashboard (live mode once you're ready, test mode first):
 - Webhook endpoint `https://api.dinnershelf.com/billing/webhook` with events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`; put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 - Settings › Billing › Customer portal: turn on cancelling.
 
+## On a server that already runs Dokploy
+
+Dokploy's Traefik owns ports 80/443 and issues the certificates, so use `docker-compose.dokploy.yml`
+instead: no Caddy of our own, the containers join `dokploy-network` and Traefik routes
+`api.` and `admin.dinnershelf.com` to the server and `dinnershelf.com` (and `www`) to the landing page.
+Our current server (2.29.100.23) is set up this way, with the code in `/opt/dinnershelf`.
+
+```sh
+# From the Mac, in the repo: send the committed code and update
+git archive --format=tar HEAD | ssh root@2.29.100.23 'tar -x -C /opt/dinnershelf'
+ssh root@2.29.100.23 'cd /opt/dinnershelf/deploy && docker compose -f docker-compose.dokploy.yml -p dinnershelf up -d --build'
+```
+
+The settings are in `/opt/dinnershelf/deploy/.env` on the server.
+
 ## Updating
 
 ```sh

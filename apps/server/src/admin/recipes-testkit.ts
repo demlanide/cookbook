@@ -36,12 +36,14 @@ const recipe = (title: string): Extraction => ({
   nutritionPerServing: { kcal: 540, protein: 38, carbs: 52, fat: 19, fiber: null, sodium: null },
 });
 
-export const PASSWORD = 'a long test password';
+/** Each admin has their own password: it's what signs them in. */
+export const passwordOf = (role: Role) => `a long ${role} password`;
 
 export function adminKit() {
   const db = openDb(':memory:');
   const roles: Role[] = ['owner', 'editor', 'support', 'analyst'];
-  for (const role of roles) createAdmin(db, { email: `${role}@dinnershelf.com`, name: role, role, password: PASSWORD });
+  for (const role of roles)
+    createAdmin(db, { email: `${role}@dinnershelf.com`, name: role, role, password: passwordOf(role) });
 
   const posts = new Map<string, FakePost>();
   const reads = new Map<string, number>();
@@ -88,7 +90,7 @@ export function adminKit() {
     const res = await app.request('/admin/login', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ email: `${role}@dinnershelf.com`, password: PASSWORD }).toString(),
+      body: new URLSearchParams({ password: passwordOf(role) }).toString(),
     });
     const cookie = res.headers.get('set-cookie')?.split(';')[0] ?? '';
     if (!cookie) throw new Error(`could not sign in as ${role}`);

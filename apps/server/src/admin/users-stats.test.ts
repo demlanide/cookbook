@@ -56,11 +56,11 @@ function setup() {
       body: payload,
     });
   };
-  const as = async (email: string, password: string) => {
+  const as = async (password: string) => {
     const res = await app.request('/admin/login', {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ email, password }).toString(),
+      body: new URLSearchParams({ password }).toString(),
     });
     const cookie = res.headers.get('set-cookie')?.split(';')[0] ?? '';
     return {
@@ -183,7 +183,7 @@ describe('admin users screen', () => {
   it('lists users with plans, recipes and masked emails; search and plan filter', async () => {
     const { webhook, as } = setup();
     await webhook('customer.subscription.created', sub({ trial_end: unix(daysAgo(-5)) }));
-    const owner = await as('owner@dinnershelf.com', 'correct horse battery');
+    const owner = await as('correct horse battery');
     const html = await (await owner.get('/admin/users')).text();
     expect(html).toContain('Conversion funnel');
     expect(html).toContain('All · 3');
@@ -213,7 +213,7 @@ describe('admin users screen', () => {
 
   it('never shows emails to the analyst, and gives them no actions', async () => {
     const { as } = setup();
-    const analyst = await as('analyst@dinnershelf.com', 'numbers only please');
+    const analyst = await as('numbers only please');
     const html = await (await analyst.get('/admin/users')).text();
     expect(html).not.toContain('@example.com');
     const list = await analyst.json<{ users: { email: string }[] }>('/admin/v1/users');
@@ -229,7 +229,7 @@ describe('admin users screen', () => {
 
   it('gives Premium for a year, once, and writes it to the audit log', async () => {
     const { db, as } = setup();
-    const owner = await as('owner@dinnershelf.com', 'correct horse battery');
+    const owner = await as('correct horse battery');
     const res = await owner.post(`/admin/users/${U2}/grant-premium`);
     expect(res.headers.get('location')).toContain(`/admin/users/${U2}?ok=`);
     expect(getPlan(db, `user:${U2}`, U2).premium).toBe(true);
@@ -253,7 +253,7 @@ describe('admin users screen', () => {
 
   it('keeps the gift when Stripe reports an old subscription ended', async () => {
     const { db, webhook, as } = setup();
-    const owner = await as('owner@dinnershelf.com', 'correct horse battery');
+    const owner = await as('correct horse battery');
     await webhook('customer.subscription.deleted', sub({ status: 'canceled' }));
     await owner.post(`/admin/users/${U1}/grant-premium`);
     await webhook('customer.subscription.deleted', sub({ status: 'canceled' }));
@@ -267,7 +267,7 @@ describe('admin users screen', () => {
   it('deletes an account: cancels Stripe, removes the user, logs it', async () => {
     const { db, stripe, webhook, as } = setup();
     await webhook('customer.subscription.created', sub({ status: 'active' }));
-    const owner = await as('owner@dinnershelf.com', 'correct horse battery');
+    const owner = await as('correct horse battery');
     const res = await owner.post(`/admin/users/${U1}/delete`);
     expect(res.headers.get('location')).toContain('/admin/users?ok=');
     expect(stripe.subscriptions.cancel).toHaveBeenCalledWith('sub_1');
@@ -282,7 +282,7 @@ describe('admin users screen', () => {
   it('lists payments and the funnel as JSON', async () => {
     const { webhook, as } = setup();
     await payingCustomer(webhook);
-    const analyst = await as('analyst@dinnershelf.com', 'numbers only please');
+    const analyst = await as('numbers only please');
     const tx = await analyst.json<{ transactions: { id: string }[] }>('/admin/v1/transactions?range=30d');
     expect(tx.transactions.map((t) => t.id)).toEqual(['re_ch_1', 'in_2', 'in_1']);
     const funnel = await analyst.json<{ ok: boolean; mrrCents: number }>('/admin/v1/analytics/funnel?range=7d');

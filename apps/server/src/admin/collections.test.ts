@@ -7,7 +7,14 @@ import { publishImport, recordImport } from '../discover';
 
 import { adminSetup } from './admin.test';
 import { createAdmin } from './auth';
-import { addItem, candidates, collectionItems, createCollection, listCollections, updateCollection } from './collections-data';
+import {
+  addItem,
+  candidates,
+  collectionItems,
+  createCollection,
+  listCollections,
+  updateCollection,
+} from './collections-data';
 import { collectionStats, orderedEdits, publishDue, recomputeScores, scoreOf, setRankMode } from './collections-rank';
 
 const draft = (slug: string, title: string, author: string): ImportResponse => ({
@@ -39,12 +46,17 @@ function liveCollection(db: Db, title: string, recipes: string[], hoursAgo = 100
   const id = createCollection(db, title);
   recipes.forEach((r) => expect(addItem(db, id, r)).toBeNull());
   expect(updateCollection(db, id, { status: 'live' })).toBeNull();
-  db.prepare('UPDATE edits SET published_at = ? WHERE id = ?').run(new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), id);
+  db.prepare('UPDATE edits SET published_at = ? WHERE id = ?').run(
+    new Date(Date.now() - hoursAgo * 3_600_000).toISOString(),
+    id,
+  );
   return id;
 }
 
 function views(db: Db, collectionId: string, n: number) {
-  const add = db.prepare(`INSERT INTO app_events (at, subject, name, collection_id) VALUES (?, 's', 'discover_collection_view', ?)`);
+  const add = db.prepare(
+    `INSERT INTO app_events (at, subject, name, collection_id) VALUES (?, 's', 'discover_collection_view', ?)`,
+  );
   for (let i = 0; i < n; i++) add.run(new Date().toISOString(), collectionId);
 }
 
@@ -60,11 +72,11 @@ function saves(db: Db, collectionId: string, recipeId: string, n: number) {
 type App = ReturnType<typeof adminSetup>['app'];
 
 /** The session cookie for a sign-in, for JSON calls (adminSetup's helper posts forms). */
-async function cookieOf(app: App, email: string, password: string) {
+async function cookieOf(app: App, password: string) {
   const res = await app.request('/admin/login', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ email, password }).toString(),
+    body: new URLSearchParams({ password }).toString(),
   });
   return res.headers.get('set-cookie')?.split(';')[0] ?? '';
 }
@@ -111,14 +123,17 @@ describe('collection score and order', () => {
     expect(updateCollection(db, id, { status: 'scheduled', publish_at: at })).toBeNull();
     expect(publishDue(db)).toBe(0);
     expect(publishDue(db, Date.now() + 2 * 3_600_000)).toBe(1);
-    expect(db.prepare('SELECT status, published_at FROM edits WHERE id = ?').get(id)).toEqual({ status: 'live', published_at: at });
+    expect(db.prepare('SELECT status, published_at FROM edits WHERE id = ?').get(id)).toEqual({
+      status: 'live',
+      published_at: at,
+    });
   });
 });
 
 describe('collections screen', () => {
   it('shows only live collections in Discover, in the chosen order', async () => {
     const { db, app, as } = adminSetup();
-    const owner = await as('owner@dinnershelf.com', 'correct horse battery');
+    const owner = await as('correct horse battery');
     const a = recipe(db, 'a', 'Apple Crumble');
     const b = recipe(db, 'b', 'Bean Chili');
     const first = liveCollection(db, 'First up', [a.rcp_id]);
@@ -126,9 +141,13 @@ describe('collections screen', () => {
     const hidden = createCollection(db, 'Still a draft');
     addItem(db, hidden, a.rcp_id);
 
-    const cookie = await cookieOf(app, 'owner@dinnershelf.com', 'correct horse battery');
+    const cookie = await cookieOf(app, 'correct horse battery');
     const put = (path: string, body: unknown) =>
-      app.request(path, { method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      app.request(path, {
+        method: 'PUT',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
     expect((await put('/admin/v1/discover-collections/order', { ids: [second, first, hidden] })).status).toBe(200);
 
     const home = (await (await app.request('/discover')).json()) as DiscoverHome;
@@ -138,7 +157,10 @@ describe('collections screen', () => {
 
     // The arrows on the page move one up.
     await owner.post(`/admin/collections/${first}/move`, { dir: 'up' });
-    expect(((await (await app.request('/discover')).json()) as DiscoverHome).edits.map((e) => e.title)).toEqual(['First up', 'Second']);
+    expect(((await (await app.request('/discover')).json()) as DiscoverHome).edits.map((e) => e.title)).toEqual([
+      'First up',
+      'Second',
+    ]);
 
     // Auto: the one with the better score goes first.
     views(db, second, 50);
@@ -146,7 +168,10 @@ describe('collections screen', () => {
     views(db, first, 50);
     recomputeScores(db);
     expect((await put('/admin/v1/discover/mode', { mode: 'auto' })).status).toBe(200);
-    expect(((await (await app.request('/discover')).json()) as DiscoverHome).edits.map((e) => e.title)).toEqual(['Second', 'First up']);
+    expect(((await (await app.request('/discover')).json()) as DiscoverHome).edits.map((e) => e.title)).toEqual([
+      'Second',
+      'First up',
+    ]);
 
     const page = await (await owner.get(`/admin/collections?id=${second}`)).text();
     expect(page).toContain('Collections');
@@ -157,7 +182,7 @@ describe('collections screen', () => {
 
   it('edits a collection: fields, status, recipes, search and the removed banner', async () => {
     const { db, app, as } = adminSetup();
-    const owner = await as('owner@dinnershelf.com', 'correct horse battery');
+    const owner = await as('correct horse battery');
     const a = recipe(db, 'a', 'Apple Crumble', '@baker');
     const b = recipe(db, 'b', 'Bean Chili', '@chili');
     const c = recipe(db, 'c', 'Carrot Cake', '@baker');
@@ -175,7 +200,9 @@ describe('collections screen', () => {
 
     for (const r of [a.rcp_id, b.rcp_id, c.rcp_id]) await owner.post(`/admin/collections/${id}/items`, { recipe: r });
     const notEligible = await owner.post(`/admin/collections/${id}/items`, { recipe: 'Date Squares' });
-    expect(new URL(notEligible.headers.get('location')!, 'http://x').searchParams.get('err')).toContain('isn’t a live, Discover-eligible recipe');
+    expect(new URL(notEligible.headers.get('location')!, 'http://x').searchParams.get('err')).toContain(
+      'isn’t a live, Discover-eligible recipe',
+    );
     await owner.post(`/admin/collections/${id}/items/${c.id}/up`);
     await owner.post(`/admin/collections/${id}/items/${a.id}/remove`);
     expect(collectionItems(db, id).map((i) => i.title)).toEqual(['Carrot Cake', 'Bean Chili']);
@@ -195,18 +222,32 @@ describe('collections screen', () => {
 
     // A recipe taken down drops out of the public collection and shows as removed in the editor.
     db.prepare(`UPDATE discover_recipes SET status = 'removed' WHERE id = ?`).run(b.id);
-    const detail = (await (await app.request(`/discover/edits/${id}`)).json()) as { edit: { recipes: { title: string }[] } };
+    const detail = (await (await app.request(`/discover/edits/${id}`)).json()) as {
+      edit: { recipes: { title: string }[] };
+    };
     expect(detail.edit.recipes.map((r) => r.title)).toEqual(['Carrot Cake']);
     const page = await (await owner.get(`/admin/collections?id=${id}`)).text();
     expect(page).toContain('1 recipe removed');
-    expect(listCollections(db).find((x) => x.id === id)).toMatchObject({ recipeCount: 1, dropped: 1, slug: 'cozy-weekend' });
+    expect(listCollections(db).find((x) => x.id === id)).toMatchObject({
+      recipeCount: 1,
+      dropped: 1,
+      slug: 'cozy-weekend',
+    });
 
     // JSON API: create, patch, items.
-    const cookie = await cookieOf(app, 'owner@dinnershelf.com', 'correct horse battery');
+    const cookie = await cookieOf(app, 'correct horse battery');
     const api = (method: string, path: string, body?: unknown) =>
-      app.request(path, { method, headers: { cookie, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
-    const made = (await (await api('POST', '/admin/v1/discover-collections', { title: 'Lunchbox' })).json()) as { id: string };
-    expect((await api('PUT', `/admin/v1/discover-collections/${made.id}/items`, { rcp_ids: [c.rcp_id, a.rcp_id] })).status).toBe(200);
+      app.request(path, {
+        method,
+        headers: { cookie, ...(body ? { 'content-type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    const made = (await (await api('POST', '/admin/v1/discover-collections', { title: 'Lunchbox' })).json()) as {
+      id: string;
+    };
+    expect(
+      (await api('PUT', `/admin/v1/discover-collections/${made.id}/items`, { rcp_ids: [c.rcp_id, a.rcp_id] })).status,
+    ).toBe(200);
     const bad = await api('PATCH', `/admin/v1/discover-collections/${made.id}`, { slug: 'cozy-weekend' });
     expect(bad.status).toBe(400);
     expect((await api('PATCH', `/admin/v1/discover-collections/${made.id}`, { status: 'live' })).status).toBe(200);
@@ -215,23 +256,32 @@ describe('collections screen', () => {
     };
     expect(one.collection.status).toBe('live');
     expect(one.collection.items.map((i) => i.rcp_id)).toEqual([c.rcp_id, a.rcp_id]);
-    const audits = db.prepare(`SELECT count(*) AS n FROM audit_log WHERE object_type = 'collection'`).get() as { n: number };
+    const audits = db.prepare(`SELECT count(*) AS n FROM audit_log WHERE object_type = 'collection'`).get() as {
+      n: number;
+    };
     expect(audits.n).toBeGreaterThan(5);
   });
 
   it('lets an analyst look but not change, and an editor change', async () => {
     const { db, app, as } = adminSetup();
     const id = createCollection(db, 'Look only');
-    const analyst = await as('analyst@dinnershelf.com', 'numbers only please');
+    const analyst = await as('numbers only please');
     expect((await analyst.get('/admin/collections')).status).toBe(403);
     createAdmin(db, { email: 'editor@dinnershelf.com', name: 'Eve', role: 'editor', password: 'editing all day' });
-    const editor = await as('editor@dinnershelf.com', 'editing all day');
+    const editor = await as('editing all day');
     expect((await editor.get('/admin/collections')).status).toBe(200);
-    expect((await editor.post(`/admin/collections/${id}`, { title: 'Renamed by editor', status: 'draft' })).status).toBe(302);
+    expect(
+      (await editor.post(`/admin/collections/${id}`, { title: 'Renamed by editor', status: 'draft' })).status,
+    ).toBe(302);
     expect(db.prepare('SELECT title FROM edits WHERE id = ?').get(id)).toEqual({ title: 'Renamed by editor' });
     expect(
-      (await app.request('/admin/v1/discover/mode', { method: 'PUT', headers: { cookie: await cookieOf(app, 'analyst@dinnershelf.com', 'numbers only please'), 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'auto' }) })).status,
+      (
+        await app.request('/admin/v1/discover/mode', {
+          method: 'PUT',
+          headers: { cookie: await cookieOf(app, 'numbers only please'), 'content-type': 'application/json' },
+          body: JSON.stringify({ mode: 'auto' }),
+        })
+      ).status,
     ).toBe(403);
   });
 });
-

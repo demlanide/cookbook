@@ -2,7 +2,19 @@ import { readFileSync } from 'node:fs';
 
 import { Hono } from 'hono';
 
-import { bootstrapOwner, can, logIn, logOut, requireAdmin, SCREENS, type AdminEnv } from './auth';
+import {
+  bootstrapOwner,
+  can,
+  clientIp,
+  forgetTries,
+  logIn,
+  logOut,
+  noteWrongTry,
+  requireAdmin,
+  SCREENS,
+  tooManyTries,
+  type AdminEnv,
+} from './auth';
 import type { AdminDeps } from './page';
 import { claimsRoutes } from './pages/claims';
 import { collectionsRoutes } from './pages/collections';
@@ -29,11 +41,22 @@ export function adminApp(deps: AdminDeps) {
     c.body(LOGO, 200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' }),
   );
 
-  app.get('/admin/login', (c) => c.html(<LoginPage error={c.req.query('err') ? 'Wrong email or password' : null} />));
+  const LOGIN_ERRORS: Record<string, string> = {
+    wrong: 'Wrong password',
+    slow: 'Too many wrong tries. Wait 15 minutes and try again.',
+  };
+  app.get('/admin/login', (c) => c.html(<LoginPage error={LOGIN_ERRORS[c.req.query('err') ?? ''] ?? null} />));
   app.post('/admin/login', async (c) => {
+    const ip = clientIp(c);
+    if (tooManyTries(ip)) return c.redirect('/admin/login?err=slow');
     const form = await c.req.parseBody();
-    const admin = logIn(db, c, String(form.email ?? ''), String(form.password ?? ''));
-    return admin ? c.redirect('/admin') : c.redirect('/admin/login?err=1');
+    const admin = logIn(db, c, String(form.password ?? ''));
+    if (!admin) {
+      noteWrongTry(ip);
+      return c.redirect('/admin/login?err=wrong');
+    }
+    forgetTries(ip);
+    return c.redirect('/admin');
   });
 
   // Everything else needs a signed-in admin. (The old token routes, /admin/creator-requests etc., guard themselves.)
@@ -95,12 +118,8 @@ h1{margin:0;font-family:'Bodoni Moda',serif;font-weight:500;font-size:30px}
             </div>
           ) : null}
           <label>
-            Email
-            <input name="email" type="email" autocomplete="username" required autofocus />
-          </label>
-          <label>
             Password
-            <input name="password" type="password" autocomplete="current-password" required />
+            <input name="password" type="password" autocomplete="current-password" required autofocus />
           </label>
           <button type="submit">Sign in</button>
         </form>

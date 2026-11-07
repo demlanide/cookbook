@@ -48,35 +48,50 @@ export function verifyPassword(password: string, stored: string): boolean {
   return want.length === key.length && timingSafeEqual(key, want);
 }
 
-export function createAdmin(db: Db, a: { email: string; name: string; role: Role; password: string }): string {
+/**
+ * Admins sign in with a password alone, so the password is what tells them apart: it must be long
+ * and unlike any other admin's. The email is only a contact, optional.
+ */
+export function createAdmin(db: Db, a: { email?: string | null; name: string; role: Role; password: string }): string {
   if (a.password.length < 10) throw new Error('Passwords need at least 10 characters');
+  if (adminByPassword(db, a.password, true)) throw new Error('Another admin already has this password');
   const id = randomUUID();
+  // The column is unique and required; without an email the admin's id stands in for it.
+  const email = a.email?.trim().toLowerCase() || `${id}@admin`;
   db.prepare(
     'INSERT INTO admin_users (id, email, name, role, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run(id, a.email.trim().toLowerCase(), a.name.trim(), a.role, hashPassword(a.password), nowIso());
+  ).run(id, email, a.name.trim(), a.role, hashPassword(a.password), nowIso());
   return id;
 }
 
-/** The first owner, from LADLE_ADMIN_EMAIL and LADLE_ADMIN_PASSWORD, when there are no admins yet. */
+/** The first owner, from LADLE_ADMIN_PASSWORD (LADLE_ADMIN_NAME and LADLE_ADMIN_EMAIL optional), when there are no admins yet. */
 export function bootstrapOwner(db: Db, env: Record<string, string | undefined> = process.env) {
   const n = (db.prepare('SELECT count(*) AS n FROM admin_users').get() as { n: number }).n;
-  if (n > 0 || !env.LADLE_ADMIN_EMAIL || !env.LADLE_ADMIN_PASSWORD) return;
+  if (n > 0 || !env.LADLE_ADMIN_PASSWORD) return;
   createAdmin(db, {
     email: env.LADLE_ADMIN_EMAIL,
-    name: env.LADLE_ADMIN_NAME ?? env.LADLE_ADMIN_EMAIL.split('@')[0],
+    name: env.LADLE_ADMIN_NAME ?? 'Owner',
     role: 'owner',
     password: env.LADLE_ADMIN_PASSWORD,
   });
 }
 
+/** The admin whose password this is. Checks every one, so the time doesn't say how far it got. */
+function adminByPassword(db: Db, password: string, includeDisabled = false) {
+  const rows = db
+    .prepare(`SELECT * FROM admin_users ${includeDisabled ? '' : 'WHERE disabled = 0'}`)
+    .all() as (Admin & { password_hash: string })[];
+  let found: (typeof rows)[number] | undefined;
+  for (const row of rows) if (verifyPassword(password, row.password_hash) && !found) found = row;
+  return found;
+}
+
 const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 
-/** Checks email and password; on success sets the session cookie. */
-export function logIn(db: Db, c: Context, email: string, password: string): Admin | null {
-  const row = db
-    .prepare('SELECT * FROM admin_users WHERE email = ? AND disabled = 0')
-    .get(email.trim().toLowerCase()) as (Admin & { password_hash: string }) | undefined;
-  if (!row || !verifyPassword(password, row.password_hash)) return null;
+/** Checks the password; on success sets the session cookie. */
+export function logIn(db: Db, c: Context, password: string): Admin | null {
+  const row = password ? adminByPassword(db, password) : undefined;
+  if (!row) return null;
   const token = randomBytes(32).toString('base64url');
   const at = nowIso();
   db.prepare('INSERT INTO admin_sessions (token_hash, admin_id, created_at, last_used_at) VALUES (?, ?, ?, ?)').run(
@@ -93,6 +108,40 @@ export function logIn(db: Db, c: Context, email: string, password: string): Admi
     maxAge: SESSION_DAYS * 86_400,
   });
   return { id: row.id, email: row.email, name: row.name, role: row.role };
+}
+
+/**
+ * With no email to go with it, a password could be guessed at faster, so each address gets
+ * 10 wrong tries per 15 minutes.
+ */
+const TRIES = 10;
+const TRIES_WINDOW_MS = 15 * 60_000;
+const wrongTries = new Map<string, { n: number; since: number }>();
+
+export function clientIp(c: Context): string {
+  return (
+    c.req.header('cf-connecting-ip') ??
+    c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ??
+    c.req.header('x-real-ip') ??
+    'local'
+  );
+}
+
+export function tooManyTries(ip: string, now = Date.now()): boolean {
+  const t = wrongTries.get(ip);
+  if (t && now - t.since > TRIES_WINDOW_MS) wrongTries.delete(ip);
+  return (wrongTries.get(ip)?.n ?? 0) >= TRIES;
+}
+
+export function noteWrongTry(ip: string, now = Date.now()) {
+  const t = wrongTries.get(ip);
+  if (!t || now - t.since > TRIES_WINDOW_MS) wrongTries.set(ip, { n: 1, since: now });
+  else t.n++;
+  if (wrongTries.size > 10_000) wrongTries.clear();
+}
+
+export function forgetTries(ip: string) {
+  wrongTries.delete(ip);
 }
 
 export function logOut(db: Db, c: Context) {

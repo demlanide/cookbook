@@ -51,10 +51,11 @@ afterEach(() => {
 async function setup() {
   const s = adminSetup();
   captureMail();
-  const owner = await s.as('owner@dinnershelf.com', 'correct horse battery');
+  const owner = await s.as('correct horse battery');
   const act = (id: string, action: string, extra: Record<string, string> = {}) =>
     owner.post(`/admin/claims/${id}/action`, { action, ...extra });
-  const verify = (id: string) => s.db.prepare(`UPDATE creator_requests SET verification = 'verified' WHERE id = ?`).run(id);
+  const verify = (id: string) =>
+    s.db.prepare(`UPDATE creator_requests SET verification = 'verified' WHERE id = ?`).run(id);
   return { ...s, owner, act, verify };
 }
 
@@ -72,10 +73,21 @@ describe('creator claims', () => {
     const res = await app.request(`/discover/recipes/${r.id}/creator-request`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'fix', creditTo: '@realpastaqueen', email: 'me@pasta.com', message: 'This is mine.' }),
+      body: JSON.stringify({
+        action: 'fix',
+        creditTo: '@realpastaqueen',
+        email: 'me@pasta.com',
+        message: 'This is mine.',
+      }),
     });
     expect(res.status).toBe(200);
-    const row = db.prepare('SELECT * FROM creator_requests').get() as { id: string; status: string; source: string; code: string; message: string };
+    const row = db.prepare('SELECT * FROM creator_requests').get() as {
+      id: string;
+      status: string;
+      source: string;
+      code: string;
+      message: string;
+    };
     expect(row).toMatchObject({ status: 'new', source: 'app', message: 'This is mine.' });
     expect(row.code).toMatch(/^DS-[A-Z2-9]{4}$/);
     const page = await (await owner.get('/admin/claims')).text();
@@ -89,10 +101,17 @@ describe('creator claims', () => {
   it('only allows Ask for proof and Reject while unverified', async () => {
     const { db, act } = await setup();
     const r = recipe(db, 'feta', 'Feta Pasta');
-    const { id } = createCreatorRequest(db, { recipeId: r.id, action: 'remove', creditTo: null, email: 'q@pasta.com' })!;
+    const { id } = createCreatorRequest(db, {
+      recipeId: r.id,
+      action: 'remove',
+      creditTo: null,
+      email: 'q@pasta.com',
+    })!;
     db.prepare(`UPDATE creator_requests SET verification = 'unverified' WHERE id = ?`).run(id);
     const refused = await act(id, 'remove');
-    expect(new URL(refused.headers.get('location')!, 'http://x').searchParams.get('err')).toBe('Verify who they are first');
+    expect(new URL(refused.headers.get('location')!, 'http://x').searchParams.get('err')).toBe(
+      'Verify who they are first',
+    );
     expect(db.prepare('SELECT status FROM discover_recipes WHERE id = ?').get(r.id)).toEqual({ status: 'live' });
 
     await act(id, 'ask_proof', { note: 'Please add the code to your bio.' });
@@ -113,7 +132,12 @@ describe('creator claims', () => {
     const col = createCollection(db, 'Pasta night');
     addItem(db, col, r.rcp_id);
     updateCollection(db, col, { status: 'live' });
-    const { id } = createCreatorRequest(db, { recipeId: r.id, action: 'remove', creditTo: null, email: 'q@pasta.com' })!;
+    const { id } = createCreatorRequest(db, {
+      recipeId: r.id,
+      action: 'remove',
+      creditTo: null,
+      email: 'q@pasta.com',
+    })!;
     verify(id);
     await act(id, 'remove', { do_not_import: '1' });
     expect(status(db, id)).toMatchObject({ status: 'resolved', resolution: 'removed' });
@@ -122,7 +146,9 @@ describe('creator claims', () => {
     const home = (await (await app.request('/discover')).json()) as { edits: unknown[] };
     expect(home.edits).toHaveLength(0);
     expect(sent.map((m) => m.subject)).toEqual([expect.stringContaining('recipe removed')]);
-    expect(db.prepare(`SELECT count(*) AS n FROM audit_log WHERE action = 'claim.remove' AND object_id = ?`).get(id)).toEqual({ n: 1 });
+    expect(
+      db.prepare(`SELECT count(*) AS n FROM audit_log WHERE action = 'claim.remove' AND object_id = ?`).get(id),
+    ).toEqual({ n: 1 });
     expect(claimKpis(db)).toMatchObject({ open: 0, removed: 1 });
 
     // Reopen puts it back in review and tells them.
@@ -136,7 +162,12 @@ describe('creator claims', () => {
     const a = recipe(db, 'feta', 'Feta Pasta');
     const b = recipe(db, 'vodka', 'Vodka Rigatoni');
 
-    const fix = createCreatorRequest(db, { recipeId: a.id, action: 'fix', creditTo: '@realpasta', email: 'f@pasta.com' })!.id;
+    const fix = createCreatorRequest(db, {
+      recipeId: a.id,
+      action: 'fix',
+      creditTo: '@realpasta',
+      email: 'f@pasta.com',
+    })!.id;
     verify(fix);
     await act(fix, 'credit');
     expect(db.prepare('SELECT credit_name, verified, version FROM discover_recipes WHERE id = ?').get(a.id)).toEqual({
@@ -144,24 +175,47 @@ describe('creator claims', () => {
       verified: 1,
       version: 2,
     });
-    expect(db.prepare('SELECT version, reason FROM recipe_versions WHERE recipe_id = ?').get(a.id)).toMatchObject({ version: 1 });
+    expect(db.prepare('SELECT version, reason FROM recipe_versions WHERE recipe_id = ?').get(a.id)).toMatchObject({
+      version: 1,
+    });
     expect(status(db, fix)).toMatchObject({ status: 'resolved', resolution: 'credited' });
 
-    const link = createCreatorRequest(db, { recipeId: b.id, action: 'fix', creditTo: 'https://pasta.example', email: 'l@pasta.com' })!.id;
+    const link = createCreatorRequest(db, {
+      recipeId: b.id,
+      action: 'fix',
+      creditTo: 'https://pasta.example',
+      email: 'l@pasta.com',
+    })!.id;
     verify(link);
     await act(link, 'credit');
-    expect(db.prepare('SELECT credit_url FROM discover_recipes WHERE id = ?').get(b.id)).toEqual({ credit_url: 'https://pasta.example' });
+    expect(db.prepare('SELECT credit_url FROM discover_recipes WHERE id = ?').get(b.id)).toEqual({
+      credit_url: 'https://pasta.example',
+    });
 
-    const rem = createCreatorRequest(db, { recipeId: b.id, action: 'remove', creditTo: null, email: 'r@pasta.com' })!.id;
+    const rem = createCreatorRequest(db, {
+      recipeId: b.id,
+      action: 'remove',
+      creditTo: null,
+      email: 'r@pasta.com',
+    })!.id;
     verify(rem);
     await act(rem, 'offer_credit');
     expect(status(db, rem).status).toBe('in_review');
     expect(sent.at(-1)!.subject).toContain('credit instead');
 
-    const page = createCreatorRequest(db, { recipeId: b.id, action: 'claim', creditTo: null, email: 'p@pasta.com' })!.id;
+    const page = createCreatorRequest(db, {
+      recipeId: b.id,
+      action: 'claim',
+      creditTo: null,
+      email: 'p@pasta.com',
+    })!.id;
     verify(page);
     await act(page, 'create_page');
-    expect(db.prepare('SELECT verified, page_enabled FROM creators WHERE platform = ? AND handle = ?').get('instagram', '@pastaqueen')).toEqual({
+    expect(
+      db
+        .prepare('SELECT verified, page_enabled FROM creators WHERE platform = ? AND handle = ?')
+        .get('instagram', '@pastaqueen'),
+    ).toEqual({
       verified: 1,
       page_enabled: 1,
     });
@@ -186,13 +240,20 @@ describe('creator claims', () => {
     await act(id, 'note', { note: 'Asked on Instagram too.' });
     expect(getClaim(db, id)!.internalNote).toBe('Asked on Instagram too.');
     expect(sent).toHaveLength(0);
-    db.prepare('UPDATE creator_requests SET created_at = ? WHERE id = ?').run(new Date(Date.now() - 80 * 3_600_000).toISOString(), id);
+    db.prepare('UPDATE creator_requests SET created_at = ? WHERE id = ?').run(
+      new Date(Date.now() - 80 * 3_600_000).toISOString(),
+      id,
+    );
 
-    const cookie = (await app.request('/admin/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ email: 'owner@dinnershelf.com', password: 'correct horse battery' }).toString(),
-    })).headers.get('set-cookie')!.split(';')[0];
+    const cookie = (
+      await app.request('/admin/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ password: 'correct horse battery' }).toString(),
+      })
+    ).headers
+      .get('set-cookie')!
+      .split(';')[0];
     const list = (await (await app.request('/admin/v1/claims?status=new', { headers: { cookie } })).json()) as {
       counts: { new: number };
       claims: { id: string; overdue: boolean }[];
@@ -232,18 +293,23 @@ describe('creator claims', () => {
   it('lets Support act, and keeps Editors and Analysts out', async () => {
     const { db, as } = await setup();
     const r = recipe(db, 'feta', 'Feta Pasta');
-    const { id } = createCreatorRequest(db, { recipeId: r.id, action: 'remove', creditTo: null, email: 'q@pasta.com' })!;
+    const { id } = createCreatorRequest(db, {
+      recipeId: r.id,
+      action: 'remove',
+      creditTo: null,
+      email: 'q@pasta.com',
+    })!;
     createAdmin(db, { email: 'support@dinnershelf.com', name: 'Kim', role: 'support', password: 'helping people out' });
     createAdmin(db, { email: 'editor@dinnershelf.com', name: 'Eve', role: 'editor', password: 'editing all day' });
-    const support = await as('support@dinnershelf.com', 'helping people out');
+    const support = await as('helping people out');
     expect((await support.get('/admin/claims')).status).toBe(200);
     await support.post(`/admin/claims/${id}/action`, { action: 'ask_proof' });
     expect(status(db, id).status).toBe('in_review');
-    const editor = await as('editor@dinnershelf.com', 'editing all day');
+    const editor = await as('editing all day');
     expect((await editor.get('/admin/claims')).status).toBe(403);
     expect((await editor.post(`/admin/claims/${id}/action`, { action: 'reject' })).status).toBe(403);
     expect((await editor.get('/admin/v1/claims')).status).toBe(403);
-    const analyst = await as('analyst@dinnershelf.com', 'numbers only please');
+    const analyst = await as('numbers only please');
     expect((await analyst.get('/admin/v1/claims/export.csv')).status).toBe(403);
   });
 });

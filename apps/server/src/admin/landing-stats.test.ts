@@ -223,7 +223,7 @@ describe('admin landing screen', () => {
       clicks: [['ios', 'hero']],
     });
 
-    const owner = await as('owner@dinnershelf.com', 'correct horse battery');
+    const owner = await as('correct horse battery');
     const page = await owner.get('/admin/landing?range=7d&device=mobile');
     expect(page.status).toBe(200);
     const html = await page.text();
@@ -231,7 +231,7 @@ describe('admin landing screen', () => {
     expect(html).toContain('TikTok');
     expect(html).toContain('Store button clicks');
 
-    const analyst = await as('analyst@dinnershelf.com', 'numbers only please');
+    const analyst = await as('numbers only please');
     const json = (await (await analyst.get('/admin/v1/analytics/landing?range=7d')).json()) as {
       ok: boolean;
       visitors: number;

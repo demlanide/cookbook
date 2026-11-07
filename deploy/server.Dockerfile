@@ -32,6 +32,8 @@ COPY --from=deps /app/node_modules node_modules
 COPY package.json pnpm-workspace.yaml ./
 COPY packages/shared packages/shared
 COPY apps/server apps/server
+# The link to packages/shared lives in the server's own node_modules.
+COPY --from=deps /app/apps/server/node_modules apps/server/node_modules
 ENV NODE_ENV=production PORT=8787 DS_WHISPER_MODEL=/models/ggml-base.bin DS_DB=/data/dinnershelf.db DS_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8787

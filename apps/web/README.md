@@ -13,3 +13,15 @@ node from-design/render.mjs Landing.dc.html LandingMobile.dc.html public/index.h
 `from-design/shell.html` holds the `<head>`, the responsive rules (desktop vs phone header, first screen
 and photo strip below 641px) and the small script for the rotating sources, week planner, food log card
 and phone menu. New images from the canvas go in `public/img/` and need an entry in `render.mjs`'s `IMG`.
+
+## Legal pages
+
+`/terms`, `/privacy`, `/health-data`, `/creators`, `/cookies` and `/delete-account` are static pages
+built from `legal/<slug>.html` (each document's body, copied word for word from the legal docs) by:
+
+```sh
+node from-design/legal.mjs
+```
+
+It writes `public/<slug>/index.html` in the site's style. Parts of the drafts still to fill in are
+wrapped in `<mark class="todo">`, which shows them highlighted on the page.

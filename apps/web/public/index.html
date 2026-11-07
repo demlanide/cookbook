@@ -94,6 +94,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 /* Storage notice: a small card at the bottom that doesn't block the page. */
 .consent{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;width:min(640px,calc(100vw - 32px));box-sizing:border-box;padding:12px 12px 12px 20px;border-radius:24px;border:1px solid #E0E0DC;background:#FFFFFF;color:#111111;box-shadow:0 12px 40px rgba(17,17,17,.12);font-family:Jost,system-ui,sans-serif;display:flex;align-items:center;gap:16px}
 .consent p{margin:0;flex:1;font-size:13px;line-height:1.45;color:#3A3A37}
+.consent p a{color:#111111;text-underline-offset:3px;white-space:nowrap}
 .consent-actions{display:flex;align-items:center;gap:14px;flex:0 0 auto}
 .consent-ok{height:44px;padding:0 22px;border:0;border-radius:22px;background:#111111;color:#FFFFFF;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
 .consent-no{min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:14px;color:#666660;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -1079,7 +1080,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
           
             <a href="#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Journal</a>
           
-            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">For creators</a>
+            <a href="/creators" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">For creators</a>
           
             <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Press kit</a>
           
@@ -1094,11 +1095,13 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
           
             <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Support</a>
           
-            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Privacy policy</a>
+            <a href="/privacy" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Privacy policy</a>
           
-            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Terms of use</a>
+            <a href="/health-data" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Consumer health data</a>
           
-            <a href="#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Cookie settings</a>
+            <a href="/terms" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Terms of use</a>
+          
+            <a href="#cookie-settings" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Cookie settings</a>
           
         </nav>
       
@@ -1116,7 +1119,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 </div>
 </div>
 <div class="consent" id="consent" role="region" aria-label="Browser storage" hidden>
-  <p>We keep a little data in your browser to count visits and remember your offer. No ads, no tracking across sites.</p>
+  <p>We keep a little data in your browser to count visits and remember your offer. No ads, no tracking across sites. <a href="/cookies">Cookie Policy</a></p>
   <div class="consent-actions">
     <button type="button" class="consent-no" data-consent-no>No thanks</button>
     <button type="button" class="consent-ok" data-consent-yes>OK</button>
@@ -1131,9 +1134,9 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
   try { consent = localStorage.getItem('ds_consent'); } catch {}
   window.dsConsent = () => consent;
   const bar = document.getElementById('consent');
-  if (!bar || consent === 'yes' || consent === 'no') return;
-  bar.hidden = false;
+  if (!bar) return;
   const choose = (value) => {
+    const was = consent;
     consent = value;
     try { localStorage.setItem('ds_consent', value); } catch {}
     if (value === 'no') {
@@ -1142,10 +1145,19 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
       }
     }
     bar.hidden = true;
-    dispatchEvent(new CustomEvent('ds-consent', { detail: value }));
+    if (value !== was) dispatchEvent(new CustomEvent('ds-consent', { detail: value }));
   };
   bar.querySelector('[data-consent-yes]').addEventListener('click', () => choose('yes'));
   bar.querySelector('[data-consent-no]').addEventListener('click', () => choose('no'));
+  // "Cookie settings" in the footer brings the notice back to change the choice.
+  for (const a of document.querySelectorAll('a[href="#cookie-settings"]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      bar.hidden = false;
+      bar.querySelector(consent === 'no' ? '[data-consent-no]' : '[data-consent-yes]').focus();
+    });
+  }
+  if (consent !== 'yes' && consent !== 'no') bar.hidden = false;
 })();
 </script>
 <script>

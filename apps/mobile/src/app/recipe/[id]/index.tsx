@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -23,9 +23,9 @@ import { CalorieNote } from '@/components/calorie-note';
 import { LimitSheet } from '@/components/limit-sheet';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
-import { CircleButton, Display, Italic, PrimaryButton } from '@/components/ui';
+import { CircleButton, Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { addRecipeToGroceries } from '@/db/groceries';
-import { getRecipe, listCollections, setRecipeNotes, updateRecipe } from '@/db/repo';
+import { deleteRecipe, getRecipe, listCollections, setRecipeNotes, updateRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { OfflineError, swapIngredients } from '@/lib/api';
@@ -66,6 +66,7 @@ export default function RecipeScreen() {
   const [sheet, setSheet] = useState<'collections' | 'actions' | null>(null);
 
   if (!recipe) return <View style={styles.screen} />;
+  if (recipe.removedAt) return <RemovedRecipe recipe={recipe} />;
 
   const serv = servings ?? recipe.servings;
   const startCooking = () =>
@@ -305,6 +306,58 @@ export default function RecipeScreen() {
   );
 }
 
+/**
+ * A copy of a recipe its creator had taken down: what's left is the title, the credit and a way to
+ * the original post. The ingredients, steps and photo are gone.
+ */
+function RemovedRecipe({ recipe }: { recipe: Recipe }) {
+  const db = useSQLiteContext();
+  const insets = useSafeAreaInsets();
+  const [head, tail] = splitTitle(recipe.title);
+  const credit = [sourceLabel(recipe), recipe.source.author].filter(Boolean).join(' · ');
+  const remove = () =>
+    Alert.alert('Delete from Library?', undefined, [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          if (router.canGoBack()) router.back();
+          await deleteRecipe(db, recipe.id);
+        },
+      },
+    ]);
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+      <View style={{ paddingHorizontal: space.gutter }}>
+        <CircleButton onPress={() => router.back()} accessibilityLabel="Back to library">
+          <ChevronLeft />
+        </CircleButton>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: space.gutter, paddingBottom: insets.bottom + 32, gap: 20 }}>
+        <View style={{ gap: 6 }}>
+          {credit ? <Text style={type.source}>{credit}</Text> : null}
+          <Display size={32}>
+            {head}
+            <Italic>{tail}</Italic>
+          </Display>
+        </View>
+        <View style={styles.removedNote}>
+          <Text style={type.bodyMedium}>Removed at the creator’s request</Text>
+          <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
+            The creator asked us to take this recipe down, so its ingredients, steps and photo are no longer in Dinner
+            Shelf. You can still find it in their original post.
+          </Text>
+        </View>
+        {recipe.source.url ? (
+          <PrimaryButton label="Open the original post" onPress={() => Linking.openURL(recipe.source.url!)} />
+        ) : null}
+        <SecondaryButton label="Delete from Library" onPress={remove} />
+      </ScrollView>
+    </View>
+  );
+}
+
 function Stat({ value, label, last }: { value: string; label: string; last?: boolean }) {
   return (
     <View style={[styles.stat, !last && { borderRightWidth: 1, borderRightColor: color.border }]}>
@@ -490,6 +543,7 @@ function Notes({ recipe }: { recipe: Recipe }) {
 }
 
 const styles = StyleSheet.create({
+  removedNote: { borderRadius: 20, backgroundColor: color.surface, padding: 16, gap: 6 },
   bottomBar: {
     position: 'absolute',
     left: 0,

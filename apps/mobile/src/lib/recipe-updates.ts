@@ -5,9 +5,16 @@ import type { SharedRecipeUpdate } from '@dinnershelf/shared';
 import type { EditableField } from '@/db/repo';
 
 import { request } from './api';
+import { deleteCoverImage } from './images';
 import { getToken } from './session';
 
-type CopyRow = { id: string; rcp_id: string; rcp_version: number | null; edited: string | null };
+type CopyRow = {
+  id: string;
+  rcp_id: string;
+  rcp_version: number | null;
+  edited: string | null;
+  image_uri?: string | null;
+};
 
 /** Columns an update writes, from the shared recipe's fields. */
 const COLUMNS: Record<EditableField, (u: SharedRecipeUpdate) => unknown> = {
@@ -26,7 +33,7 @@ const COLUMNS: Record<EditableField, (u: SharedRecipeUpdate) => unknown> = {
  */
 export async function pullRecipeUpdates(db: SQLiteDatabase): Promise<number> {
   const rows = await db.getAllAsync<CopyRow>(
-    'SELECT id, rcp_id, rcp_version, edited FROM recipes WHERE rcp_id IS NOT NULL',
+    'SELECT id, rcp_id, rcp_version, edited, image_uri FROM recipes WHERE rcp_id IS NOT NULL',
   );
   if (rows.length === 0) return 0;
   const have = [...new Map(rows.map((r) => [r.rcp_id, r.rcp_version ?? 0])).entries()].map(([rcpId, version]) => ({
@@ -50,6 +57,7 @@ export async function pullRecipeUpdates(db: SQLiteDatabase): Promise<number> {
 
 /** Writes one update onto one copy. */
 export async function applyUpdate(db: SQLiteDatabase, row: CopyRow, u: SharedRecipeUpdate) {
+  if (u.status === 'removed') return removeCopy(db, row, u);
   const edited = new Set(row.edited ? (JSON.parse(row.edited) as string[]) : []);
   const sets: string[] = [];
   const values: unknown[] = [];
@@ -62,4 +70,24 @@ export async function applyUpdate(db: SQLiteDatabase, row: CopyRow, u: SharedRec
   sets.push('source_author = ?', 'rcp_id = ?', 'rcp_version = ?', 'updated_at = ?');
   values.push(u.author, u.movedTo ?? u.rcpId, u.version, new Date().toISOString());
   await db.runAsync(`UPDATE recipes SET ${sets.join(', ')} WHERE id = ?`, ...(values as string[]), row.id);
+}
+
+/**
+ * The creator had the recipe taken down: the copy turns into a note. Its ingredients, steps,
+ * nutrition and photo go; the title, the credit and the link to the original post stay.
+ */
+async function removeCopy(db: SQLiteDatabase, row: CopyRow, u: SharedRecipeUpdate) {
+  const at = new Date().toISOString();
+  await db.runAsync(
+    `UPDATE recipes SET ingredients = '[]', steps = '[]', nutrition = NULL, total_minutes = NULL, image_uri = NULL,
+       source_author = ?, rcp_id = ?, rcp_version = ?, removed_at = coalesce(removed_at, ?), updated_at = ?
+     WHERE id = ?`,
+    u.author,
+    u.movedTo ?? u.rcpId,
+    u.version,
+    at,
+    at,
+    row.id,
+  );
+  deleteCoverImage(row.image_uri ?? null);
 }

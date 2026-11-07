@@ -34,6 +34,7 @@ type RecipeRow = {
   updated_at: string;
   collection_ids: string | null;
   rcp_id: string | null;
+  removed_at: string | null;
 };
 
 type CollectionRow = { id: string; name: string; tone: string; pinned: number; created_at: string };
@@ -65,6 +66,7 @@ function toRecipe(row: RecipeRow): Recipe {
     updatedAt: row.updated_at,
     collectionIds: row.collection_ids ? row.collection_ids.split(',') : [],
     rcpId: row.rcp_id,
+    removedAt: row.removed_at ?? null,
   };
 }
 

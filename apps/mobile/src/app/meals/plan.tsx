@@ -54,7 +54,8 @@ export default function PlanFromCollectionScreen() {
   const from = dayKey(days[0]);
   const to = dayKey(days[6]);
   const collections = useDbQuery(listCollections, []);
-  const recipes = useDbQuery(listRecipes, []);
+  // Copies whose creator had them taken down have nothing left to cook.
+  const recipes = useDbQuery(async (d) => (await listRecipes(d)).filter((r) => !r.removedAt), []);
   const meals = useDbQuery((d) => listMeals(d, from, to), [from, to]);
   const household = useDbQuery(getSettings, [])?.household ?? 1;
   if (!collections || !recipes || !meals) return <View style={styles.screen} />;

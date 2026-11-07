@@ -91,6 +91,11 @@ export type Recipe = RecipeDraft & {
    * Newer versions of it (re-parse, credit fix) reach this copy for the fields the cook hasn't changed.
    */
   rcpId?: string | null;
+  /**
+   * When the creator had the shared recipe taken down: the copy keeps only its title, credit and
+   * link, and says it was removed at the creator's request.
+   */
+  removedAt?: string | null;
 };
 
 export type Collection = {

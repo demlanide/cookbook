@@ -95,7 +95,7 @@ export function claimEmail(
     removed: [
       `Your recipe is removed · ${d.ref}`,
       `We’ve removed ${r} from Dinner Shelf. It’s no longer in Discover, and nobody can save it from your link again.\n\n` +
-        `People who saved it earlier keep it in their own private library.`,
+        `People who saved it earlier now see only a note that it was removed at your request, with a link to your original post.`,
     ],
     credited: [
       `Your credit is fixed · ${d.ref}`,

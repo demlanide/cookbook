@@ -113,6 +113,24 @@ export function recipeUpdates(db: Db, have: { rcpId: string; version: number }[]
       movedTo = row.rcp_id;
     }
     if (!movedTo && row.version <= h.version) continue;
+    // Taken down at the creator's request: copies keep only the title, the credit and the link.
+    if (row.status === 'removed') {
+      out.push({
+        rcpId: h.rcpId,
+        ...(movedTo ? { movedTo } : {}),
+        version: row.version,
+        status: 'removed',
+        title: row.title,
+        servings: row.servings,
+        totalMinutes: null,
+        ingredients: [],
+        steps: [],
+        nutrition: null,
+        author: row.credit_name ?? row.author,
+        sourceUrl: row.source_url,
+      });
+      continue;
+    }
     out.push({
       rcpId: h.rcpId,
       ...(movedTo ? { movedTo } : {}),

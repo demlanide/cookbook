@@ -11,8 +11,9 @@ export function splitTitle(title: string): [head: string, tail: string] {
   return [words.slice(0, -n).join(' ') + ' ', words.slice(-n).join(' ')];
 }
 
-/** "25 min · 540 kcal", skipping whatever is unknown. */
+/** "25 min · 540 kcal", skipping whatever is unknown. A taken-down copy says so instead. */
 export function recipeMeta(r: Recipe): string {
+  if (r.removedAt) return 'Removed by the creator';
   const parts: string[] = [];
   if (r.totalMinutes) parts.push(`${r.totalMinutes} min`);
   if (r.nutrition) parts.push(`${Math.round(r.nutrition.kcal)} kcal`);

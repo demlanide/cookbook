@@ -23,7 +23,7 @@ import {
 } from '@dinnershelf/shared';
 
 import { orderedEdits } from './admin/collections-rank';
-import { newRcpId } from './admin/rcp';
+import { newRcpId, snapshotVersion } from './admin/rcp';
 import { coverRoute } from './covers';
 import { nowIso, type Db } from './db';
 
@@ -353,7 +353,18 @@ export function createCreatorRequest(
   db.prepare(
     `INSERT INTO creator_requests (id, recipe_id, action, credit_to, email, code, message, source, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)`,
-  ).run(id, input.recipeId, input.action, input.creditTo, input.email, code, input.message ?? null, input.source ?? 'app', at, at);
+  ).run(
+    id,
+    input.recipeId,
+    input.action,
+    input.creditTo,
+    input.email,
+    code,
+    input.message ?? null,
+    input.source ?? 'app',
+    at,
+    at,
+  );
   db.prepare(`INSERT INTO claim_events (claim_id, at, action, note) VALUES (?, ?, 'received', ?)`).run(
     id,
     at,
@@ -381,6 +392,8 @@ export function resolveCreatorRequest(db: Db, id: string, approve: boolean): boo
     if (approve) {
       const at = nowIso();
       if (q.action === 'remove') {
+        // A new version, so saved copies hear about it and turn into a "removed" note.
+        snapshotVersion(db, q.recipe_id, 'Removed at the creator’s request', null);
         db.prepare(`UPDATE discover_recipes SET status = 'removed', updated_at = ? WHERE id = ?`).run(at, q.recipe_id);
       } else if (q.action === 'fix' && q.credit_to) {
         const isLink = /^https?:\/\//i.test(q.credit_to);
@@ -404,12 +417,9 @@ export function resolveCreatorRequest(db: Db, id: string, approve: boolean): boo
         : q.action === 'fix'
           ? 'credited'
           : 'page_created';
-    db.prepare(`UPDATE creator_requests SET status = 'resolved', resolution = ?, resolved_at = ?, updated_at = ? WHERE id = ?`).run(
-      resolution,
-      nowIso(),
-      nowIso(),
-      id,
-    );
+    db.prepare(
+      `UPDATE creator_requests SET status = 'resolved', resolution = ?, resolved_at = ?, updated_at = ? WHERE id = ?`,
+    ).run(resolution, nowIso(), nowIso(), id);
   })();
   return true;
 }
@@ -419,9 +429,14 @@ export function resolveCreatorRequest(db: Db, id: string, approve: boolean): boo
 /** Live collections, in the order the admin picked (manual or by score, A5); empty ones left out. */
 export function listEdits(db: Db, now = Date.now()): EditSummary[] {
   const byId = new Map(
-    (db.prepare(`SELECT * FROM edits WHERE status = 'live'`).all() as { id: string; number: number; title: string; blurb: string }[]).map(
-      (e) => [e.id, e],
-    ),
+    (
+      db.prepare(`SELECT * FROM edits WHERE status = 'live'`).all() as {
+        id: string;
+        number: number;
+        title: string;
+        blurb: string;
+      }[]
+    ).map((e) => [e.id, e]),
   );
   const edits = orderedEdits(db, { liveOnly: true, now }).flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   return edits

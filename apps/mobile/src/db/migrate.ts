@@ -426,6 +426,10 @@ const MIGRATIONS: string[] = [
     INSERT INTO sync_outbox VALUES ('settings', OLD.key, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
   END;
   `,
+  `
+  -- Copies of recipes their creator had taken down keep only the title, credit and link.
+  ALTER TABLE recipes ADD COLUMN removed_at TEXT;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { snapshotVersion } from '../admin/rcp';
 import { createApp } from '../app';
 import { openDb } from '../db';
+import { createCreatorRequest, resolveCreatorRequest } from '../discover';
 import type { Extraction } from '../import/extract';
 import type { ImportDeps } from '../import/pipeline';
 
@@ -87,6 +88,34 @@ describe('shared recipes followed by phones', () => {
     db.prepare(`UPDATE discover_recipes SET status = 'removed'`).run();
     expect(await post('/import', { url: `${URL_}?is_from_webapp=1` })).toMatchObject({ ok: false, error: 'removed' });
     expect(extract).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells copies that the creator had the recipe taken down, with nothing of it left', async () => {
+    const { db, post } = setup();
+    const res = (await post('/import', { url: URL_ })) as { shared: { rcpId: string; version: number } };
+    const { id } = db.prepare(`SELECT id FROM discover_recipes`).get() as { id: string };
+    db.prepare(`UPDATE discover_recipes SET status = 'live'`).run();
+    const req = createCreatorRequest(db, {
+      recipeId: id,
+      action: 'remove',
+      creditTo: null,
+      email: 'maya@example.com',
+    })!;
+    expect(resolveCreatorRequest(db, req.id, true)).toBe(true);
+
+    const { updates } = (await post('/v1/recipes/updates', { have: [res.shared] })) as {
+      updates: Record<string, unknown>[];
+    };
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toMatchObject({
+      status: 'removed',
+      title: 'Salmon Bowl',
+      ingredients: [],
+      steps: [],
+      nutrition: null,
+      sourceUrl: URL_,
+    });
+    expect(updates[0].version).toBeGreaterThan(res.shared.version);
   });
 });
 

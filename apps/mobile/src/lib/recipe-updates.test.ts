@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SharedRecipeUpdate } from '@dinnershelf/shared';
 
 vi.mock('expo-crypto', () => ({ randomUUID }));
-vi.mock('@/lib/images', () => ({ resolveImageUri: (u: string | null) => u }));
+vi.mock('@/lib/images', () => ({ resolveImageUri: (u: string | null) => u, deleteCoverImage: vi.fn() }));
 vi.mock('./api', () => ({ request: vi.fn() }));
 vi.mock('./session', () => ({ getToken: async () => null }));
 
@@ -104,5 +104,24 @@ describe('copies of shared recipes', () => {
     await applyUpdate(db, { id, ...(await row(id)) }, update({ movedTo: 'rcp_1111ffff', version: 5 }));
     expect(await row(id)).toMatchObject({ rcp_id: 'rcp_1111ffff', rcp_version: 5 });
     expect((await getRecipe(db, id))!.rcpId).toBe('rcp_1111ffff');
+  });
+
+  it('turn into a note when the creator had the recipe taken down', async () => {
+    const id = await insertRecipe(db, draft, { shared: { rcpId: 'rcp_0000abcd', version: 1 } });
+    await updateRecipe(db, id, { ...draft, title: 'My salmon' });
+    await applyUpdate(
+      db,
+      { id, ...(await row(id)) },
+      update({ status: 'removed', ingredients: [], steps: [], nutrition: null, totalMinutes: null }),
+    );
+    const r = (await getRecipe(db, id))!;
+    expect(r.removedAt).toBeTruthy();
+    expect(r.ingredients).toEqual([]);
+    expect(r.steps).toEqual([]);
+    expect(r.imageUri).toBeNull();
+    // What's left: the cook's title, the credit and the link.
+    expect(r.title).toBe('My salmon');
+    expect(r.source.url).toBe(draft.source.url);
+    expect(r.source.author).toBe('@maya.cooks');
   });
 });

@@ -135,11 +135,7 @@ function toClaim(r: Row, now: number): Claim {
 /** The queue for one tab, oldest first while open (closest to the SLA), newest first once resolved. */
 export function listClaims(db: Db, status?: ClaimStatus, now = Date.now()): Claim[] {
   const where =
-    status === 'new'
-      ? `WHERE q.status IN ('new', 'pending')`
-      : status
-        ? `WHERE q.status = '${status}'`
-        : '';
+    status === 'new' ? `WHERE q.status IN ('new', 'pending')` : status ? `WHERE q.status = '${status}'` : '';
   const order = status === 'resolved' ? 'coalesce(q.resolved_at, q.created_at) DESC' : 'q.created_at';
   return (db.prepare(`${SELECT} ${where} ORDER BY ${order}`).all() as Row[]).map((r) => toClaim(r, now));
 }
@@ -172,12 +168,18 @@ export function claimKpis(db: Db, now = Date.now()): ClaimKpis {
   const since = new Date(now - 30 * 86_400_000).toISOString();
   const open = listClaims(db, undefined, now).filter((c) => c.status !== 'resolved');
   const resolved = db
-    .prepare(`SELECT created_at, resolved_at, resolution FROM creator_requests WHERE status = 'resolved' AND resolved_at >= ?`)
+    .prepare(
+      `SELECT created_at, resolved_at, resolution FROM creator_requests WHERE status = 'resolved' AND resolved_at >= ?`,
+    )
     .all(since) as { created_at: string; resolved_at: string; resolution: Resolution | null }[];
   const days = resolved
     .map((r) => (Date.parse(r.resolved_at) - Date.parse(r.created_at)) / 86_400_000)
     .sort((a, b) => a - b);
-  const mid = days.length ? (days.length % 2 ? days[(days.length - 1) / 2] : (days[days.length / 2 - 1] + days[days.length / 2]) / 2) : null;
+  const mid = days.length
+    ? days.length % 2
+      ? days[(days.length - 1) / 2]
+      : (days[days.length / 2 - 1] + days[days.length / 2]) / 2
+    : null;
   return {
     open: open.length,
     overdue: open.filter((c) => c.overdue).length,
@@ -307,6 +309,8 @@ export function applyClaimAction(
   db.transaction(() => {
     switch (action) {
       case 'remove':
+        // A new version, so saved copies hear about it and turn into a "removed" note.
+        snapshotVersion(db, c.recipe.id, `Removed (${c.ref})`, admin.id);
         db.prepare(`UPDATE discover_recipes SET status = 'removed', updated_at = ? WHERE id = ?`).run(at, c.recipe.id);
         if (opts.doNotImport && handle) upsertCreator(db, c.recipe.platform, handle, 'do_not_import');
         status = 'resolved';
@@ -317,11 +321,9 @@ export function applyClaimAction(
         const to = c.creditTo!.trim();
         snapshotVersion(db, c.recipe.id, `Credit fix (${c.ref})`, admin.id);
         const isLink = /^https?:\/\//i.test(to);
-        db.prepare(`UPDATE discover_recipes SET ${isLink ? 'credit_url' : 'credit_name'} = ?, verified = 1, updated_at = ? WHERE id = ?`).run(
-          to,
-          at,
-          c.recipe.id,
-        );
+        db.prepare(
+          `UPDATE discover_recipes SET ${isLink ? 'credit_url' : 'credit_name'} = ?, verified = 1, updated_at = ? WHERE id = ?`,
+        ).run(to, at, c.recipe.id);
         status = 'resolved';
         resolution = 'credited';
         email = 'credited';
@@ -395,18 +397,36 @@ export function applyClaimAction(
       `claim.${action}`,
       { type: 'claim', id },
       { status: c.status, resolution: c.resolution, verification: c.verification, note: c.internalNote },
-      { status, resolution, verification, note: action === 'note' ? note : c.internalNote, doNotImport: opts.doNotImport || undefined },
+      {
+        status,
+        resolution,
+        verification,
+        note: action === 'note' ? note : c.internalNote,
+        doNotImport: opts.doNotImport || undefined,
+      },
     );
     if (action === 'remove' || action === 'credit') {
-      audit(db, admin, `recipe.${action === 'remove' ? 'remove' : 'credit'}`, { type: 'recipe', id: c.recipe.rcpId ?? c.recipe.id }, undefined, {
-        claim: c.ref,
-      });
+      audit(
+        db,
+        admin,
+        `recipe.${action === 'remove' ? 'remove' : 'credit'}`,
+        { type: 'recipe', id: c.recipe.rcpId ?? c.recipe.id },
+        undefined,
+        {
+          claim: c.ref,
+        },
+      );
     }
   })();
 
   // Asking for proof or offering credit always writes, even when the claim was already in review.
   if (email && (status !== c.status || email === 'ask_proof' || email === 'offer_credit')) {
-    const msg = claimEmail(email, { ref: c.ref, recipe: c.recipe.title, code: c.code, note: action === 'note' ? null : note });
+    const msg = claimEmail(email, {
+      ref: c.ref,
+      recipe: c.recipe.title,
+      code: c.code,
+      note: action === 'note' ? null : note,
+    });
     void mailer(c.email, msg.subject, msg.text).catch((e: unknown) => console.error(`claim email ${c.ref}:`, e));
     db.prepare('INSERT INTO claim_events (claim_id, at, admin_id, action, note) VALUES (?, ?, ?, ?, ?)').run(
       id,

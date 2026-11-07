@@ -53,7 +53,8 @@ export default function AddToMealsScreen() {
   const params = useLocalSearchParams<{ recipeId?: string; servings?: string; day?: string; slot?: MealSlot }>();
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
-  const recipes = useDbQuery(listRecipes, []);
+  // Copies whose creator had them taken down have nothing left to cook.
+  const recipes = useDbQuery(async (d) => (await listRecipes(d)).filter((r) => !r.removedAt), []);
   const collections = useDbQuery(listCollections, []);
   const settings = useDbQuery(getSettings, []);
   const [recipeId, setRecipeId] = useState<string | null>(params.recipeId ?? null);

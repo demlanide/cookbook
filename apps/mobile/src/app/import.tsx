@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
 
 import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Warning } from '@/components/icons';
+import { useAiConsent } from '@/components/ai-consent';
 import { PhotoImport, type PhotoKind } from '@/components/photo-import';
 import { CollectionPicker } from '@/components/collection-picker';
 import { LimitSheet } from '@/components/limit-sheet';
@@ -71,6 +72,8 @@ export default function ImportScreen() {
   const [saving, setSaving] = useState(false);
   // Ignore a server answer that arrives after the person moved on to another link.
   const runId = useRef(0);
+  // Nothing goes to the AI before the person allows it.
+  const ai = useAiConsent();
 
   const read = (input: string, opts: { allowDuplicate?: boolean } = {}) => {
     const url = normalize(input);
@@ -93,6 +96,12 @@ export default function ImportScreen() {
         return;
       }
     }
+    if (!(await ai.ensure())) {
+      // "Not now": the link stays in the field, nothing is sent.
+      if (id === runId.current) setPhase({ kind: 'idle' });
+      return;
+    }
+    if (id !== runId.current) return;
     setPhase({ kind: 'reading', url });
     try {
       const res = await importFromLink(url);
@@ -375,6 +384,7 @@ export default function ImportScreen() {
         resetsAt={phase.kind === 'limit' ? phase.resetsAt : new Date().toISOString()}
         queuedUrl={phase.kind === 'limit' ? phase.url : null}
       />
+      {ai.sheet}
     </View>
   );
 }

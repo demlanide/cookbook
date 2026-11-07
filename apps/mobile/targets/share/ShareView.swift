@@ -143,11 +143,34 @@ struct ShareView: View {
         primary: url.map { u in
           ("Try in Dinner Shelf", { model.open("import?url=\(u.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")") })
         })
+    case .askAI:
+      askAI
     case .notSetUp:
       message(
         title: "Open Dinner Shelf once first",
         body: "Open the app and finish setting up, then share recipes from anywhere.",
         primary: ("Open Dinner Shelf", { model.open("") }))
+    }
+  }
+
+  /// Same words as the app's "Reading recipes with AI" sheet.
+  private var askAI: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      (Text("Reading recipes ").font(F.display(26)) + Text("with AI").font(F.italic(26)))
+        .accessibilityAddTraits(.isHeader)
+      Text(
+        "To read a recipe from a link, screenshot or photo, and to estimate calories, Dinner Shelf sends what you share to Anthropic’s Claude AI. Anthropic uses it only to answer us and doesn’t train its models on it."
+      )
+      .font(F.body(15)).foregroundStyle(C.muted).fixedSize(horizontal: false, vertical: true)
+      Text("Typing recipes and calories yourself never uses AI.")
+        .font(F.body(15)).foregroundStyle(C.muted).fixedSize(horizontal: false, vertical: true)
+      bigButton("Allow AI reading", action: model.allowAI)
+        .padding(.top, 4)
+      HStack(spacing: 24) {
+        linkButton("Not now", action: model.dismiss)
+        linkButton("Privacy Policy", action: model.openPrivacy)
+          .foregroundStyle(C.muted)
+      }
     }
   }
 

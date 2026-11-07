@@ -69,6 +69,8 @@ enum Phase {
   case limit(limit: Int, resetsAt: String, url: String?)
   case failed(title: String, body: String, url: String?)
   case notSetUp
+  /// Nothing is sent to the AI until the person allows it (shared with the app: ai-consent.json).
+  case askAI
 }
 
 @MainActor
@@ -92,6 +94,8 @@ final class ShareModel: ObservableObject {
   private(set) var savedId: String?
   private var sharedUrl: String?
   private var stepTimer: Timer?
+  /// The reading that waits for "Allow AI reading".
+  private var afterConsent: (() -> Void)?
 
   var collections: [ShareCollection] { (config?.collections ?? []) + newCollections }
 
@@ -126,16 +130,56 @@ final class ShareModel: ObservableObject {
         phase = .duplicate
         return
       }
-      read { try await self.post("/import", body: ["url": url], timeout: 200) }
+      whenAIAllowed { self.read { try await self.post("/import", body: ["url": url], timeout: 200) } }
     } else if !images.isEmpty {
-      let jpegs = images.compactMap { Self.uploadJpeg($0) }
-      read(images: true) { try await self.post("/import/images", body: ["kind": "screenshots", "images": jpegs], timeout: 120) }
+      whenAIAllowed {
+        let jpegs = images.compactMap { Self.uploadJpeg($0) }
+        self.read(images: true) {
+          try await self.post("/import/images", body: ["kind": "screenshots", "images": jpegs], timeout: 120)
+        }
+      }
     } else {
       phase = .failed(
         title: "Nothing to save here",
         body: "Share a link to a recipe video or page, or screenshots of a recipe.",
         url: nil)
     }
+  }
+
+  // MARK: AI consent (App Store guideline 5.1.2(i))
+
+  private var consentFile: URL? { folder?.appendingPathComponent("ai-consent.json") }
+
+  private var aiAllowed: Bool {
+    guard let file = consentFile, let data = try? Data(contentsOf: file),
+      let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return false }
+    return json["allowed"] as? Bool == true
+  }
+
+  private func whenAIAllowed(_ go: @escaping () -> Void) {
+    if aiAllowed {
+      go()
+    } else {
+      afterConsent = go
+      phase = .askAI
+    }
+  }
+
+  /// "Allow AI reading": recorded for the app too, then the reading starts.
+  func allowAI() {
+    if let folder, let file = consentFile {
+      try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let iso = ISO8601DateFormatter()
+      iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+      let json: [String: Any] = ["allowed": true, "at": iso.string(from: Date())]
+      if let data = try? JSONSerialization.data(withJSONObject: json) {
+        try? data.write(to: file, options: .atomic)
+      }
+    }
+    let go = afterConsent
+    afterConsent = nil
+    go?()
   }
 
   private func read(images: Bool = false, _ call: @escaping () async throws -> [String: Any]) {
@@ -219,6 +263,10 @@ final class ShareModel: ObservableObject {
 
   func open(_ path: String) {
     if let url = URL(string: "dinnershelf://\(path)") { openApp(url) }
+  }
+  /// Opens the Privacy Policy in Safari (and closes the Share sheet, as opening anything does).
+  func openPrivacy() {
+    if let url = URL(string: "https://dinnershelf.com/privacy") { openApp(url) }
   }
 
   /// Over the free limit: keep the link for later.

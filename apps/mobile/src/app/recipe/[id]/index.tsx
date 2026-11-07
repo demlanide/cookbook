@@ -16,6 +16,7 @@ import {
   type UnitSystem,
 } from '@dinnershelf/shared';
 
+import { useAiConsent } from '@/components/ai-consent';
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DietWarning } from '@/components/diet-warning';
 import { Basket, Bookmark, Check, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
@@ -50,6 +51,7 @@ export default function RecipeScreen() {
   // The toast sits just above the bottom bar, whatever its height.
   const [barHeight, setBarHeight] = useState(100);
   const [swapping, setSwapping] = useState(false);
+  const ai = useAiConsent();
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [swapped, setSwapped] = useState<{
     summary: string;
@@ -99,6 +101,8 @@ export default function RecipeScreen() {
     const reason = target
       .map((c) => (c.kind === 'allergy' ? `${c.label.toLowerCase()} allergy` : `${c.label.toLowerCase()} diet`))
       .join(', ');
+    // Nothing goes to the AI before the person allows it; "Not now" leaves the recipe as it is.
+    if (!(await ai.ensure())) return;
     setSwapping(true);
     try {
       const res = await swapIngredients({
@@ -289,6 +293,7 @@ export default function RecipeScreen() {
         limit={limit?.limit ?? 10}
         resetsAt={limit?.resetsAt ?? new Date().toISOString()}
       />
+      {ai.sheet}
       <CollectionsSheet
         visible={sheet === 'collections'}
         onClose={() => setSheet(null)}

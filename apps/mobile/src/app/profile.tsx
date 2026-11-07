@@ -14,6 +14,7 @@ import {
   type MacroSplit,
 } from '@dinnershelf/shared';
 
+import { useAiConsent, useAiConsentAllowed } from '@/components/ai-consent';
 import { AppleButton } from '@/components/apple-button';
 import { ChevronLeft, ChevronRight, Person } from '@/components/icons';
 import {
@@ -33,6 +34,7 @@ import { getSettings, saveSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { deleteAccount, signInWithApple, signOut } from '@/lib/account';
 import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
+import { setAiConsent } from '@/lib/ai-consent';
 import { openManageSubscription } from '@/lib/billing';
 import { useRemote } from '@/lib/discover';
 import { fetchPlan, shortDay } from '@/lib/plan';
@@ -56,6 +58,8 @@ export default function ProfileScreen() {
     setTimeout(planRemote.reload, 2500);
   };
   const collections = useDbQuery(listCollections, []);
+  const ai = useAiConsent();
+  const aiAllowed = useAiConsentAllowed();
   if (!settings || !recipes || !collections) return <View style={styles.screen} />;
 
   const cooked = recipes.reduce((s, r) => s + r.cookedCount, 0);
@@ -314,6 +318,19 @@ export default function ProfileScreen() {
             onChange={(shareImports) => saveSettings(db, { shareImports })}
           />
         </View>
+        <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }}>
+          <SwitchRow
+            title="AI reading"
+            note={
+              aiAllowed
+                ? 'Links, screenshots, photos and meals you describe are read by Anthropic’s Claude AI.'
+                : 'Off. Nothing you share is sent to AI; importing or counting calories asks first.'
+            }
+            value={aiAllowed}
+            // On shows what it means and asks; off takes effect right away.
+            onChange={(on) => (on ? void ai.ensure() : setAiConsent(false))}
+          />
+        </View>
         <LinkRow
           title="Always at home"
           note={settings.staples.length ? settings.staples.join(', ') : 'Nothing skipped on grocery lists'}
@@ -357,6 +374,7 @@ export default function ProfileScreen() {
           </>
         )}
       </View>
+      {ai.sheet}
     </ScrollView>
   );
 }

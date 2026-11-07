@@ -27,6 +27,7 @@ import {
   type MealSlot,
 } from '@dinnershelf/shared';
 
+import { useAiConsent } from '@/components/ai-consent';
 import { Camera, Close, Plus } from '@/components/icons';
 import { CalorieNote } from '@/components/calorie-note';
 import { LimitSheet } from '@/components/limit-sheet';
@@ -66,6 +67,7 @@ export default function QuickAddScreen() {
   const [editing, setEditing] = useState<Item | 'new' | null>(null);
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const ai = useAiConsent();
   const recent = useDbQuery(recentQuickAdds, []) ?? [];
   const meals = useDbQuery((d) => listMeals(d, day, day), [day]);
   const settings = useDbQuery(getSettings, []);
@@ -85,6 +87,8 @@ export default function QuickAddScreen() {
   };
 
   const count = async () => {
+    // Nothing goes to the AI before the person allows it; "Not now" keeps what they typed.
+    if (!(await ai.ensure())) return;
     setCounting(true);
     setProblem(null);
     try {
@@ -340,6 +344,7 @@ export default function QuickAddScreen() {
         limit={limit?.limit ?? 10}
         resetsAt={limit?.resetsAt ?? new Date().toISOString()}
       />
+      {ai.sheet}
 
       <ItemSheet
         item={editing}

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useAiConsent } from '@/components/ai-consent';
 import { CollectionPicker } from '@/components/collection-picker';
 import { Check, Close, Plus, Warning } from '@/components/icons';
 import { Display, PrimaryButton } from '@/components/ui';
@@ -46,6 +47,8 @@ export function PhotoImport({
     kind === 'cookbook' && initialImages.length ? { kind: 'reading' } : { kind: 'choosing' },
   );
   const runId = useRef(0);
+  // Nothing goes to the AI before the person allows it.
+  const ai = useAiConsent();
 
   const addMore = async () => {
     const more = await pickScreenshots(MAX_SCREENSHOTS - images.length);
@@ -60,6 +63,12 @@ export function PhotoImport({
 
   /** Uploads and waits for the server; state changes only after an await. */
   const readImages = async (list: PickedImage[], id: number) => {
+    if (!(await ai.ensure())) {
+      // "Not now": the photos stay, nothing is sent.
+      if (id === runId.current) setPhase({ kind: 'choosing' });
+      return;
+    }
+    if (id !== runId.current) return;
     try {
       const jpegs = await Promise.all(list.map((img) => toUploadJpeg(img)));
       const res = await importFromImages(kind, jpegs);
@@ -169,6 +178,7 @@ export function PhotoImport({
         limit={phase.kind === 'limit' ? phase.limit : 10}
         resetsAt={phase.kind === 'limit' ? phase.resetsAt : new Date().toISOString()}
       />
+      {ai.sheet}
     </>
   );
 }

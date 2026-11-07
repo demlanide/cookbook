@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatQuantity, type Ingredient, type Nutrition, type RecipeDraft, type Step } from '@dinnershelf/shared';
 
+import { useAiConsent } from '@/components/ai-consent';
 import { CollectionPicker } from '@/components/collection-picker';
 import { Close, Plus } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
@@ -103,6 +104,8 @@ export function RecipeEditor({
   const [manual, setManual] = useState(() => toManual(initial.nutrition));
   const [manualTouched, setManualTouched] = useState(false);
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
+  // Counting with AI asks first; nothing is sent before the person allows it.
+  const ai = useAiConsent();
   const [touchedAmounts, setTouchedAmounts] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -142,6 +145,11 @@ export function RecipeEditor({
     try {
       let nutrition: Nutrition | null = manualTouched ? fromManual(manual, initial.nutrition) : initial.nutrition;
       let nutritionMissing = false;
+      if (recalc && draft.ingredients.length && !(await ai.ensure())) {
+        // "Not now": the AI switch goes off and they stay here, free to type the numbers in.
+        setRecalc(false);
+        return;
+      }
       if (recalc && draft.ingredients.length) {
         const estimate = await estimateNutrition({ title: draft.title, servings, ingredients: draft.ingredients });
         if (estimate.ok) nutrition = estimate.nutrition;
@@ -372,6 +380,7 @@ export function RecipeEditor({
         limit={limit?.limit ?? 10}
         resetsAt={limit?.resetsAt ?? new Date().toISOString()}
       />
+      {ai.sheet}
     </KeyboardAvoidingView>
   );
 }

@@ -29,6 +29,8 @@ img{max-width:100%}
 @keyframes dsFloatA{0%,100%{transform:translate3d(0,0,0) rotate(-1.2deg)}50%{transform:translate3d(4px,-12px,0) rotate(0.6deg)}}
 @keyframes dsFloatB{0%,100%{transform:translate3d(0,0,0) rotate(1deg)}50%{transform:translate3d(-5px,-14px,0) rotate(-0.8deg)}}
 @media (prefers-reduced-motion: reduce){.ds-float{animation:none !important}html{scroll-behavior:auto}.rot-item{transition:none !important}}
+/* List ticks keep their size when a line wraps. */
+li > svg{flex-shrink:0}
 summary{list-style:none}
 summary::-webkit-details-marker{display:none}
 details.faq[open] .faq-icon{transform:rotate(45deg)}
@@ -209,6 +211,25 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     log.setAttribute('style', s.style);
     log.textContent = s.label;
   });
+
+  // Pricing: Premium by the year or by the month. Both phone and desktop copies switch together.
+  const picks = [...document.querySelectorAll('[data-bill-pick]')];
+  for (const btn of picks) {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.billPick;
+      const v = data.bill[id];
+      for (const b of picks) {
+        const on = b.dataset.billPick === id;
+        b.setAttribute('aria-checked', String(on));
+        b.setAttribute('style', on ? data.bill.on : data.bill.off);
+      }
+      for (const el of document.querySelectorAll('[data-bill]')) {
+        const field = el.dataset.bill;
+        el.textContent = v[field];
+        if (field === 'badge') el.setAttribute('style', v.badgeStyle);
+      }
+    });
+  }
 
   // Phone menu.
   const menu = document.querySelector('[data-menu]');

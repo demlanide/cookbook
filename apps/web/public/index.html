@@ -29,6 +29,8 @@ img{max-width:100%}
 @keyframes dsFloatA{0%,100%{transform:translate3d(0,0,0) rotate(-1.2deg)}50%{transform:translate3d(4px,-12px,0) rotate(0.6deg)}}
 @keyframes dsFloatB{0%,100%{transform:translate3d(0,0,0) rotate(1deg)}50%{transform:translate3d(-5px,-14px,0) rotate(-0.8deg)}}
 @media (prefers-reduced-motion: reduce){.ds-float{animation:none !important}html{scroll-behavior:auto}.rot-item{transition:none !important}}
+/* List ticks keep their size when a line wraps. */
+li > svg{flex-shrink:0}
 summary{list-style:none}
 summary::-webkit-details-marker{display:none}
 details.faq[open] .faq-icon{transform:rotate(45deg)}
@@ -784,6 +786,13 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
       <span style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #666660">Pricing</span>
       <h2 style="margin: 0; font-family: 'Bodoni Moda', serif; font-size: clamp(36px, 4.6vw, 60px); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em">Start free, <span style="font-style: italic">upgrade when it clicks</span></h2>
+      <div role="radiogroup" aria-label="Billing" style="margin-top: 12px; display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #F4F4F2">
+        
+          <button type="button" role="radio" aria-checked="true" data-bill-pick="year" style="height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: #111111; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Yearly · save 63%</button>
+        
+          <button type="button" role="radio" aria-checked="false" data-bill-pick="month" style="height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: transparent; color: #111111; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Monthly</button>
+        
+      </div>
     </div>
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px">
       <div style="flex: 1 1 320px; max-width: 460px; padding: 32px; box-sizing: border-box; border-radius: 32px; border: 1px solid #E0E0DC; display: flex; flex-direction: column; gap: 20px">
@@ -800,12 +809,11 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
         <a href="#download" data-p="pricing" style="margin-top: auto; height: 54px; box-sizing: border-box; border-radius: 27px; border: 1.5px solid #111111; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Download free</a>
       </div>
       <div style="position: relative; flex: 1 1 320px; max-width: 460px; padding: 32px; box-sizing: border-box; border-radius: 32px; background: #111111; color: #FFFFFF; display: flex; flex-direction: column; gap: 20px">
-        <span style="position: absolute; top: 28px; right: 28px; height: 28px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #111111; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; display: flex; align-items: center">7 DAYS FREE</span>
+        <span data-bill="badge" style="position: absolute; top: 28px; right: 28px; height: 28px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #111111; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; display: flex; align-items: center">7 DAYS FREE</span>
         <div style="display: flex; flex-direction: column; gap: 6px">
           <span style="font-size: 18px; font-weight: 600">Premium</span>
-          <span style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Bodoni Moda', serif; font-size: 52px; line-height: 1">$39.99</span><span style="font-size: 14px; color: #D8D7D2">per year</span></span>
-          <span style="font-size: 14px; color: #D8D7D2">That&#39;s $3.33 a month, billed yearly</span>
-          <span style="font-size: 14px; color: #D8D7D2">Or $8.99 a month, no trial</span>
+          <span style="display: flex; align-items: baseline; gap: 6px"><span data-bill="amount" style="font-family: 'Bodoni Moda', serif; font-size: 52px; line-height: 1">$39.99</span><span data-bill="per" style="font-size: 14px; color: #D8D7D2">per year</span></span>
+          <span data-bill="note" style="font-size: 14px; color: #D8D7D2">That’s $3.33 a month, billed yearly</span>
         </div>
         <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
           <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Unlimited recipe imports from any app</li>
@@ -814,10 +822,10 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
           <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Ingredient swaps for allergies and diets</li>
           <li style="display: flex; gap: 10px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D8B79A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"></path></svg>Everything in Free</li>
         </ul>
-        <a href="#download" data-p="pricing" style="margin-top: auto; height: 54px; border-radius: 27px; background: #FFFFFF; color: #111111; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Start free trial</a>
+        <a href="#download" data-p="pricing" style="margin-top: auto; height: 54px; border-radius: 27px; background: #FFFFFF; color: #111111; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center" data-bill="cta">Start free trial</a>
       </div>
     </div>
-    <p style="margin: 0; text-align: center; font-size: 13px; color: #666660">Free for 7 days, then $39.99 a year. Or $8.99 a month with no trial. Cancel anytime in the app, in Profile › Cancel subscription. Cancel before the trial ends and you won&#39;t be charged.</p>
+    <p data-bill="fine" style="margin: 0 auto; max-width: 620px; text-align: center; font-size: 13px; line-height: 1.5; color: #666660">Free for 7 days, then $39.99 a year. Cancel anytime in the app, in Profile › Cancel subscription. Cancel before the trial ends and you won’t be charged.</p>
   </section>
 </div>
 
@@ -1142,7 +1150,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 </script>
 <script>
 (() => {
-  const data = {"plan":[{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Monday · goal 2,100 kcal","total":"1,470 kcal planned","pct":"70%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Tuesday · goal 2,100 kcal","total":"1,450 kcal planned","pct":"69%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"}],"label":"Wednesday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Beef Ragù Pappardelle","kcal":"620 kcal","img":"/img/beef.jpg"}],"label":"Thursday · goal 2,100 kcal","total":"1,550 kcal planned","pct":"74%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Friday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Brunch","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"},{"slot":"Dessert","title":"Raspberry Layer Cake","kcal":"380 kcal","img":"/img/cake.jpg"}],"label":"Saturday · goal 2,100 kcal","total":"1,430 kcal planned","pct":"68%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Sunday · goal 2,100 kcal","total":"1,400 kcal planned","pct":"67%"}],"styles":{"dayOn":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #111111; background: #111111; color: #FFFFFF;","dayOff":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;","modeOn":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","modeOff":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: transparent; color: #666660;"},"log":{"off":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #FFFFFF; color: #111111;","label":"Add to Breakfast"},"on":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","label":"Added to Breakfast"}}};
+  const data = {"plan":[{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Monday · goal 2,100 kcal","total":"1,470 kcal planned","pct":"70%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Tuesday · goal 2,100 kcal","total":"1,450 kcal planned","pct":"69%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"}],"label":"Wednesday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Rainbow Buddha Bowl","kcal":"520 kcal","img":"/img/buddha.jpg"},{"slot":"Dinner","title":"Beef Ragù Pappardelle","kcal":"620 kcal","img":"/img/beef.jpg"}],"label":"Thursday · goal 2,100 kcal","total":"1,550 kcal planned","pct":"74%"},{"meals":[{"slot":"Breakfast","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Lunch","title":"Pumpkin Soup","kcal":"320 kcal","img":"/img/soup.jpg"},{"slot":"Dinner","title":"Salmon Poke Bowl","kcal":"540 kcal","img":"/img/salmon.jpg"}],"label":"Friday · goal 2,100 kcal","total":"1,320 kcal planned","pct":"63%"},{"meals":[{"slot":"Brunch","title":"Ricotta Pancakes","kcal":"460 kcal","img":"/img/pancakes.jpg"},{"slot":"Dinner","title":"Shoyu Ramen","kcal":"590 kcal","img":"/img/ramen.jpg"},{"slot":"Dessert","title":"Raspberry Layer Cake","kcal":"380 kcal","img":"/img/cake.jpg"}],"label":"Saturday · goal 2,100 kcal","total":"1,430 kcal planned","pct":"68%"},{"meals":[{"slot":"Breakfast","title":"Avocado & Egg Toast","kcal":"410 kcal","img":"/img/eggs.jpg"},{"slot":"Lunch","title":"Quinoa & Green Beans","kcal":"430 kcal","img":"/img/quinoa.jpg"},{"slot":"Dinner","title":"Spicy Penne Arrabbiata","kcal":"560 kcal","img":"/img/penne.jpg"}],"label":"Sunday · goal 2,100 kcal","total":"1,400 kcal planned","pct":"67%"}],"styles":{"dayOn":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #111111; background: #111111; color: #FFFFFF;","dayOff":"height: 58px; padding: 0; box-sizing: border-box; border-radius: 29px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border: 1px solid #E6E6E3; background: #FFFFFF; color: #111111;","modeOn":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","modeOff":"height: 38px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: transparent; color: #666660;"},"log":{"off":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #FFFFFF; color: #111111;","label":"Add to Breakfast"},"on":{"style":"height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 17px; border: 1px solid #111111; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; background: #111111; color: #FFFFFF;","label":"Added to Breakfast"}},"bill":{"year":{"label":"Yearly · save 63%","badge":"7 DAYS FREE","amount":"$39.99","per":"per year","note":"That’s $3.33 a month, billed yearly","cta":"Start free trial","fine":"Free for 7 days, then $39.99 a year. Cancel anytime in the app, in Profile › Cancel subscription. Cancel before the trial ends and you won’t be charged.","badgeStyle":"position: absolute; top: 28px; right: 28px; height: 28px; padding: 0 12px; border-radius: 14px; background: #FFFFFF; color: #111111; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; display: flex; align-items: center"},"month":{"label":"Monthly","badge":"","amount":"$8.99","per":"per month","note":"Billed monthly, no trial","cta":"Get Premium","fine":"$8.99 a month, billed from the first day. Cancel anytime in the app, in Profile › Cancel subscription.","badgeStyle":"display: none"},"on":"height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: #111111; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer","off":"height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: transparent; color: #111111; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer"}};
 
   // "Save recipes from …": one source at a time, sliding up.
   const items = [...document.querySelectorAll('.rot-item')];
@@ -1212,6 +1220,25 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
     log.setAttribute('style', s.style);
     log.textContent = s.label;
   });
+
+  // Pricing: Premium by the year or by the month. Both phone and desktop copies switch together.
+  const picks = [...document.querySelectorAll('[data-bill-pick]')];
+  for (const btn of picks) {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.billPick;
+      const v = data.bill[id];
+      for (const b of picks) {
+        const on = b.dataset.billPick === id;
+        b.setAttribute('aria-checked', String(on));
+        b.setAttribute('style', on ? data.bill.on : data.bill.off);
+      }
+      for (const el of document.querySelectorAll('[data-bill]')) {
+        const field = el.dataset.bill;
+        el.textContent = v[field];
+        if (field === 'badge') el.setAttribute('style', v.badgeStyle);
+      }
+    });
+  }
 
   // Phone menu.
   const menu = document.querySelector('[data-menu]');

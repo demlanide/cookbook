@@ -49,6 +49,7 @@ function prepare(tpl) {
   const swaps = [
     ['onClick="{{d.pick}}"', 'data-day="{{d.idx}}"'],
     ['onClick="{{m.pick}}"', 'data-mode="{{m.id}}"'],
+    ['onClick="{{b.pick}}"', 'data-bill-pick="{{b.id}}"'],
     ['onClick="{{toggleLog}}"', 'data-log'],
     ['onClick="{{openMenu}}"', 'data-menu-open'],
     ['onClick="{{closeMenu}}"', 'data-menu-close'],
@@ -287,6 +288,14 @@ const logStyles = {
   on: { style: at({ logged: true }).logStyle, label: at({ logged: true }).logLabel },
 };
 
+// Pricing: both billing choices, so the page script can switch the Premium card.
+const billData = {
+  year: at({ bill: 'year' }).bill,
+  month: at({ bill: 'month' }).bill,
+  on: at({ bill: 'year' }).bills[0].style,
+  off: at({ bill: 'year' }).bills[1].style,
+};
+
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -296,7 +305,7 @@ const faqJsonLd = {
 const page = fs
   .readFileSync(new URL('./shell.html', import.meta.url), 'utf8')
   .replace('<!--BODY-->', body)
-  .replace('/*PLAN*/null', JSON.stringify({ plan: planData, styles, log: logStyles }))
+  .replace('/*PLAN*/null', JSON.stringify({ plan: planData, styles, log: logStyles, bill: billData }))
   .replace('<!--FAQ-JSONLD-->', `<script type="application/ld+json">${JSON.stringify(faqJsonLd)}</script>`);
 fs.writeFileSync(outFile, page);
 console.log(`wrote ${outFile}: ${(page.length / 1024).toFixed(0)} KB`);

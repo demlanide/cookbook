@@ -5,7 +5,10 @@ import { request } from './api';
 import { getToken } from './session';
 
 /** Shown on the paywall; the charge itself is whatever the Stripe price says. */
-export const PRICE = { year: '$39.99', month: '$3.33', trialDays: 7 } as const;
+export const PRICE = { year: '$39.99', yearPerMonth: '$3.33', month: '$8.99', trialDays: 7 } as const;
+
+/** Yearly comes with the free week; monthly is billed from the first day. */
+export type BillingPlan = 'year' | 'month';
 
 export class BillingError extends Error {}
 
@@ -13,10 +16,10 @@ export class BillingError extends Error {}
  * Opens Stripe Checkout in a secure browser sheet and waits for it to hand back to the app.
  * Resolves true when Stripe says the purchase went through.
  */
-export async function startCheckout(): Promise<boolean> {
+export async function startCheckout(plan: BillingPlan = 'year'): Promise<boolean> {
   const token = await getToken();
   if (!token) throw new BillingError('Sign in first, so Premium works on all your devices.');
-  const { status, json } = await request<{ url: string }>('POST', '/billing/checkout', { token });
+  const { status, json } = await request<{ url: string }>('POST', '/billing/checkout', { token, body: { plan } });
   if (status !== 200 || !json?.url) throw new BillingError(json?.message ?? 'Couldn’t open checkout. Try again.');
   const result = await WebBrowser.openAuthSessionAsync(json.url, 'dinnershelf://billing');
   return result.type === 'success' && result.url.includes('status=success');

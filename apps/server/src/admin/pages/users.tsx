@@ -435,7 +435,7 @@ function Tiles({ f }: { f: Funnel }) {
       <Stat
         label="Paid subscribers"
         value={num(f.paidSubscribers)}
-        note={`ARR ${money(f.arrCents)} at $39.99 / year${f.promoSubscribers ? ` · ${f.promoSubscribers} gifted` : ''}`}
+        note={`ARR ${money(f.arrCents)} · ${num(f.monthlySubscribers)} monthly${f.promoSubscribers ? ` · ${f.promoSubscribers} gifted` : ''}`}
       />
       <Stat
         label="Active trials"

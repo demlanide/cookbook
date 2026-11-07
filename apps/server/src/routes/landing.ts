@@ -18,7 +18,7 @@ export function deviceOf(ua: string): 'mobile' | 'tablet' | 'desktop' {
 const id = z.string().regex(/^[A-Za-z0-9_-]{6,64}$/);
 const short = (n: number) => z.string().max(n).optional();
 const Event = z.object({
-  name: z.enum(['page_view', 'section_view', 'store_click', 'faq_open']),
+  name: z.enum(['page_view', 'section_view', 'store_click', 'faq_open', 'offer_view', 'offer_checkout']),
   visitor_id: id.optional(),
   session_id: id.optional(),
   path: short(200),
@@ -86,7 +86,7 @@ export function storeUrl(
 
 /**
  * The landing page's analytics, on the site's own domain (Caddy sends /e and /go/* here):
- * POST /e takes page_view, section_view, store_click and faq_open; GET /go/ios|android?p=hero
+ * POST /e takes page_view, section_view, store_click, faq_open and the offer's offer_view and offer_checkout; GET /go/ios|android?p=hero
  * counts the store click and redirects to the store, so clicks count even with an ad blocker.
  */
 export function landingRoutes({ db }: { db: Db }) {

@@ -53,6 +53,34 @@ details.faq[open] .faq-icon{transform:rotate(45deg)}
   .m-only header > a > img{width:44px !important;height:28px !important}
   .m-only header > a > span:last-child{font-size:20px !important}
 }
+/* The welcome offer: half off the first month, once the visitor reaches the food log. */
+dialog.offer{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;margin:auto;padding:0;border:0;border-radius:32px;background:#FFFFFF;color:#111111;font-family:Jost,system-ui,sans-serif;box-shadow:0 30px 80px rgba(17,17,17,.25);overflow:auto}
+dialog.offer::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(2px)}
+dialog.offer[open]{animation:dsOfferIn .28s ease-out}
+@keyframes dsOfferIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){dialog.offer[open]{animation:none}}
+.offer-art{position:relative;height:120px;background:#F4EFE8;display:flex;align-items:flex-end;justify-content:center;gap:10px;overflow:hidden}
+.offer-art span{display:block;border-radius:48px 48px 10px 10px}
+.offer-body{padding:28px 32px 30px;display:flex;flex-direction:column;gap:16px}
+.offer-eyebrow{font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:#9C4126}
+.offer h2{margin:0;font-family:'Bodoni Moda',serif;font-weight:500;font-size:40px;line-height:1.02;letter-spacing:-.02em}
+.offer-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.offer-price b{font-family:'Bodoni Moda',serif;font-weight:500;font-size:48px;line-height:1}
+.offer-price s{font-size:18px;color:#8A8A84}
+.offer-price span{font-size:14px;color:#666660}
+.offer label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#666660}
+.offer input{height:54px;padding:0 20px;border-radius:27px;border:1px solid #D8D7D2;font:inherit;font-size:16px;color:#111111;outline:0;box-sizing:border-box;width:100%}
+.offer input:focus{border-color:#111111}
+.offer-go{height:56px;border:0;border-radius:28px;background:#111111;color:#FFFFFF;font:inherit;font-size:16px;font-weight:500;cursor:pointer}
+.offer-go[disabled]{opacity:.6;cursor:default}
+.offer-err{margin:0;padding:10px 14px;border-radius:14px;background:#F8E9E4;color:#9C4126;font-size:14px}
+.offer-fine{margin:0;font-size:12px;line-height:1.5;color:#666660;text-align:center}
+.offer-skip{align-self:center;border:0;background:none;font:inherit;font-size:14px;color:#666660;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.offer-x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:20px;border:0;background:#FFFFFF;color:#111111;font-size:22px;line-height:1;cursor:pointer;z-index:1}
+.offer-stores{display:flex;gap:10px;flex-wrap:wrap}
+.offer-stores a{flex:1 1 150px;height:54px;border-radius:27px;background:#111111;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center}
+.offer-stores a + a{background:#FFFFFF;color:#111111;border:1.5px solid #111111;box-sizing:border-box}
+@media (max-width: 640px){.offer-body{padding:24px 22px 24px}.offer h2{font-size:34px}.offer-price b{font-size:42px}}
 </style>
 <!--FAQ-JSONLD-->
 </head>
@@ -190,6 +218,7 @@ details.faq[open] .faq-icon{transform:rotate(45deg)}
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
 
+  window.dsSend = send;
   send('page_view');
 
   // A section counts as seen once half of it has been on screen for a second.
@@ -239,6 +268,123 @@ details.faq[open] .faq-icon{transform:rotate(45deg)}
   document.querySelectorAll('details.faq').forEach((d, i) =>
     d.querySelector('summary')?.addEventListener('click', () => !d.open && send('faq_open', { question_id: 'q' + (i + 1) })),
   );
+})();
+</script>
+<dialog class="offer" id="offer" aria-labelledby="offer-title">
+  <button type="button" class="offer-x" data-offer-close aria-label="Close">×</button>
+  <div class="offer-art" aria-hidden="true">
+    <span style="width:64px;height:96px;background:#8E9A7E"></span>
+    <span style="width:84px;height:118px;background:#C98F6B"></span>
+    <span style="width:64px;height:84px;background:#D8B79A"></span>
+  </div>
+  <form class="offer-body" data-offer-form novalidate>
+    <span class="offer-eyebrow">Welcome offer</span>
+    <h2 id="offer-title">Half off your <i>first month</i></h2>
+    <div class="offer-price"><b>$4.49</b><s>$8.99</s><span>for the first month, then $8.99 a month</span></div>
+    <label>Email<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></label>
+    <p class="offer-err" data-offer-err role="alert" hidden></p>
+    <button type="submit" class="offer-go">Get 50% off</button>
+    <p class="offer-fine">Unlimited AI imports, food logging from a photo and calorie counts. Paid securely with Stripe. Sign in to the app with this email and Premium is there. Cancel anytime in the app.</p>
+    <button type="button" class="offer-skip" data-offer-close>No thanks</button>
+  </form>
+  <div class="offer-body" data-offer-done hidden>
+    <span class="offer-eyebrow">Premium is yours</span>
+    <h2>You’re <i>in</i></h2>
+    <p style="margin:0;font-size:16px;line-height:1.5">Download Dinner Shelf and sign in with <b data-offer-email>the email you paid with</b>. Premium is already on your account.</p>
+    <div class="offer-stores"><a href="/go/ios?p=offer">App Store</a><a href="/go/android?p=offer">Google Play</a></div>
+    <button type="button" class="offer-skip" data-offer-close>Close</button>
+  </div>
+</dialog>
+<script>
+// The welcome offer: once a visitor reaches the food log section, half off the first month of
+// Premium, paid here with Stripe. Shown once per browser. Stripe sends them back with
+// ?checkout=success, and the same dialog says what to do next.
+(() => {
+  const dialog = document.getElementById('offer');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+  const form = dialog.querySelector('[data-offer-form]');
+  const done = dialog.querySelector('[data-offer-done]');
+  const err = dialog.querySelector('[data-offer-err]');
+  const go = dialog.querySelector('.offer-go');
+  const store = (fn) => { try { return fn(); } catch { return null; } };
+  const track = (name) => window.dsSend && window.dsSend(name, { section: 'track' });
+  let opener = null;
+  const open = () => {
+    if (dialog.open) return;
+    opener = document.activeElement;
+    dialog.showModal();
+  };
+  const close = () => dialog.close();
+  dialog.addEventListener('close', () => opener && opener.focus && opener.focus());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  for (const b of dialog.querySelectorAll('[data-offer-close]')) b.addEventListener('click', close);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = form.email.value.trim();
+    err.hidden = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      err.textContent = 'Enter your email, so the app can find your Premium.';
+      err.hidden = false;
+      form.email.focus();
+      return;
+    }
+    go.disabled = true;
+    go.textContent = 'Opening checkout…';
+    try {
+      const res = await fetch('/checkout/landing', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.url) throw new Error(body.message || 'Checkout didn’t open. Try again in a moment.');
+      store(() => sessionStorage.setItem('ds_offer_email', email));
+      track('offer_checkout');
+      location.href = body.url;
+    } catch (x) {
+      err.textContent = x instanceof TypeError ? 'No connection. Try again in a moment.' : x.message;
+      err.hidden = false;
+      go.disabled = false;
+      go.textContent = 'Get 50% off';
+    }
+  });
+
+  const q = new URLSearchParams(location.search);
+  const back = q.get('checkout');
+  if (back) {
+    q.delete('checkout');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  }
+  if (back === 'success') {
+    const email = store(() => sessionStorage.getItem('ds_offer_email'));
+    if (email) dialog.querySelector('[data-offer-email]').textContent = email;
+    form.hidden = true;
+    done.hidden = false;
+    store(() => localStorage.setItem('ds_offer', 'paid'));
+    open();
+    return;
+  }
+  if (back === 'cancel') {
+    // Back from Stripe without paying: the offer is still there for them.
+    open();
+  } else {
+    if (store(() => localStorage.getItem('ds_offer'))) return;
+    const target = document.querySelector('[data-section="track"]');
+    if (!target || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      store(() => localStorage.setItem('ds_offer', 'shown'));
+      setTimeout(() => {
+        const menu = document.querySelector('[data-menu]');
+        if (menu && !menu.hidden) return;
+        open();
+        track('offer_view');
+      }, 700);
+    }, { threshold: 0.3 });
+    io.observe(target);
+  }
 })();
 </script>
 </body>

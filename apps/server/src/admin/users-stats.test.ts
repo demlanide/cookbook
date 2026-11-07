@@ -166,6 +166,12 @@ describe('Stripe money movements', () => {
     });
     expect(f.arrCents).toBe(3999);
     expect(f.mrrCents).toBe(333);
+    expect(f.monthlySubscribers).toBe(0);
+
+    // A monthly subscriber counts at $8.99 a month.
+    db.prepare(`UPDATE subscriptions SET interval = 'month' WHERE status = 'active'`).run();
+    const m = funnelReport(db, '30d');
+    expect(m).toMatchObject({ monthlySubscribers: 1, arrCents: 899 * 12, mrrCents: 899 });
     expect(f.revenue).toEqual({
       grossCents: 3999,
       refunds: 1,

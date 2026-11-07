@@ -102,6 +102,9 @@ export function createApp(deps: AppDeps = {}) {
         : null;
   const billing: BillingConfig = {
     priceId: config.stripePriceId,
+    monthlyPriceId: config.stripeMonthlyPriceId,
+    landingCouponId: config.stripeLandingCouponId,
+    siteUrl: config.siteUrl,
     webhookSecret: config.stripeWebhookSecret,
     publicUrl: config.publicUrl,
     trialDays: 7,

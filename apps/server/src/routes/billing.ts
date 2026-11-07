@@ -1,13 +1,23 @@
+import { randomUUID } from 'node:crypto';
+
 import { Hono } from 'hono';
 import type Stripe from 'stripe';
+import { z } from 'zod';
 
+import { normalizeEmail } from '../auth';
 import { nowIso, type Db } from '../db';
 import { getPlan, isPremium, saveSubscription } from '../plan';
 import { requireUser, type Env } from './account';
 
 export type BillingConfig = {
-  /** Stripe Price of Dinner Shelf Premium, yearly. */
+  /** Stripe Price of Dinner Shelf Premium, yearly (with the free trial). */
   priceId: string | null;
+  /** The monthly price, no trial. */
+  monthlyPriceId?: string | null;
+  /** The landing page's offer: 50% off the first month, a Stripe coupon with duration "once". */
+  landingCouponId?: string | null;
+  /** The landing page; people who pay there come back to it. */
+  siteUrl?: string;
   webhookSecret: string | null;
   /** Public address of this server, for Stripe's return links. */
   publicUrl: string;
@@ -31,12 +41,14 @@ const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).t
 /** Keeps our copy of a subscription in step with Stripe. */
 export function applySubscription(db: Db, sub: Stripe.Subscription) {
   const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+  // Paid on the landing page: no account yet, only the email; signing in with it finds the Premium.
   const userId =
     sub.metadata?.userId ??
     (
       db.prepare('SELECT user_id FROM subscriptions WHERE stripe_customer_id = ?').get(customerId) as
         { user_id: string } | undefined
-    )?.user_id;
+    )?.user_id ??
+    (sub.metadata?.email ? userForEmail(db, sub.metadata.email, 'landing') : undefined);
   if (!userId || !db.prepare('SELECT 1 FROM users WHERE id = ?').get(userId)) return false;
   // A year of Premium given from the admin (promo) isn't undone by news of an old, ended Stripe
   // subscription; a live one replaces the gift.
@@ -50,7 +62,8 @@ export function applySubscription(db: Db, sub: Stripe.Subscription) {
   const live = sub.status === 'active' || sub.status === 'trialing';
   if (gift && isPremium(gift) && !live) return false;
   // Newer Stripe API versions keep the period on the subscription item.
-  const item = sub.items?.data?.[0] as { current_period_end?: number } | undefined;
+  const item = sub.items?.data?.[0] as
+    { current_period_end?: number; price?: { recurring?: { interval?: string } | null } } | undefined;
   const legacy = sub as unknown as { current_period_end?: number };
   saveSubscription(db, userId, {
     customerId,
@@ -59,6 +72,7 @@ export function applySubscription(db: Db, sub: Stripe.Subscription) {
     trialEnd: iso(sub.trial_end),
     currentPeriodEnd: iso(item?.current_period_end ?? legacy.current_period_end),
     cancelAtPeriodEnd: sub.cancel_at_period_end,
+    interval: item?.price?.recurring?.interval ?? null,
   });
   if (gift) db.prepare('UPDATE subscriptions SET promo = 0 WHERE user_id = ?').run(userId);
   return true;
@@ -74,6 +88,9 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
 
   r.post('/billing/checkout', requireUser(db), async (c) => {
     if (!ready()) return c.json({ ok: false, message: 'Payments aren’t set up yet' }, 503);
+    const body = (await c.req.json().catch(() => null)) as { plan?: string } | null;
+    const monthly = body?.plan === 'month';
+    if (monthly && !config.monthlyPriceId) return c.json({ ok: false, message: 'Monthly isn’t set up yet' }, 503);
     const user = c.get('user');
     const plan = getPlan(db, `user:${user.id}`, user.id);
     if (plan.premium) return c.json({ ok: false, message: 'You already have Premium' }, 409);
@@ -88,18 +105,68 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
          ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = excluded.stripe_customer_id`,
       ).run(user.id, customer, nowIso());
     }
-    // One free week per account.
-    const trial = row?.trial_end ? undefined : config.trialDays;
+    // One free week per account, on the yearly plan only.
+    const trial = monthly || row?.trial_end ? undefined : config.trialDays;
     const session = await stripe!.checkout.sessions.create({
       mode: 'subscription',
       customer,
       client_reference_id: user.id,
-      line_items: [{ price: config.priceId!, quantity: 1 }],
+      line_items: [{ price: monthly ? config.monthlyPriceId! : config.priceId!, quantity: 1 }],
       subscription_data: { metadata: { userId: user.id }, ...(trial ? { trial_period_days: trial } : {}) },
       success_url: `${config.publicUrl}/billing/return?status=success`,
       cancel_url: `${config.publicUrl}/billing/return?status=cancel`,
     });
     return c.json({ ok: true, url: session.url, trialDays: trial ?? 0 });
+  });
+
+  /**
+   * The landing page's offer: Premium by the month, the first month half off, paid right there.
+   * There's no account yet; the subscription waits under the email and the app finds it when the
+   * person signs in with that email. Only for people who haven't paid for Premium before.
+   */
+  r.post('/checkout/landing', async (c) => {
+    if (!stripe || !config.monthlyPriceId || !config.landingCouponId) {
+      return c.json({ ok: false, message: 'Payments aren’t set up yet' }, 503);
+    }
+    const body = LandingCheckout.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, error: 'invalid_email', message: 'Enter your email' }, 400);
+    const email = normalizeEmail(body.data.email);
+    const user = db.prepare('SELECT id FROM users WHERE email = ?').get(email) as { id: string } | undefined;
+    if (user && getPlan(db, `user:${user.id}`, user.id).premium) {
+      return c.json(
+        { ok: false, error: 'already_premium', message: 'This email already has Premium. Sign in to the app with it.' },
+        409,
+      );
+    }
+    const paidBefore =
+      user &&
+      db
+        .prepare(`SELECT 1 FROM transactions WHERE user_id = ? AND status = 'paid' AND amount_cents > 0 LIMIT 1`)
+        .get(user.id);
+    if (paidBefore) {
+      return c.json(
+        { ok: false, error: 'not_new', message: 'This offer is for new members. You can subscribe in the app.' },
+        409,
+      );
+    }
+    const customer = user
+      ? (
+          db.prepare('SELECT stripe_customer_id FROM subscriptions WHERE user_id = ?').get(user.id) as
+            { stripe_customer_id: string | null } | undefined
+        )?.stripe_customer_id
+      : null;
+    const site = (config.siteUrl ?? config.publicUrl).replace(/\/$/, '');
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      ...(customer ? { customer } : { customer_email: email }),
+      ...(user ? { client_reference_id: user.id } : {}),
+      line_items: [{ price: config.monthlyPriceId, quantity: 1 }],
+      discounts: [{ coupon: config.landingCouponId }],
+      subscription_data: { metadata: { email, source: 'landing', ...(user ? { userId: user.id } : {}) } },
+      success_url: `${site}/?checkout=success`,
+      cancel_url: `${site}/?checkout=cancel`,
+    });
+    return c.json({ ok: true, url: session.url });
   });
 
   /** "Manage subscription": Stripe's own page to cancel, change card or see invoices. `{ flow: "cancel" }` opens it on cancelling. */
@@ -181,6 +248,29 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
   return r;
 }
 
+const LandingCheckout = z.object({ email: z.string().trim().email().max(300) });
+
+function userIdByEmail(db: Db, email: string): string | null {
+  const row = db.prepare('SELECT id FROM users WHERE email = ?').get(normalizeEmail(email)) as
+    { id: string } | undefined;
+  return row?.id ?? null;
+}
+
+/** The account for this email, made now if there isn't one (Premium bought before signing up). */
+function userForEmail(db: Db, raw: string, acquisition: string): string {
+  const email = normalizeEmail(raw);
+  const known = userIdByEmail(db, email);
+  if (known) return known;
+  const id = randomUUID();
+  db.prepare('INSERT INTO users (id, email, name, created_at, acquisition) VALUES (?, ?, NULL, ?, ?)').run(
+    id,
+    email,
+    nowIso(),
+    acquisition,
+  );
+  return id;
+}
+
 const customerOf = (x: string | { id: string } | null | undefined) => (typeof x === 'string' ? x : (x?.id ?? null));
 
 function userForCustomer(db: Db, customerId: string | null): string | null {
@@ -212,7 +302,9 @@ export function recordTrialStart(db: Db, sub: Stripe.Subscription) {
 export function recordInvoice(db: Db, invoice: Stripe.Invoice, status: 'paid' | 'failed') {
   const amount = status === 'paid' ? invoice.amount_paid : invoice.amount_due;
   if (!amount || !invoice.id) return;
-  const userId = userForCustomer(db, customerOf(invoice.customer));
+  const userId =
+    userForCustomer(db, customerOf(invoice.customer)) ??
+    (invoice.customer_email ? userIdByEmail(db, invoice.customer_email) : null);
   const earlier = userId
     ? (db
         .prepare(

@@ -8,6 +8,8 @@ export type Plan = {
   trialEnd: string | null;
   renewsAt: string | null;
   cancelAtPeriodEnd: boolean;
+  /** Billed by the year or by the month; null on the free plan or a gift. */
+  interval?: 'year' | 'month' | null;
   importsUsed: number;
   importLimit: number | null;
   resetsAt: string;

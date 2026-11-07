@@ -141,7 +141,7 @@ export default function ProfileScreen() {
               {plan.status === 'trialing' && plan.trialEnd
                 ? `Free trial until ${shortDay(plan.trialEnd)}.`
                 : plan.renewsAt
-                  ? `${plan.cancelAtPeriodEnd ? 'Ends' : 'Renews'} ${shortDay(plan.renewsAt)}.`
+                  ? `${plan.interval === 'month' ? 'Monthly. ' : ''}${plan.cancelAtPeriodEnd ? 'Ends' : 'Renews'} ${shortDay(plan.renewsAt)}.`
                   : ''}
             </Text>
           ) : (

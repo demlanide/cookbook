@@ -25,4 +25,10 @@ export const config = {
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? null,
   /** Price of Dinner Shelf Premium ($39.99 a year) in the Stripe dashboard. */
   stripePriceId: process.env.STRIPE_PRICE_ID ?? null,
+  /** The monthly price ($8.99 a month, no trial). */
+  stripeMonthlyPriceId: process.env.STRIPE_PRICE_MONTHLY_ID ?? null,
+  /** The landing page's offer: a Stripe coupon for 50% off, once (the first month). */
+  stripeLandingCouponId: process.env.STRIPE_LANDING_COUPON_ID ?? null,
+  /** The landing page, e.g. https://dinnershelf.com; Stripe sends people paying there back to it. */
+  siteUrl: process.env.DS_SITE_URL ?? `http://localhost:${process.env.PORT ?? 8787}`,
 };

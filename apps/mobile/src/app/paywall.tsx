@@ -10,7 +10,7 @@ import { CircleButton, Display, Italic, PrimaryButton, SecondaryButton } from '@
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { signInWithApple } from '@/lib/account';
-import { PRICE, scheduleTrialReminder, startCheckout } from '@/lib/billing';
+import { PRICE, scheduleTrialReminder, startCheckout, type BillingPlan } from '@/lib/billing';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { fetchPlan } from '@/lib/plan';
 import { color, font, type } from '@/theme';
@@ -28,6 +28,8 @@ export default function PaywallScreen() {
   const insets = useSafeAreaInsets();
   const settings = useDbQuery(getSettings, []);
   const [busy, setBusy] = useState(false);
+  const [choice, setChoice] = useState<BillingPlan>('year');
+  const yearly = choice === 'year';
   const [restoreNote, setRestoreNote] = useState<string | null>(null);
   const signedIn = !!settings?.account;
 
@@ -44,7 +46,7 @@ export default function PaywallScreen() {
   const buy = async () => {
     setBusy(true);
     try {
-      if ((await startCheckout()) && !(await afterPurchase())) {
+      if ((await startCheckout(choice)) && !(await afterPurchase())) {
         // Stripe's webhook can lag the return by a moment.
         setTimeout(afterPurchase, 2500);
       }
@@ -91,40 +93,46 @@ export default function PaywallScreen() {
           ))}
         </View>
 
-        <View accessibilityLabel="How your free trial works" style={{ flexDirection: 'row', gap: 10 }}>
-          {[
-            ['Today', 'Full access, free', true],
-            [`Day ${PRICE.trialDays - 2}`, 'Reminder before it ends', false],
-            [`Day ${PRICE.trialDays}`, `${PRICE.year} for 1 year`, false],
-          ].map(([t, note, on]) => (
-            <View key={String(t)} style={[styles.step, { borderTopColor: on ? color.ink : color.border }]}>
-              <Text style={styles.stepTitle}>{t}</Text>
-              <Text style={[type.small, { lineHeight: 16 }]}>{note}</Text>
-            </View>
-          ))}
-        </View>
+        {yearly && (
+          <View accessibilityLabel="How your free trial works" style={{ flexDirection: 'row', gap: 10 }}>
+            {[
+              ['Today', 'Full access, free', true],
+              [`Day ${PRICE.trialDays - 2}`, 'Reminder before it ends', false],
+              [`Day ${PRICE.trialDays}`, `${PRICE.year} for 1 year`, false],
+            ].map(([t, note, on]) => (
+              <View key={String(t)} style={[styles.step, { borderTopColor: on ? color.ink : color.border }]}>
+                <Text style={styles.stepTitle}>{t}</Text>
+                <Text style={[type.small, { lineHeight: 16 }]}>{note}</Text>
+              </View>
+            ))}
+          </View>
+        )}
 
-        <View style={styles.planCard}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{PRICE.trialDays}-DAY FREE TRIAL</Text>
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: font.semibold, fontSize: 16, color: color.ink }}>Annual</Text>
-            <Text style={[type.small, { fontSize: 13 }]}>{PRICE.month} / month, billed yearly</Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ fontFamily: font.display, fontSize: 30, lineHeight: 34, color: color.ink }}>
-              {PRICE.year}
-            </Text>
-            <Text style={[type.small, { fontSize: 11 }]}>per year</Text>
-          </View>
+        <View accessibilityRole="radiogroup" style={{ gap: 12, marginTop: 6 }}>
+          <PlanCard
+            selected={yearly}
+            onPress={() => setChoice('year')}
+            badge={`${PRICE.trialDays}-DAY FREE TRIAL`}
+            name="Annual"
+            note={`${PRICE.yearPerMonth} / month, billed yearly`}
+            price={PRICE.year}
+            per="per year"
+          />
+          <PlanCard
+            selected={!yearly}
+            onPress={() => setChoice('month')}
+            name="Monthly"
+            note="Billed every month, no trial"
+            price={PRICE.month}
+            per="per month"
+          />
         </View>
       </ScrollView>
 
       <View style={{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 20) + 4, gap: 12 }}>
         {signedIn ? (
           <PrimaryButton
-            label={busy ? 'Opening checkout…' : 'Start free trial'}
+            label={busy ? 'Opening checkout…' : yearly ? 'Start free trial' : `Subscribe for ${PRICE.month}/month`}
             onPress={buy}
             disabled={busy}
             style={{ height: 58, borderRadius: 29 }}
@@ -141,8 +149,9 @@ export default function PaywallScreen() {
           </>
         )}
         <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
-          Free for {PRICE.trialDays} days, then {PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile
-          › Cancel subscription before the trial ends.
+          {yearly
+            ? `Free for ${PRICE.trialDays} days, then ${PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription before the trial ends.`
+            : `${PRICE.month} a month from today. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.`}
         </Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
           <Pressable accessibilityRole="button" hitSlop={8} onPress={restore}>
@@ -160,7 +169,54 @@ export default function PaywallScreen() {
   );
 }
 
+function PlanCard(p: {
+  selected: boolean;
+  onPress: () => void;
+  badge?: string;
+  name: string;
+  note: string;
+  price: string;
+  per: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: p.selected }}
+      accessibilityLabel={`${p.name}, ${p.price} ${p.per}`}
+      onPress={p.onPress}
+      style={[styles.planCard, !p.selected && { borderColor: color.border, borderWidth: 1 }]}
+    >
+      {p.badge ? (
+        <View style={[styles.badge, !p.selected && { backgroundColor: color.muted }]}>
+          <Text style={styles.badgeText}>{p.badge}</Text>
+        </View>
+      ) : null}
+      <View style={[styles.radio, p.selected && { borderColor: color.ink }]}>
+        {p.selected ? <View style={styles.radioDot} /> : null}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontFamily: font.semibold, fontSize: 16, color: color.ink }}>{p.name}</Text>
+        <Text style={[type.small, { fontSize: 13 }]}>{p.note}</Text>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={{ fontFamily: font.display, fontSize: 30, lineHeight: 34, color: color.ink }}>{p.price}</Text>
+        <Text style={[type.small, { fontSize: 11 }]}>{p.per}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: color.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.ink },
   screen: { flex: 1, backgroundColor: color.bg },
   art: { position: 'absolute', top: 40, right: -30, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   arch: { borderTopLeftRadius: 45, borderTopRightRadius: 45, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
@@ -189,7 +245,6 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   planCard: {
-    marginTop: 6,
     paddingVertical: 18,
     paddingHorizontal: 20,
     borderRadius: 24,

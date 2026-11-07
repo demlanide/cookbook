@@ -8,6 +8,7 @@ services:
     env_file: .env
     environment:
       DS_PUBLIC_URL: https://${DS_DOMAIN}
+      DS_SITE_URL: https://${DS_SITE_DOMAIN:-dinnershelf.com}
     volumes:
       - dinnershelf-data:/data
     expose:

@@ -29,8 +29,9 @@ curl https://api.dinnershelf.com/health   # {"ok":true}
 
 In the Stripe dashboard (live mode once you're ready, test mode first):
 
-- Product **Dinner Shelf Premium**, yearly price **$39.99**; put its id in `STRIPE_PRICE_ID`.
-- Webhook endpoint `https://api.dinnershelf.com/billing/webhook` with events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`; put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+- Product **Dinner Shelf Premium** with two prices: yearly **$39.99** (its id in `STRIPE_PRICE_ID`) and monthly **$8.99** (`STRIPE_PRICE_MONTHLY_ID`).
+- Coupon for the landing page's welcome offer: **50% off, duration once**, applying to Premium; its id in `STRIPE_LANDING_COUPON_ID`.
+- Webhook endpoint `https://api.dinnershelf.com/billing/webhook` with events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`; put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 - Settings › Billing › Customer portal: turn on cancelling.
 
 ## Updating

@@ -15,6 +15,8 @@ export type Plan = {
   trialEnd: string | null;
   renewsAt: string | null;
   cancelAtPeriodEnd: boolean;
+  /** Billed by the year or by the month; null on the free plan or a gift. */
+  interval: 'year' | 'month' | null;
   importsUsed: number;
   importLimit: number | null;
   /** When the free imports come back: the first of next month, UTC. */
@@ -33,6 +35,7 @@ type SubRow = {
   trial_end: string | null;
   current_period_end: string | null;
   cancel_at_period_end: number;
+  interval?: string | null;
 };
 
 export function isPremium(sub: SubRow | undefined, now = new Date()): boolean {
@@ -57,6 +60,7 @@ export function getPlan(db: Db, subject: string, userId: string | null, now = ne
     trialEnd: sub?.trial_end ?? null,
     renewsAt: sub?.current_period_end ?? null,
     cancelAtPeriodEnd: sub?.cancel_at_period_end === 1,
+    interval: sub?.interval === 'month' || sub?.interval === 'year' ? sub.interval : null,
     importsUsed: used?.count ?? 0,
     importLimit: premium ? null : FREE_IMPORTS_PER_MONTH,
     resetsAt: nextMonthStart(now),
@@ -105,17 +109,19 @@ export function saveSubscription(
     trialEnd: string | null;
     currentPeriodEnd: string | null;
     cancelAtPeriodEnd: boolean;
+    interval?: string | null;
   },
 ) {
   db.prepare(
     `INSERT INTO subscriptions (user_id, stripe_customer_id, stripe_subscription_id, status, trial_end, current_period_end,
-       cancel_at_period_end, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       cancel_at_period_end, interval, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (user_id) DO UPDATE SET
        stripe_customer_id = coalesce(excluded.stripe_customer_id, stripe_customer_id),
        stripe_subscription_id = coalesce(excluded.stripe_subscription_id, stripe_subscription_id),
        status = excluded.status, trial_end = excluded.trial_end, current_period_end = excluded.current_period_end,
-       cancel_at_period_end = excluded.cancel_at_period_end, updated_at = excluded.updated_at`,
+       cancel_at_period_end = excluded.cancel_at_period_end,
+       interval = coalesce(excluded.interval, interval), updated_at = excluded.updated_at`,
   ).run(
     userId,
     s.customerId,
@@ -124,6 +130,7 @@ export function saveSubscription(
     s.trialEnd,
     s.currentPeriodEnd,
     s.cancelAtPeriodEnd ? 1 : 0,
+    s.interval ?? null,
     nowIso(),
   );
 }

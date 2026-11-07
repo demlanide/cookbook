@@ -7,8 +7,11 @@ import { FREE_IMPORTS_PER_MONTH, isPremium, monthKey, saveSubscription } from '.
 
 import { addDays, dayKey, RANGES, type Range } from './landing-stats';
 
-/** Dinner Shelf Premium: $39.99 a year. */
-export const PRICE_CENTS = 3999;
+/** Dinner Shelf Premium: $39.99 a year, or $8.99 a month. */
+export const YEAR_CENTS = 3999;
+export const MONTH_CENTS = 899;
+/** What one subscriber brings in a year, by how they're billed (older rows have no interval: yearly). */
+const yearlyCents = (s: { interval?: string | null }) => (s.interval === 'month' ? MONTH_CENTS * 12 : YEAR_CENTS);
 /** Stripe's card fee when the net isn't known yet: 2.9% + 30¢. */
 export const stripeFee = (cents: number) => Math.round(cents * 0.029 + 30);
 
@@ -21,6 +24,7 @@ type SubRow = {
   cancel_at_period_end: number;
   promo: number;
   stripe_subscription_id: string | null;
+  interval?: string | null;
 };
 
 export function planOf(sub: SubRow | null | undefined, now = new Date()): PlanName {
@@ -160,6 +164,8 @@ export type Funnel = {
   promoSubscribers: number;
   arrCents: number;
   mrrCents: number;
+  /** Of the paid subscribers, those billed by the month. */
+  monthlySubscribers: number;
   activeTrials: number;
   trialsEndingSoon: number;
   /** Trials that ended in the period, and how many of them became paid. */
@@ -199,6 +205,9 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
   const paying = subs.filter((s) => planOf(s, now) === 'premium');
   const paidSubscribers = paying.filter((s) => !s.promo).length;
   const promoSubscribers = paying.length - paidSubscribers;
+  const paidSubs = paying.filter((s) => !s.promo);
+  const arrCents = paidSubs.reduce((sum, s) => sum + yearlyCents(s), 0);
+  const monthlySubscribers = paidSubs.filter((s) => s.interval === 'month').length;
   const trialing = subs.filter((s) => planOf(s, now) === 'trial');
   const soon = now.getTime() + 48 * 3_600_000;
   const trialsEndingSoon = trialing.filter((s) => s.trial_end && Date.parse(s.trial_end) <= soon).length;
@@ -253,8 +262,9 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
     newUsers,
     paidSubscribers,
     promoSubscribers,
-    arrCents: paidSubscribers * PRICE_CENTS,
-    mrrCents: Math.round((paidSubscribers * PRICE_CENTS) / 12),
+    arrCents: arrCents,
+    mrrCents: Math.round(arrCents / 12),
+    monthlySubscribers,
     activeTrials: trialing.length,
     trialsEndingSoon,
     trialCohort: { ended: ended.length, converted },

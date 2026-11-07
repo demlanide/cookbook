@@ -18,6 +18,10 @@
 	handle /go/* {
 		reverse_proxy server:8787
 	}
+	# The landing page's offer pays through Stripe Checkout, started by the server.
+	handle /checkout/* {
+		reverse_proxy server:8787
+	}
 	handle {
 		root * /srv/site
 		@images path /img/*

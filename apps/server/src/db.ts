@@ -357,6 +357,10 @@ const MIGRATIONS: string[] = [
     status = 'resolved' WHERE status = 'done';
   UPDATE creator_requests SET resolution = 'rejected', status = 'resolved' WHERE status = 'rejected';
   `,
+  `
+  -- Premium by the month as well as by the year (for revenue: MRR, ARR).
+  ALTER TABLE subscriptions ADD COLUMN interval TEXT;
+  `,
 ];
 
 export function openDb(file: string): Db {

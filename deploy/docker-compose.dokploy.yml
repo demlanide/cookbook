@@ -1,0 +1,65 @@
+# For a server that already runs Dokploy: its Traefik owns ports 80/443 and gets the certificates,
+# so there's no Caddy of our own in front. Traefik finds these containers by their labels on
+# Dokploy's network.
+#   docker compose -f docker-compose.dokploy.yml -p dinnershelf up -d --build
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    container_name: dinnershelf-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DS_PUBLIC_URL: https://api.dinnershelf.com
+      DS_SITE_URL: https://dinnershelf.com
+    volumes:
+      - dinnershelf-data:/data
+    networks: [default, dokploy-network]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: dokploy-network
+      traefik.http.services.dinnershelf-api.loadbalancer.server.port: '8787'
+      # The API, and the admin on its own address (its home page is /admin).
+      traefik.http.routers.dinnershelf-api.rule: Host(`api.dinnershelf.com`) || Host(`admin.dinnershelf.com`)
+      traefik.http.routers.dinnershelf-api.entrypoints: websecure
+      traefik.http.routers.dinnershelf-api.tls.certresolver: letsencrypt
+      traefik.http.routers.dinnershelf-api.middlewares: dinnershelf-admin-home
+      traefik.http.middlewares.dinnershelf-admin-home.redirectregex.regex: ^https://admin\.dinnershelf\.com/?$$
+      traefik.http.middlewares.dinnershelf-admin-home.redirectregex.replacement: https://admin.dinnershelf.com/admin
+      traefik.http.routers.dinnershelf-api-http.rule: Host(`api.dinnershelf.com`) || Host(`admin.dinnershelf.com`)
+      traefik.http.routers.dinnershelf-api-http.entrypoints: web
+      traefik.http.routers.dinnershelf-api-http.middlewares: redirect-to-https@file
+
+  # The landing page: plain files, with analytics, store links and the landing checkout passed to
+  # the server (see site.Caddyfile).
+  site:
+    image: caddy:2
+    container_name: dinnershelf-site
+    restart: unless-stopped
+    volumes:
+      - ./site.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../apps/web/public:/srv/site:ro
+    networks: [default, dokploy-network]
+    depends_on: [server]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: dokploy-network
+      traefik.http.services.dinnershelf-site.loadbalancer.server.port: '80'
+      traefik.http.routers.dinnershelf-site.rule: Host(`dinnershelf.com`) || Host(`www.dinnershelf.com`)
+      traefik.http.routers.dinnershelf-site.entrypoints: websecure
+      traefik.http.routers.dinnershelf-site.tls.certresolver: letsencrypt
+      traefik.http.routers.dinnershelf-site.middlewares: dinnershelf-www
+      traefik.http.middlewares.dinnershelf-www.redirectregex.regex: ^https://www\.dinnershelf\.com/(.*)
+      traefik.http.middlewares.dinnershelf-www.redirectregex.replacement: https://dinnershelf.com/$${1}
+      traefik.http.middlewares.dinnershelf-www.redirectregex.permanent: 'true'
+      traefik.http.routers.dinnershelf-site-http.rule: Host(`dinnershelf.com`) || Host(`www.dinnershelf.com`)
+      traefik.http.routers.dinnershelf-site-http.entrypoints: web
+      traefik.http.routers.dinnershelf-site-http.middlewares: redirect-to-https@file
+
+volumes:
+  dinnershelf-data:
+
+networks:
+  dokploy-network:
+    external: true

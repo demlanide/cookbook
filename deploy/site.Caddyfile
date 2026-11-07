@@ -1,0 +1,31 @@
+# The landing page behind Dokploy's Traefik (docker-compose.dokploy.yml). Traefik does HTTPS;
+# this only serves the files and hands a few paths to the server.
+{
+	auto_https off
+	admin off
+	# Keep the visitor's address that Traefik passes on (for analytics and rate limits).
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+	# Visit analytics and the store-button redirect live on the server (admin A1).
+	handle /e {
+		reverse_proxy server:8787
+	}
+	handle /go/* {
+		reverse_proxy server:8787
+	}
+	# The landing page's offer pays through Stripe Checkout, started by the server.
+	handle /checkout/* {
+		reverse_proxy server:8787
+	}
+	handle {
+		root * /srv/site
+		@images path /img/*
+		header @images Cache-Control "public, max-age=2592000"
+		file_server
+	}
+}

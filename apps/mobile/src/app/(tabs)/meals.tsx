@@ -24,6 +24,7 @@ import { Basket, Check, ChevronLeft, ChevronRight, Plus } from '@/components/ico
 import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
+import { CalorieNote } from '@/components/calorie-note';
 import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import { WaterCard } from '@/components/water-card';
 import { groceriesFromMeal, listMeals, removeMeal, setMealLogged, type MealEntry } from '@/db/meals';
@@ -467,6 +468,7 @@ function DaySummary({
           </View>
         ))}
       </View>
+      <CalorieNote where="day" />
     </View>
   );
 }

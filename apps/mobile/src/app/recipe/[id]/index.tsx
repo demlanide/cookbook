@@ -19,6 +19,7 @@ import {
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DietWarning } from '@/components/diet-warning';
 import { Basket, Bookmark, Check, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
+import { CalorieNote } from '@/components/calorie-note';
 import { LimitSheet } from '@/components/limit-sheet';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
@@ -415,7 +416,7 @@ function NutritionPanel({ nutrition: n }: { nutrition: Nutrition | null }) {
     <View>
       <View style={{ gap: 8, paddingBottom: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={type.small}>Per serving · estimated</Text>
+          <Text style={type.small}>Per serving</Text>
           <Text style={type.small}>Calories by macro</Text>
         </View>
         <View style={styles.macroBar}>
@@ -440,6 +441,7 @@ function NutritionPanel({ nutrition: n }: { nutrition: Nutrition | null }) {
           <Text style={type.bodyMedium}>{v}</Text>
         </View>
       ))}
+      <CalorieNote where="recipe" style={{ paddingTop: 10 }} />
     </View>
   );
 }

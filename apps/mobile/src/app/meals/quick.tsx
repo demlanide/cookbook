@@ -28,6 +28,7 @@ import {
 } from '@dinnershelf/shared';
 
 import { Camera, Close, Plus } from '@/components/icons';
+import { CalorieNote } from '@/components/calorie-note';
 import { LimitSheet } from '@/components/limit-sheet';
 import { Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/components/ui';
 import { listMeals, quickAdd, recentQuickAdds } from '@/db/meals';
@@ -264,6 +265,7 @@ export default function QuickAddScreen() {
                 </Text>
               </View>
             </View>
+            <CalorieNote where="quick" />
           </View>
         ) : (
           <View style={{ gap: 10 }}>

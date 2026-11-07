@@ -1,40 +1,49 @@
 # App Review: Notes for Review
 
 Paste the text between the lines into App Store Connect › App Review Information › Notes.
-Replace `<6-digit code>` with the value of `DS_REVIEW_CODE` on the server.
+Replace `<6-digit code>` with `DS_REVIEW_CODE` from the server, and `<model>`, `<version>`, `<video link>` with the recording details.
 
 ---
 
-Dinner Shelf saves recipes from anywhere (TikTok, Instagram, YouTube, recipe sites, screenshots, cookbook pages) into a clean, cookable format, then helps you cook them step by step, plan the week's meals with calories, and shop with a grocery list.
+Thank you for the review. Answers to each point:
 
-SIGNING IN (optional)
-Signing in is optional. On the first screen, "Not now, keep recipes on this iPhone" uses the whole app without an account. An account only backs up and syncs recipes.
-Demo account with Premium:
+1. SCREEN RECORDING
+Recorded on iPhone <model>, iOS <version>: <video link>
+It starts at launch and shows: sign-in (Sign in with Apple and the demo account), importing a recipe from a link, cook mode, the meal planner and groceries, Discover with Report and "Hide recipes from <creator>", Premium (Stripe Checkout and Cancel subscription), and Delete account.
+
+2. PURPOSE AND AUDIENCE
+Dinner Shelf is for home cooks who find recipes on TikTok, Instagram, YouTube and recipe sites and lose them in screenshots and bookmarks. It turns a link, screenshot or cookbook photo into a clean recipe (ingredients and steps, no ads), then helps cook it step by step with timers, plan the week's meals with calorie estimates, and shop with one combined grocery list.
+
+3. SETUP AND ACCESS
+Signing in is optional: "Not now, keep recipes on this iPhone" on the first screen opens the whole app. An account only backs up and syncs recipes.
+Demo account, Premium already active:
 - Profile › Sign in › Continue with email
 - Email: review@dinnershelf.com
-- Code: <6-digit code> (no email is sent to this address; enter the code directly)
+- Code: <6-digit code> (fixed code, no email is sent)
+No sample files are needed. Things to try:
+a. Library › paste https://www.allrecipes.com/recipe/24074/alysias-basic-meat-lasagna/ › Import
+b. Safari › any recipe page › Share › Dinner Shelf
+c. Open a recipe › Start cooking
+d. Meals › add a recipe to a day › Groceries
+e. Meals › Quick add › describe a meal to log calories
+f. Discover › open a recipe › ⋯ › Report, or "Hide recipes from <creator>"
+g. Profile › Delete account
+Free and paid: everything without AI is free. AI features (importing, logging food from a photo or text, nutrition estimates, ingredient swaps) share 10 free uses a month. Premium ($39.99/year with a 7-day trial, or $8.99/month) makes them unlimited. It is sold through an external link to Stripe Checkout, as allowed on the United States storefront. Cancel: Profile › Cancel subscription (Stripe customer portal). Restore: sign in with the account that subscribed.
 
-FREE PLAN AND PREMIUM
-Everything that doesn't use AI is free: library, collections, cook mode, meal planner, groceries, Discover, typing a recipe or calories yourself. AI features share 10 free uses a month: importing a recipe from a link/screenshot/photo, logging food from a photo or text, estimating a recipe's nutrition, and ingredient swaps. Premium makes AI unlimited. The demo account already has Premium.
+4. EXTERNAL SERVICES
+- Anthropic Claude API: reads recipes from pages, captions, transcripts and photos, and estimates nutrition. The app asks for permission before anything is first sent; Anthropic does not train on this data.
+- Stripe: Premium checkout and subscription management.
+- Sign in with Apple: sign-in.
+- Amazon SES: emails sign-in codes.
+- Our own server (api.dinnershelf.com): accounts, sync and Discover. It also downloads the public post a user imports and transcribes its audio itself (yt-dlp, whisper.cpp), without a third-party service.
 
-PAYMENTS
-Premium ($39.99/year with a 7-day free trial, or $8.99/month) is sold through an external link to Stripe Checkout, as permitted in the United States storefront following the 2025 US court ruling. The app is available in the United States only. Subscribers cancel in the app: Profile › Cancel subscription (opens Stripe's customer portal). Restore: sign in with the account that subscribed. Account deletion: Profile › Delete account.
+5. REGIONAL DIFFERENCES
+The app is offered only on the United States storefront, because Premium uses an external purchase link allowed there. Features and content are the same for every user.
 
-AI AND PRIVACY
-Recipe reading and nutrition estimates use Anthropic's Claude API. Before anything is sent for the first time, the app explains this and asks for permission; nothing is sent without it, and manual entry always works without AI. Anthropic does not train on this data.
+6. REGULATION AND THIRD-PARTY MATERIAL
+Not a regulated industry and not a medical device: calories and macros are labelled as estimates. Users save recipes for personal use, like bookmarks. Discover shows recipes users saved from public posts and sites, each credited to its creator with a link to the original. Creators can claim a recipe, fix the credit or have it removed ("Is this your recipe?" on every Discover recipe). Anyone can report a recipe or hide a creator; reports are reviewed within 24 hours, and removed recipes cannot be imported again.
 
-DISCOVER
-Discover shows recipes that people saved from public posts and recipe sites. Every recipe is credited to its creator with a link to the original post. Creators can claim a recipe, fix the credit, or have it removed ("Is this your recipe?" on any Discover recipe). Anyone can report a recipe (Report in the ⋯ menu) or hide a creator. Reports are reviewed within 24 hours, and removed recipes cannot be imported again.
-
-THINGS TO TRY
-1. Library › + › Paste a link, e.g. https://www.allrecipes.com/recipe/24074/alysias-basic-meat-lasagna/ — the recipe is read and saved.
-2. In Safari, open any recipe page, tap Share › Dinner Shelf — the recipe is saved without leaving Safari.
-3. Open a recipe › Start cooking — step-by-step cook mode with timers.
-4. Meals › plan the week from a collection, then Groceries for the shopping list.
-5. Meals › Quick add › describe a meal or take a photo to log calories.
-6. Discover › open a recipe › Save, or ⋯ › Report.
-
-Contact: <name>, <phone>, hello@dinnershelf.com
+Contact: hello@dinnershelf.com
 
 ---
 

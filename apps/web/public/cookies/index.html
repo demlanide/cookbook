@@ -51,7 +51,7 @@ footer{border-top:1px solid #E0E0DC}
   <h1>Cookie Policy</h1>
   <p class="updated">Last updated November 6, 2026</p>
 <p>Published at dinnershelf.com/cookies. Applies to the website only; the app is covered by the <a href="/privacy">Privacy Policy</a>.</p>
-<p>We use a small number of cookies and similar storage on dinnershelf.com. Analytics runs only if you allow it. We do not use advertising or cross-site tracking cookies.</p>
+<p>dinnershelf.com sets no cookies. Instead, it keeps a few small items in your browser's storage (localStorage and sessionStorage). Apart from your choice on the storage notice, they are kept only if you choose OK. We do not use advertising, third-party analytics or cross-site tracking.</p>
 
 <h2>What we use</h2>
 <div class="table"><table>
@@ -59,15 +59,35 @@ footer{border-top:1px solid #E0E0DC}
 <tr><th>Name</th><th>Type</th><th>Purpose</th><th>Duration</th></tr>
 </thead>
 <tbody>
-<tr><td>ds_consent</td><td>Strictly necessary</td><td>Remembers your cookie choice</td><td>12 months</td></tr>
-<tr><td>ds_session</td><td>Strictly necessary</td><td>Keeps the site working during a visit, for example open FAQ items</td><td>Session</td></tr>
-<tr><td>ph_<mark class="todo">[project key]</mark>_posthog</td><td>Analytics, only with consent (PostHog, EU Cloud)</td><td>Counts unique visitors, sections viewed and store button clicks</td><td>12 months</td></tr>
+<tr><td>ds_consent</td><td>localStorage, strictly necessary</td><td>Remembers your choice on the storage notice</td><td>Always kept once you choose, until you clear your browser storage</td></tr>
+<tr><td>ds_vid</td><td>localStorage, only after OK</td><td>A random visitor ID, to count returning visits</td><td>Until you choose No thanks or clear your browser storage</td></tr>
+<tr><td>ds_sid</td><td>sessionStorage, only after OK</td><td>A random visit ID</td><td>Until you close the tab</td></tr>
+<tr><td>ds_offer</td><td>localStorage, only after OK</td><td>Whether the first-month offer was shown or used, so it doesn't show again</td><td>Until you choose No thanks or clear your browser storage</td></tr>
+<tr><td>ds_offer_email</td><td>sessionStorage, only after OK</td><td>The email you typed into the offer</td><td>Until you close the tab</td></tr>
 </tbody>
 </table></div>
-<p><strong>App Store and Google Play buttons.</strong> Clicks go through a short link on our own domain (for example dinnershelf.com/go/ios) so we can count them, then forward you to the store. This works without analytics cookies and records only the button, the page section, the campaign and the approximate country. After the redirect, Apple's and Google's own policies apply.</p>
+
+<h2>What we record about visits</h2>
+<p>Our own server records visits to dinnershelf.com:</p>
+<ul>
+<li>page views, which sections were seen, store-button clicks, FAQ opens, offer views and checkout starts;</li>
+<li>with each, the device type (phone, tablet or desktop, worked out from your browser's user agent, which we do not store), the referrer and UTM tags, and the country if our CDN supplies it.</li>
+</ul>
+<p>We do not store IP addresses. Raw events are deleted after 13 months; we keep only daily totals.</p>
 
 <h2>Your choices</h2>
-<p>When you first visit, you can accept or reject analytics. You can change your choice at any time with <strong>Cookie settings</strong> in the site footer. You can also block or delete cookies in your browser settings; strictly necessary cookies are needed for the site to work properly.</p>
+<p>When you first visit, a storage notice asks for your choice.</p>
+<ul>
+<li>Before you choose, nothing is stored in your browser. Your visit is still counted, with the IDs kept only in memory.</li>
+<li><strong>OK</strong> keeps the IDs in your browser.</li>
+<li><strong>No thanks</strong> deletes them and stops visit counting.</li>
+<li><strong>Cookie settings</strong> in the site footer reopens the notice, so you can change your choice at any time.</li>
+</ul>
+<p>You can also clear this storage in your browser settings.</p>
+
+<h2>Third parties</h2>
+<p><strong>Google Fonts.</strong> dinnershelf.com loads its fonts from Google, so Google sees your IP address when a page loads. Google's own privacy policy applies to that request.</p>
+<p><strong>App Store and Google Play buttons.</strong> Clicks go through a short link on our own domain (for example dinnershelf.com/go/ios) so we can count them, then forward you to the store. This works without cookies or browser storage and records only the store, the button's place on the page, the device type, the referrer and the country if our CDN supplies it. After the redirect, Apple's and Google's own policies apply.</p>
 
 <h2>Contact</h2>
 <p>privacy@dinnershelf.com</p>

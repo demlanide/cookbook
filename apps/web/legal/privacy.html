@@ -3,7 +3,7 @@
 <p>This policy explains what personal information Dinner Shelf collects in the app, widgets and on dinnershelf.com, why, who we share it with and what rights you have. We do not sell your personal information and we do not show third-party ads in the app.</p>
 
 <h2>1. Who is responsible</h2>
-<p><mark class="todo">[YOUR FULL LEGAL NAME]</mark>, a sole proprietor doing business as Dinner Shelf, <mark class="todo">[MAILING ADDRESS]</mark>, <mark class="todo">[CITY]</mark>, <mark class="todo">[PROVINCE]</mark>, Canada, is responsible for your personal information. Our Privacy Officer, <mark class="todo">[YOUR FULL LEGAL NAME]</mark>, can be reached at privacy@dinnershelf.com.</p>
+<p>Dameli Aimbetova, a sole proprietor doing business as Dinner Shelf, 4815 Eldorado Mews, Vancouver, BC V5R 0B2, Canada, is responsible for your personal information. Our Privacy Officer, Dameli Aimbetova, can be reached at privacy@dinnershelf.com.</p>
 <p>EU representative: <mark class="todo">[NAME, ADDRESS, EMAIL]</mark>. UK representative: <mark class="todo">[NAME, ADDRESS, EMAIL]</mark>. <mark class="todo">[Required under GDPR because Dinner Shelf is based in Canada and offers the app in the EU and UK.]</mark></p>
 
 <h2>2. What we collect</h2>
@@ -12,14 +12,14 @@
 <tr><th>Category</th><th>Examples</th><th>Where it comes from</th></tr>
 </thead>
 <tbody>
-<tr><td>Account</td><td>Email, name, Sign in with Apple or Google identifier, password hash</td><td>You</td></tr>
+<tr><td>Account</td><td>Email, name, Sign in with Apple identifier. We sign you in with one-time codes sent to your email, so we keep no password</td><td>You</td></tr>
 <tr><td>Preferences</td><td>Diet, allergies, disliked ingredients, daily calorie and macro goal, units</td><td>You, in onboarding and settings</td></tr>
 <tr><td>Your recipes and imports</td><td>Links you share, recipes you save or type in, screenshots, photos of cookbook pages, notes, collections, edits</td><td>You</td></tr>
 <tr><td>Meal plans and food logs</td><td>Planned meals, servings, water intake, photos and text descriptions of meals, calorie and macro estimates</td><td>You and our AI features</td></tr>
 <tr><td>Groceries</td><td>Grocery lists and who you share them with</td><td>You</td></tr>
-<tr><td>Purchases</td><td>Subscription status, product, renewal dates, country, store transaction ID. Not your card details</td><td>Apple or Google via RevenueCat; Stripe for web subscriptions</td></tr>
-<tr><td>Device and usage</td><td>App version, device model, OS, language, time zone, crash reports, which features you use</td><td>Your device</td></tr>
-<tr><td>Website</td><td>Pages viewed, sections scrolled to, clicks on store buttons, referrer and campaign, approximate country, device type</td><td>dinnershelf.com, with cookies where you consent</td></tr>
+<tr><td>Purchases</td><td>Subscription status, plan, renewal dates, country, the email you give at checkout, Stripe customer and subscription IDs. Not your card details</td><td>Stripe</td></tr>
+<tr><td>Device and usage</td><td>App version, device model, OS, language, time zone, an anonymous device ID, and a few in-app events recorded by our own server (meal planned, cooking finished, recipe saved, collection viewed, week planned)</td><td>Your device</td></tr>
+<tr><td>Website</td><td>Page views, sections seen, store-button clicks, FAQ opens, offer views and checkout starts, referrer and UTM tags, country (if our CDN supplies it), device type, random visitor and visit IDs. We do not store your IP address</td><td>dinnershelf.com, recorded by our own server; the IDs are kept in your browser only if you choose OK on the storage notice</td></tr>
 <tr><td>Creator requests</td><td>Name, handle, email, proof of identity or ownership, messages</td><td>Creators who contact us</td></tr>
 <tr><td>Support</td><td>Messages and attachments you send us</td><td>You</td></tr>
 </tbody>
@@ -36,9 +36,9 @@
 <tr><td>Create and run your account, sync across devices</td><td>Contract</td></tr>
 <tr><td>Import recipes, scale servings, build grocery lists, cook mode</td><td>Contract</td></tr>
 <tr><td>AI food logging, calorie and macro estimates, goals</td><td>Explicit consent for health-related data; contract for the rest</td></tr>
-<tr><td>Manage Premium, trials and restore purchases</td><td>Contract</td></tr>
+<tr><td>Manage Premium and trials</td><td>Contract</td></tr>
 <tr><td>Keep the Service secure, prevent abuse and fraud, enforce usage limits</td><td>Legitimate interests</td></tr>
-<tr><td>Understand and improve the app and website</td><td>Legitimate interests; consent for non-essential website cookies</td></tr>
+<tr><td>Understand and improve the app and website</td><td>Legitimate interests; consent for keeping visitor IDs in your browser on the website</td></tr>
 <tr><td>Handle creator credit and removal requests</td><td>Legitimate interests and legal obligation</td></tr>
 <tr><td>Service emails (receipts, security, policy changes)</td><td>Contract and legal obligation</td></tr>
 <tr><td>Product news and tips, if you opt in</td><td>Consent, withdraw any time</td></tr>
@@ -46,10 +46,10 @@
 </table></div>
 
 <h2>4. AI processing</h2>
-<p>When you import a recipe or log a meal, we send the content needed for that task to our AI providers: for example the text and audio of a video, a recipe web page, a screenshot or a photo of your plate. They return a structured recipe or a list of foods with estimated portions and nutrition.</p>
+<p>When you import a recipe or log a meal, we send the content needed for that task to our AI provider, Anthropic: for example a video's caption and the transcript of its audio, a recipe web page, a screenshot, a photo of your plate or a text description of a meal. We transcribe video audio on our own server (whisper.cpp); no audio is sent to a transcription company. They return a structured recipe or a list of foods with estimated portions and nutrition.</p>
 <ul>
 <li>Providers act on our instructions, may not use this content for their own purposes and do not train their models on it.</li>
-<li>Food photos are deleted from our servers as soon as the estimate is ready; we keep only the list of foods and the numbers. Our AI provider, Anthropic, deletes its copy within 30 days. <mark class="todo">[Check against Anthropic's current commercial terms.]</mark></li>
+<li>Food photos are deleted from our servers as soon as the estimate is ready; we keep only the list of foods and the numbers. Our AI provider, Anthropic, deletes its copy within 30 days, except content flagged for violating its Usage Policy, which it can keep for up to 2 years.</li>
 <li>We do not make decisions with legal or similarly significant effects about you based only on automated processing.</li>
 </ul>
 
@@ -60,14 +60,12 @@
 <tr><th>Recipient</th><th>Why</th><th>Location</th></tr>
 </thead>
 <tbody>
-<tr><td>Hetzner Online (Hetzner Cloud)</td><td>Hosting, storage and our own processing, including speech-to-text for recipe videos</td><td>Germany</td></tr>
-<tr><td>Anthropic</td><td>Turning captions, transcripts, pages and screenshots into recipes; recognising food in photos</td><td>United States</td></tr>
-<tr><td>Stripe</td><td>Payments for subscriptions bought on our website</td><td>United States</td></tr>
-<tr><td>RevenueCat</td><td>Subscription status from Apple, Google and Stripe</td><td>United States</td></tr>
-<tr><td>PostHog (EU Cloud)</td><td>App and website analytics</td><td>Germany</td></tr>
-<tr><td>Sentry (EU region)</td><td>Crash and error reports</td><td>Germany</td></tr>
-<tr><td>Postmark</td><td>Service emails</td><td>United States</td></tr>
-<tr><td>Apple and Google</td><td>Payments, sign-in, push notifications</td><td>Global</td></tr>
+<tr><td>Stripe</td><td>Payments for Premium subscriptions</td><td>United States</td></tr>
+<tr><td>Anthropic</td><td>AI that reads recipes, food photos and text: turning captions, transcripts, pages and screenshots into recipes; recognising food in photos and descriptions; nutrition estimates and ingredient swaps</td><td>United States</td></tr>
+<tr><td>Amazon Web Services (Amazon SES)</td><td>Sending emails, such as sign-in codes and creator-claim emails</td><td><mark class="todo">[Amazon SES region]</mark></td></tr>
+<tr><td>Hetzner Online</td><td>Hosting: our server and database, and our own processing, including speech-to-text for recipe videos (whisper.cpp)</td><td><mark class="todo">[Hetzner datacenter location]</mark></td></tr>
+<tr><td>Apple</td><td>Sign in with Apple and App Store distribution</td><td>Global</td></tr>
+<tr><td>Google (Google Fonts)</td><td>dinnershelf.com loads its fonts from Google, so Google sees your IP address when a page loads</td><td>United States</td></tr>
 <tr><td>People you choose</td><td>Shared grocery lists, recipes and collections</td><td>—</td></tr>
 <tr><td>Authorities, advisers, buyers</td><td>When the law requires it, to protect rights, or in a sale of the business, under this policy</td><td>—</td></tr>
 </tbody>
@@ -75,7 +73,7 @@
 <p>Recipes you import from public posts are shared records: if other users import the same post, they see the same recipe. They never see that you saved it, your edits, notes, collections, meal plans or logs.</p>
 
 <h2>6. International transfers</h2>
-<p>Dinner Shelf is based in Canada, our main servers are in Germany, and some providers process information in the United States. Where EU or UK law applies, we use the European Commission's Standard Contractual Clauses, the UK addendum or another lawful transfer mechanism.</p>
+<p>Dinner Shelf is based in Canada, our main servers are in <mark class="todo">[Hetzner datacenter location]</mark>, and some providers process information in the United States. Where EU or UK law applies, we use the European Commission's Standard Contractual Clauses, the UK addendum or another lawful transfer mechanism.</p>
 
 <h2>7. How long we keep it</h2>
 <div class="table"><table>
@@ -86,7 +84,7 @@
 <tr><td>Account, recipes, plans, logs</td><td>Until you delete them or your account</td></tr>
 <tr><td>After you delete your account</td><td>Removed within 30 days; backups overwritten within a further 30 days</td></tr>
 <tr><td>Food photos sent for AI logging</td><td>Deleted as soon as the estimate is ready; the list of foods and numbers stays in your log</td></tr>
-<tr><td>Website analytics</td><td>Raw events 13 months, then only aggregated statistics</td></tr>
+<tr><td>Website analytics</td><td>Raw events 13 months, then only daily totals</td></tr>
 <tr><td>Purchase records</td><td>As long as tax and accounting law requires, 6 years under Canadian tax rules</td></tr>
 <tr><td>Creator requests</td><td>3 years after the request is closed</td></tr>
 <tr><td>Support messages</td><td>2 years</td></tr>
@@ -113,4 +111,4 @@
 <p>We will post changes on this page and update the effective date. For material changes we will tell you in the app or by email before they apply.</p>
 
 <h2>12. Contact</h2>
-<p><mark class="todo">[YOUR FULL LEGAL NAME]</mark>, doing business as Dinner Shelf, <mark class="todo">[MAILING ADDRESS]</mark>, <mark class="todo">[CITY]</mark>, <mark class="todo">[PROVINCE]</mark>, Canada · privacy@dinnershelf.com</p>
+<p>Dameli Aimbetova, doing business as Dinner Shelf, 4815 Eldorado Mews, Vancouver, BC V5R 0B2, Canada · privacy@dinnershelf.com</p>

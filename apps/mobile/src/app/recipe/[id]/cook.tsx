@@ -305,9 +305,11 @@ const styles = StyleSheet.create({
   bigNum: {
     fontFamily: font.displayItalic,
     fontSize: 96,
-    lineHeight: 104,
+    // Tall enough for the top of the digits; a shorter line cuts them off.
+    lineHeight: 132,
     color: color.accent,
-    marginBottom: -28,
+    marginTop: -14,
+    marginBottom: -42,
     // The italic digits lean out of their box; this keeps "4" and "7" whole.
     alignSelf: 'flex-start',
     paddingRight: 20,

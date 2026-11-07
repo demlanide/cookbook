@@ -134,3 +134,23 @@ export function saveSubscription(
     nowIso(),
   );
 }
+
+/**
+ * Premium as a year's gift (a promo subscription that doesn't renew), unless the account already
+ * has Premium. Used for the App Review demo account on each sign-in.
+ */
+export function ensureGiftPremium(db: Db, userId: string, now = new Date()) {
+  const sub = db.prepare('SELECT * FROM subscriptions WHERE user_id = ?').get(userId) as SubRow | undefined;
+  if (isPremium(sub, now)) return;
+  const until = new Date(now);
+  until.setUTCFullYear(until.getUTCFullYear() + 1);
+  saveSubscription(db, userId, {
+    customerId: null,
+    subscriptionId: null,
+    status: 'active',
+    trialEnd: null,
+    currentPeriodEnd: until.toISOString(),
+    cancelAtPeriodEnd: true,
+  });
+  db.prepare('UPDATE subscriptions SET promo = 1 WHERE user_id = ?').run(userId);
+}

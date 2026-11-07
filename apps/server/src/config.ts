@@ -32,3 +32,15 @@ export const config = {
   /** The landing page, e.g. https://dinnershelf.com; Stripe sends people paying there back to it. */
   siteUrl: process.env.DS_SITE_URL ?? `http://localhost:${process.env.PORT ?? 8787}`,
 };
+
+/**
+ * The demo account for Apple's App Review: signing in with DS_REVIEW_EMAIL takes the fixed
+ * DS_REVIEW_CODE (6 digits) instead of an emailed one, and comes with Premium. Off unless both are
+ * set. Read each time, so it can be switched without a restart in tests.
+ */
+export function reviewAccount(): { email: string; code: string } | null {
+  const email = process.env.DS_REVIEW_EMAIL?.trim().toLowerCase();
+  const code = process.env.DS_REVIEW_CODE?.trim();
+  if (!email || !code || !/^\d{6}$/.test(code)) return null;
+  return { email, code };
+}

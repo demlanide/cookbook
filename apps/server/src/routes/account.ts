@@ -7,6 +7,7 @@ import {
   AuthError,
   deleteUser,
   finishEmailSignIn,
+  isReviewEmail,
   signOut,
   startEmailSignIn,
   userForToken,
@@ -15,7 +16,7 @@ import {
   type User,
 } from '../auth';
 import type { Db } from '../db';
-import { mergeDeviceUsage } from '../plan';
+import { ensureGiftPremium, mergeDeviceUsage } from '../plan';
 import { emailConfigured, signInEmail, type SendEmail } from '../email';
 
 export type Env = { Variables: { user: User; token: string } };
@@ -77,6 +78,8 @@ export function accountRoutes({
     if (!body.success) return c.json({ ok: false, error: 'invalid_email', message: 'Send { email }' }, 400);
     try {
       const { email, code } = startEmailSignIn(db, body.data.email);
+      // The App Review demo address signs in with its fixed code; nothing to send.
+      if (code === null) return c.json({ ok: true, email });
       const mail = signInEmail(code);
       await sendEmail(email, mail.subject, mail.text);
       // Local development with no mail provider: hand the code to the app so it fills itself in.
@@ -94,6 +97,8 @@ export function accountRoutes({
     try {
       const result = finishEmailSignIn(db, body.data.email, body.data.code);
       mergeDeviceUsage(db, c.req.header('x-ds-device'), result.user.id);
+      // App Review sees the paid app without paying.
+      if (result.user.email && isReviewEmail(result.user.email)) ensureGiftPremium(db, result.user.id);
       return c.json({ ok: true, ...result });
     } catch (err) {
       return authFail(c, err);

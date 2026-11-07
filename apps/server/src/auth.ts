@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-import { config } from './config';
+import { config, reviewAccount } from './config';
 import { nowIso, type Db } from './db';
 
 export type User = { id: string; email: string | null; name: string | null; hasApple: boolean };
@@ -33,9 +33,18 @@ export function normalizeEmail(raw: string): string {
   return email;
 }
 
-/** Creates a 6-digit code for the address and returns it for sending. */
-export function startEmailSignIn(db: Db, rawEmail: string, now = Date.now()): { email: string; code: string } {
+/** The App Review demo address, when sign-in is for it (see reviewAccount). */
+export function isReviewEmail(email: string): boolean {
+  return reviewAccount()?.email === email;
+}
+
+/**
+ * Creates a 6-digit code for the address and returns it for sending. The App Review address gets
+ * no code (null): it signs in with its fixed one, and nothing is emailed.
+ */
+export function startEmailSignIn(db: Db, rawEmail: string, now = Date.now()): { email: string; code: string | null } {
   const email = normalizeEmail(rawEmail);
+  if (isReviewEmail(email)) return { email, code: null };
   const prev = db.prepare('SELECT sent_at FROM email_codes WHERE email = ?').get(email) as
     { sent_at: string } | undefined;
   if (prev && now - Date.parse(prev.sent_at) < RESEND_AFTER_MS) {
@@ -50,9 +59,26 @@ export function startEmailSignIn(db: Db, rawEmail: string, now = Date.now()): { 
   return { email, code };
 }
 
+/** Wrong tries at the App Review code: a fixed code can be guessed, so ten an hour, then a pause. */
+const reviewMisses = { n: 0, since: 0 };
+const REVIEW_TRIES = 10;
+const REVIEW_WINDOW_MS = 60 * 60_000;
+
 /** Checks the code and signs in, creating the account on first use. */
 export function finishEmailSignIn(db: Db, rawEmail: string, code: string, now = Date.now()) {
   const email = normalizeEmail(rawEmail);
+  const review = reviewAccount();
+  if (review && review.email === email) {
+    if (now - reviewMisses.since > REVIEW_WINDOW_MS) Object.assign(reviewMisses, { n: 0, since: now });
+    if (reviewMisses.n >= REVIEW_TRIES) {
+      throw new AuthError('expired', 'Too many wrong codes. Try again in an hour.');
+    }
+    if (!safeEqual(sha256(review.code), sha256(code.trim()))) {
+      reviewMisses.n++;
+      throw new AuthError('wrong_code', 'That code isn’t right.');
+    }
+    return signInByEmail(db, email);
+  }
   const row = db.prepare('SELECT * FROM email_codes WHERE email = ?').get(email) as
     { code_hash: string; expires_at: string; attempts: number } | undefined;
   if (!row || Date.parse(row.expires_at) < now || row.attempts >= MAX_ATTEMPTS) {
@@ -64,6 +90,10 @@ export function finishEmailSignIn(db: Db, rawEmail: string, code: string, now = 
     throw new AuthError('wrong_code', 'That code isn’t right. Check the latest email from Dinner Shelf.');
   }
   db.prepare('DELETE FROM email_codes WHERE email = ?').run(email);
+  return signInByEmail(db, email);
+}
+
+function signInByEmail(db: Db, email: string) {
   let user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as UserRow | undefined;
   if (!user) {
     user = { id: randomUUID(), email, apple_sub: null, name: null };

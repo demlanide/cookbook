@@ -23,7 +23,8 @@ import {
   resolveCreatorRequest,
   setFollow,
 } from '../discover';
-import type { SendEmail } from '../email';
+import { claimRef } from '../admin/claims-data';
+import { claimEmail, type SendEmail } from '../email';
 import { bearer, requireUser, type Env } from './account';
 
 const ListQuery = z.object({
@@ -155,6 +156,16 @@ export function discoverRoutes({
     });
     if (!req) return c.json({ ok: false, message: 'Not in Discover' }, 404);
     console.log(`creator request ${req.id}: ${action} for ${c.req.param('id')}, DM code ${req.code}`);
+    const recipe = getDiscoverRecipe(db, c.req.param('id'));
+    const received = claimEmail('received', {
+      ref: claimRef(req.id),
+      recipe: recipe?.title ?? 'your recipe',
+      code: req.code,
+      asked: { action, creditTo: creditTo ?? null },
+    });
+    await sendEmail(email, received.subject, received.text).catch((err) =>
+      console.error('claim receipt email failed', err),
+    );
     const admin = process.env.DS_ADMIN_EMAIL;
     if (admin) {
       await sendEmail(

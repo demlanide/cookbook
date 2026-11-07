@@ -35,6 +35,7 @@ export function signInEmail(code: string) {
 }
 
 export type ClaimEmailKind =
+  | 'received'
   | 'in_review'
   | 'ask_proof'
   | 'offer_credit'
@@ -44,28 +45,75 @@ export type ClaimEmailKind =
   | 'page_created'
   | 'rejected';
 
-/** What the person behind a creator claim gets when its status changes (A6). */
+/** What the claimant asked for, in their words: “…You asked us to remove it from Dinner Shelf.” */
+const ASKED: Record<'remove' | 'fix' | 'claim', (creditTo: string | null) => string> = {
+  remove: () => 'take it down from Dinner Shelf',
+  fix: (to) => (to ? `credit it to ${to}` : 'fix who it’s credited to'),
+  claim: () => 'mark it, and your other recipes here, as yours',
+};
+
+/**
+ * What the person behind a creator claim gets: when it arrives and when its status changes (A6).
+ * Plain, short, and always with the reference so a reply finds the claim.
+ */
 export function claimEmail(
   kind: ClaimEmailKind,
-  d: { ref: string; recipe: string; code: string; note?: string | null },
+  d: {
+    ref: string;
+    recipe: string;
+    code: string;
+    note?: string | null;
+    asked?: { action: 'remove' | 'fix' | 'claim'; creditTo: string | null };
+  },
 ) {
-  const about = `your claim ${d.ref} about “${d.recipe}”`;
+  const r = `“${d.recipe}”`;
+  const within = 'You’ll hear from us within 72 hours, usually sooner.';
   const lines: Record<ClaimEmailKind, [string, string]> = {
-    in_review: [`We’re looking at ${d.ref}`, `We’re reviewing ${about}. We answer within 72 hours.`],
+    received: [
+      `We got your request · ${d.ref}`,
+      `Thanks for getting in touch about ${r}.${d.asked ? ` You asked us to ${ASKED[d.asked.action](d.asked.creditTo)}.` : ''}\n\n` +
+        `Your reference is ${d.ref}. ${within} If we need to confirm the account is yours, we’ll tell you how.`,
+    ],
+    in_review: [`We’re reviewing your request · ${d.ref}`, `We’re now looking at your request about ${r}. ${within}`],
     ask_proof: [
-      `${d.ref}: one step to confirm it’s you`,
-      `To confirm ${about}, put the code ${d.code} in your profile bio, or send it by direct message from the credited account. Reply to this email once it’s there.`,
+      `Please confirm it’s your account · ${d.ref}`,
+      `Before we act on your request about ${r}, we need to confirm that the account it came from is yours.\n\n` +
+        `Add this code to that account’s bio:\n\n    ${d.code}\n\n` +
+        `Or send it to us in a direct message from that account. Then reply to this email. ` +
+        `You can delete the code as soon as we’ve confirmed.`,
     ],
     offer_credit: [
-      `${d.ref}: credit instead of removal?`,
-      `About ${about}: instead of taking the recipe down, we can credit it to you with a link to your account. Reply to this email to accept, or to keep the removal.`,
+      `Would credit work instead? · ${d.ref}`,
+      `About ${r}: instead of taking it down, we can show it with your name and a link to your account, ` +
+        `so people who cook it can find you.\n\n` +
+        `Reply “credit” to go with that, or “remove” and we’ll take it down as you asked.`,
     ],
-    reopened: [`We reopened ${d.ref}`, `We reopened ${about} and are looking at it again.`],
-    removed: [`${d.ref}: recipe removed`, `We removed “${d.recipe}” from Dinner Shelf as you asked. People who saved it keep their own copy.`],
-    credited: [`${d.ref}: credit fixed`, `“${d.recipe}” is now credited to you on Dinner Shelf.`],
-    page_created: [`${d.ref}: your creator page is live`, `Your creator page on Dinner Shelf is live, and your recipes are marked as verified.`],
-    rejected: [`${d.ref}: we couldn’t confirm this claim`, `We couldn’t confirm ${about}, so we’ve closed it. Reply to this email if you can show the recipe is yours.`],
+    reopened: [
+      `We reopened your request · ${d.ref}`,
+      `We’ve reopened your request about ${r} and are looking at it again. ${within}`,
+    ],
+    removed: [
+      `Your recipe is removed · ${d.ref}`,
+      `We’ve removed ${r} from Dinner Shelf. It’s no longer in Discover, and nobody can save it from your link again.\n\n` +
+        `People who saved it earlier keep it in their own private library.`,
+    ],
+    credited: [
+      `Your credit is fixed · ${d.ref}`,
+      `${r} now shows your name and links to your account on Dinner Shelf, ` +
+        `including in the copies people have already saved.`,
+    ],
+    page_created: [
+      `You’re verified on Dinner Shelf · ${d.ref}`,
+      `Your recipes on Dinner Shelf now carry a verified mark and credit your account. ` +
+        `New recipes from your account will be credited the same way.`,
+    ],
+    rejected: [
+      `We couldn’t confirm your request · ${d.ref}`,
+      `We couldn’t confirm that the account behind ${r} is yours, so we’ve closed this request ` +
+        `and left the recipe as it is.\n\nIf it is yours, reply to this email and we’ll look again.`,
+    ],
   };
   const [subject, body] = lines[kind];
-  return { subject, text: `${body}${d.note ? `\n\n${d.note}` : ''}\n\n— Dinner Shelf` };
+  const note = d.note ? `\n\nA note from us:\n${d.note}` : '';
+  return { subject, text: `Hi,\n\n${body}${note}\n\n— The Dinner Shelf team` };
 }

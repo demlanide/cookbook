@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { ImportResponse } from '@dinnershelf/shared';
 
-import type { Db } from '../db';
+import { createApp } from '../app';
+import { openDb, type Db } from '../db';
 import { createCreatorRequest, publishImport, recordImport } from '../discover';
 import type { SendEmail } from '../email';
 import { doNotImport } from './import-jobs';
@@ -121,9 +122,37 @@ describe('creator claims', () => {
     expect(sent[0].text).toContain(getClaim(db, id)!.code);
     expect(sent[0].text).toContain('Please add the code to your bio.');
 
+    // Asking again while already in review still writes: they need the code.
+    await act(id, 'ask_proof');
+    expect(sent).toHaveLength(2);
+    expect(sent[1].subject).toMatch(/^Please confirm it’s your account · CLM-/);
+
     await act(id, 'mark_verified');
     expect(status(db, id).verification).toBe('verified');
-    expect(sent).toHaveLength(1); // no status change, no email
+    expect(sent).toHaveLength(2); // no status change, no email
+  });
+
+  it('tells the claimant their request arrived, with its reference', async () => {
+    const db = openDb(':memory:');
+    const mail: { to: string; subject: string; text: string }[] = [];
+    const app = createApp({
+      db,
+      fetchCover: async () => null,
+      sendEmail: async (to, subject, text) => {
+        mail.push({ to, subject, text });
+      },
+    });
+    const r = recipe(db, 'feta', 'Feta Pasta');
+    await app.request(`/discover/recipes/${r.id}/creator-request`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'fix', creditTo: '@realpastaqueen', email: 'me@pasta.com' }),
+    });
+    const receipt = mail.find((m) => m.to === 'me@pasta.com')!;
+    expect(receipt.subject).toMatch(/^We got your request · CLM-[0-9A-F]{6}$/);
+    expect(receipt.text).toContain('“Feta Pasta”');
+    expect(receipt.text).toContain('You asked us to credit it to @realpastaqueen.');
+    expect(receipt.text).toContain('within 72 hours');
   });
 
   it('removes a recipe from Dinner Shelf and every collection, and can stop future imports', async () => {
@@ -145,7 +174,7 @@ describe('creator claims', () => {
     expect(doNotImport(db, 'instagram', '@pastaqueen')).toBe(true);
     const home = (await (await app.request('/discover')).json()) as { edits: unknown[] };
     expect(home.edits).toHaveLength(0);
-    expect(sent.map((m) => m.subject)).toEqual([expect.stringContaining('recipe removed')]);
+    expect(sent.map((m) => m.subject)).toEqual([expect.stringContaining('Your recipe is removed')]);
     expect(
       db.prepare(`SELECT count(*) AS n FROM audit_log WHERE action = 'claim.remove' AND object_id = ?`).get(id),
     ).toEqual({ n: 1 });
@@ -201,7 +230,7 @@ describe('creator claims', () => {
     verify(rem);
     await act(rem, 'offer_credit');
     expect(status(db, rem).status).toBe('in_review');
-    expect(sent.at(-1)!.subject).toContain('credit instead');
+    expect(sent.at(-1)!.subject).toContain('Would credit work instead?');
 
     const page = createCreatorRequest(db, {
       recipeId: b.id,

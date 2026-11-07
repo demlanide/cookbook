@@ -404,7 +404,8 @@ export function applyClaimAction(
     }
   })();
 
-  if (email && status !== c.status) {
+  // Asking for proof or offering credit always writes, even when the claim was already in review.
+  if (email && (status !== c.status || email === 'ask_proof' || email === 'offer_credit')) {
     const msg = claimEmail(email, { ref: c.ref, recipe: c.recipe.title, code: c.code, note: action === 'note' ? null : note });
     void mailer(c.email, msg.subject, msg.text).catch((e: unknown) => console.error(`claim email ${c.ref}:`, e));
     db.prepare('INSERT INTO claim_events (claim_id, at, admin_id, action, note) VALUES (?, ?, ?, ?, ?)').run(

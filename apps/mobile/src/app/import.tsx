@@ -8,17 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
 
-import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Warning } from '@/components/icons';
+import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Plus, Warning } from '@/components/icons';
 import { useAiConsent } from '@/components/ai-consent';
 import { PhotoImport, type PhotoKind } from '@/components/photo-import';
 import { CollectionPicker } from '@/components/collection-picker';
 import { LimitSheet } from '@/components/limit-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
-import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections } from '@/db/repo';
+import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { importFromLink, OfflineError } from '@/lib/api';
-import { collectionsLabel, recipeMeta } from '@/lib/format';
+import { collectionsLabel, recipeMeta, sourceLabel } from '@/lib/format';
 import { publishImport } from '@/lib/discover';
 import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
@@ -70,6 +70,15 @@ export default function ImportScreen() {
     run: 0,
   }));
   const [saving, setSaving] = useState(false);
+  // Opened from a collection: saved recipes that aren't in any collection yet, one tap to add.
+  const recipes = useDbQuery(listRecipes, []) ?? [];
+  const [added, setAdded] = useState<Set<string>>(() => new Set());
+  const unsorted = collectionId ? recipes.filter((r) => r.collectionIds.length === 0 || added.has(r.id)) : [];
+  const addExisting = async (recipeId: string) => {
+    if (!collectionId || added.has(recipeId)) return;
+    setAdded((prev) => new Set(prev).add(recipeId));
+    await addRecipeToCollections(db, recipeId, [collectionId]);
+  };
   // Ignore a server answer that arrives after the person moved on to another link.
   const runId = useRef(0);
   // Nothing goes to the AI before the person allows it.
@@ -193,7 +202,8 @@ export default function ImportScreen() {
   const busy = phase.kind === 'reading';
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+    // A modal sheet already starts below the status bar; adding the inset again leaves a gap.
+    <View style={[styles.screen, { paddingTop: 8 }]}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={10}>
           <Text style={styles.cancel}>Cancel</Text>
@@ -307,6 +317,35 @@ export default function ImportScreen() {
                         </Pressable>
                       </View>
                     ))}
+                  </View>
+                )}
+                {unsorted.length > 0 && (
+                  <View style={{ gap: 4 }}>
+                    <Text style={type.source}>From your library · not in a collection</Text>
+                    {unsorted.map((r) => {
+                      const on = added.has(r.id);
+                      return (
+                        <Pressable
+                          key={r.id}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={on ? `${r.title}, added` : `Add ${r.title}`}
+                          onPress={() => addExisting(r.id)}
+                          style={styles.libraryRow}
+                        >
+                          <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.libraryThumb} />
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <Text style={type.source}>{sourceLabel(r)}</Text>
+                            <Text style={styles.libraryTitle} numberOfLines={2}>
+                              {r.title}
+                            </Text>
+                          </View>
+                          <View style={[styles.addCircle, on && { backgroundColor: color.ink }]}>
+                            {on ? <Check size={14} color={color.onInk} /> : <Plus size={14} />}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 )}
                 <View>
@@ -663,4 +702,23 @@ const styles = StyleSheet.create({
   },
   busyText: { fontFamily: font.medium, fontSize: 16, color: color.muted },
   footer: { paddingHorizontal: space.gutter, paddingTop: 12, gap: 12 },
+  libraryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: color.borderSoft,
+  },
+  libraryThumb: { width: 52, height: 52, borderRadius: 14 },
+  libraryTitle: { fontFamily: font.display, fontSize: 17, lineHeight: 21, color: color.ink },
+  addCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: color.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

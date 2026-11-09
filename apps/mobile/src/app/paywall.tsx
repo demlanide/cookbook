@@ -69,7 +69,7 @@ export default function PaywallScreen() {
         <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
       </View>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 24, paddingBottom: 24, gap: 20 }}
+        contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 24, paddingBottom: 24, gap: 20 }}
       >
         <CircleButton onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
           <Close size={14} />

@@ -22,9 +22,10 @@ RUN pnpm install --frozen-lockfile --filter "@dinnershelf/server..."
 
 FROM node:22-bookworm-slim
 # yt-dlp from pip so it can be updated in place (sites change often); ffmpeg for audio and frames.
+# curl-cffi lets yt-dlp look like a browser; without it TikTok refuses requests from servers.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg python3 python3-pip ca-certificates tini \
   && rm -rf /var/lib/apt/lists/* \
-  && pip3 install --break-system-packages --no-cache-dir yt-dlp
+  && pip3 install --break-system-packages --no-cache-dir "yt-dlp[default,curl-cffi]"
 COPY --from=whisper /whisper/build/bin/whisper-cli /usr/local/bin/whisper-cli
 COPY --from=whisper /ggml-base.bin /models/ggml-base.bin
 WORKDIR /app
@@ -40,4 +41,4 @@ EXPOSE 8787
 WORKDIR /app/apps/server
 # Freshest yt-dlp on every start, then the server.
 ENTRYPOINT ["tini", "--"]
-CMD ["sh", "-c", "pip3 install --break-system-packages --no-cache-dir -q -U yt-dlp || true; exec node --import tsx src/index.ts"]
+CMD ["sh", "-c", "pip3 install --break-system-packages --no-cache-dir -q -U "yt-dlp[default,curl-cffi]" || true; exec node --import tsx src/index.ts"]

@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CATEGORY_LABEL, visibleCategories, type DiscoverCreator } from '@dinnershelf/shared';
@@ -23,6 +23,9 @@ export default function DiscoverScreen() {
   const settings = useDbQuery(getSettings, []);
   const signedIn = !!settings?.account;
   const home = useRemote(fetchHome, [signedIn]);
+  const { width } = useWindowDimensions();
+  // One Edit fills the row; the next one peeks in so the row reads as swipeable.
+  const editWidth = width - space.gutter * 2 - ((home.data?.edits.length ?? 0) > 1 ? 36 : 0);
   const { save, savedId, sheet } = useDiscoverSave();
   const [follows, setFollows] = useState<Record<string, boolean>>({});
 
@@ -106,23 +109,37 @@ export default function DiscoverScreen() {
           </View>
         )}
 
-        {data?.edits[0] && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/discover/edit/${data.edits[0].id}`)}
-            style={styles.editHero}
+        {data && data.edits.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={editWidth + 12}
+            snapToAlignment="start"
+            style={{ marginHorizontal: -space.gutter }}
+            contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 12 }}
           >
-            <View style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 4, paddingLeft: 4 }}>
-              <Text style={type.source}>The Edit · No. {data.edits[0].number}</Text>
-              <View style={{ gap: 8 }}>
-                <Display size={28}>{data.edits[0].title}</Display>
-                <Text style={type.small}>
-                  {plural(data.edits[0].recipeCount, 'recipe')} · {plural(data.edits[0].creatorCount, 'creator')}
-                </Text>
-              </View>
-            </View>
-            <DiscoverArt card={{ id: data.edits[0].id, imageUrl: data.edits[0].imageUrl }} style={styles.editArt} />
-          </Pressable>
+            {data.edits.map((e) => (
+              <Pressable
+                key={e.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${e.title}, ${plural(e.recipeCount, 'recipe')}`}
+                onPress={() => router.push(`/discover/edit/${e.id}`)}
+                style={[styles.editHero, { width: editWidth }]}
+              >
+                <View style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 4, paddingLeft: 4 }}>
+                  <Text style={type.source}>The Edit · No. {e.number}</Text>
+                  <View style={{ gap: 8 }}>
+                    <Display size={28}>{e.title}</Display>
+                    <Text style={type.small}>
+                      {plural(e.recipeCount, 'recipe')} · {plural(e.creatorCount, 'creator')}
+                    </Text>
+                  </View>
+                </View>
+                <DiscoverArt card={{ id: e.id, imageUrl: e.imageUrl }} style={styles.editArt} />
+              </Pressable>
+            ))}
+          </ScrollView>
         )}
 
         {data && data.trending.length > 0 && (
@@ -203,30 +220,6 @@ export default function DiscoverScreen() {
           </View>
         )}
 
-        {data && data.edits.length > 1 && (
-          <View style={{ gap: 12 }}>
-            <Display size={26}>
-              More <Italic>Edits</Italic>
-            </Display>
-            {data.edits.slice(1).map((e) => (
-              <Pressable
-                key={e.id}
-                accessibilityRole="button"
-                onPress={() => router.push(`/discover/edit/${e.id}`)}
-                style={styles.editRow}
-              >
-                <DiscoverArt card={{ id: e.id, imageUrl: e.imageUrl }} style={styles.editRowArt} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={type.source}>The Edit · No. {e.number}</Text>
-                  <Text style={{ fontFamily: font.display, fontSize: 20, lineHeight: 23, color: color.ink }}>
-                    {e.title}
-                  </Text>
-                  <Text style={type.small}>{plural(e.recipeCount, 'recipe')}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        )}
       </ScrollView>
       {sheet}
     </View>
@@ -295,20 +288,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   followText: { fontFamily: font.medium, fontSize: 12, color: color.ink },
-  editRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 12,
-    borderRadius: 22,
-    backgroundColor: color.surface,
-  },
-  editRowArt: {
-    width: 72,
-    height: 92,
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-  },
 });

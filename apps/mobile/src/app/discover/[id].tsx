@@ -253,7 +253,12 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
         <Pressable accessibilityRole="button" onPress={addToMeals} style={styles.mealsBtn}>
           <Text style={styles.mealsText}>Add to Meals</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => save(r)} style={styles.saveBtn}>
+        <Pressable
+          accessibilityRole="button"
+          // Saved: swap this Discover page for the library copy instead of stacking the same recipe on top.
+          onPress={() => (local ? router.replace(`/recipe/${local}`) : save(r))}
+          style={styles.saveBtn}
+        >
           <Bookmark size={14} filled={!!local} color={color.onInk} />
           <Text style={styles.saveText}>{local ? 'Saved · Open' : 'Save to collection'}</Text>
         </Pressable>

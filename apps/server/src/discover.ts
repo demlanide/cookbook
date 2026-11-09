@@ -285,7 +285,8 @@ export function discoverHome(db: Db, userId: string | null, now = Date.now()): D
     (a, b) => Number(b.following) - Number(a.following) || b.recipeCount - a.recipeCount,
   );
   return {
-    edits: listEdits(db).slice(0, 4),
+    // All live Edits: the app shows them as a carousel at the top.
+    edits: listEdits(db).slice(0, 20),
     trending: ranked.slice(0, 10).map(card),
     quick: ranked.filter(CATEGORY_TEST.quick).slice(0, 4).map(card),
     creators: creators.slice(0, 10),

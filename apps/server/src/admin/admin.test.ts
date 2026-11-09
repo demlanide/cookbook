@@ -66,6 +66,14 @@ describe('admin sign-in and roles', () => {
     expect(res.status).toBe(403);
   });
 
+  it('accepts changes from its own site behind an https proxy', async () => {
+    const { as } = adminSetup();
+    const owner = await as('correct horse battery');
+    // The server itself is reached over http://localhost; the browser's Origin is https.
+    const res = await owner.post('/admin/logout', {}, { origin: 'https://localhost' });
+    expect(res.status).not.toBe(403);
+  });
+
   it('asks for the password alone and knows the admin by it', async () => {
     const { app, as } = adminSetup();
     const form = await (await app.request('/admin/login')).text();

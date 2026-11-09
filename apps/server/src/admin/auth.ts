@@ -164,6 +164,14 @@ export function sessionAdmin(db: Db, c: Context): Admin | null {
   return { id: row.id, email: row.email, name: row.name, role: row.role };
 }
 
+function hostOf(origin: string): string | null {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Signed in, or off to the login page (pages) / 401 (the JSON API under /admin/v1). Changes from
  * another site are refused: a non-GET request must come from this origin.
@@ -175,7 +183,8 @@ export function requireAdmin(db: Db): MiddlewareHandler<AdminEnv> {
     if (!admin) return api ? c.json({ ok: false, error: 'signed_out' }, 401) : c.redirect('/admin/login');
     if (c.req.method !== 'GET') {
       const origin = c.req.header('origin');
-      if (origin && origin !== new URL(c.req.url).origin) return c.json({ ok: false, error: 'bad_origin' }, 403);
+      // Host only: behind Caddy the server sees http:// while the browser's Origin says https://.
+      if (origin && hostOf(origin) !== new URL(c.req.url).host) return c.json({ ok: false, error: 'bad_origin' }, 403);
     }
     c.set('admin', admin);
     await next();

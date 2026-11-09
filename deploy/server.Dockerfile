@@ -41,4 +41,4 @@ EXPOSE 8787
 WORKDIR /app/apps/server
 # Freshest yt-dlp on every start, then the server.
 ENTRYPOINT ["tini", "--"]
-CMD ["sh", "-c", "pip3 install --break-system-packages --no-cache-dir -q -U "yt-dlp[default,curl-cffi]" || true; exec node --import tsx src/index.ts"]
+CMD ["sh", "-c", "pip3 install --break-system-packages --no-cache-dir -q -U 'yt-dlp[default,curl-cffi]' || true; exec node --import tsx src/index.ts"]

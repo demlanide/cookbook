@@ -4,6 +4,8 @@ import {
   DISCOVER_CATEGORIES,
   byCompleteness,
   commonIngredients,
+  ALLERGENS,
+  DIETS,
   findConflicts,
   matchIngredients,
   type CreatorRequestAction,
@@ -13,6 +15,7 @@ import {
   type DiscoverHome,
   type DiscoverRecipe,
   type DiscoverSort,
+  type DietaryPrefs,
   type EditDetail,
   type EditSummary,
   type ImportResponse,
@@ -72,6 +75,21 @@ function card(r: Row): DiscoverCard {
     viewCount: r.view_count,
     saveCount: r.save_count,
   };
+}
+
+/** The cook's diet and allergies, sent by the app; null shows everything. */
+export type Prefs = DietaryPrefs | null;
+
+const ingredientsOf = (r: Row) => JSON.parse(r.ingredients) as Ingredient[];
+const fits = (prefs: Prefs) => (r: Row) => !prefs || findConflicts(ingredientsOf(r), prefs).length === 0;
+
+/** "diets=vegan,halal&allergies=dairy": unknown names are ignored; nothing picked → null. */
+export function prefsFrom(query: { diets?: string; allergies?: string }): Prefs {
+  const pick = <T extends string>(raw: string | undefined, known: readonly T[]) =>
+    (raw ?? '').split(',').map((x) => x.trim()).filter((x): x is T => (known as readonly string[]).includes(x));
+  const diets = pick(query.diets, DIETS);
+  const allergies = pick(query.allergies, ALLERGENS);
+  return diets.length || allergies.length ? { diets, allergies } : null;
 }
 
 /**
@@ -177,6 +195,8 @@ const CATEGORY_TEST: Record<DiscoverCategory, (r: Row) => boolean> = {
 };
 
 export type ListQuery = {
+  /** The cook's diet and allergies: clashing recipes are left out. */
+  prefs?: Prefs;
   category?: DiscoverCategory;
   sort?: DiscoverSort;
   q?: string;
@@ -206,7 +226,7 @@ export function spreadCreators<T extends Row>(rows: T[], gap = 3): T[] {
 
 export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { total: number; items: DiscoverCard[] } {
   const q = query.q?.trim().toLowerCase();
-  let rows = liveRows(db).filter(CATEGORY_TEST[query.category ?? 'trending']);
+  let rows = liveRows(db).filter(fits(query.prefs ?? null)).filter(CATEGORY_TEST[query.category ?? 'trending']);
   if (query.creator) rows = rows.filter((r) => creatorOf(r) && creatorKey(r.platform, creatorOf(r)!) === query.creator);
   if (q) {
     rows = rows.filter((r) =>
@@ -253,16 +273,17 @@ export function discoverIngredients(db: Db): string[] {
   );
 }
 
-export function categoryCounts(db: Db): Record<DiscoverCategory, number> {
-  const rows = liveRows(db);
+export function categoryCounts(db: Db, prefs: Prefs = null): Record<DiscoverCategory, number> {
+  const rows = liveRows(db).filter(fits(prefs));
   return Object.fromEntries(DISCOVER_CATEGORIES.map((c) => [c, rows.filter(CATEGORY_TEST[c]).length])) as Record<
     DiscoverCategory,
     number
   >;
 }
 
-export function discoverHome(db: Db, userId: string | null, now = Date.now()): DiscoverHome {
-  const rows = liveRows(db);
+export function discoverHome(db: Db, userId: string | null, now = Date.now(), prefs: Prefs = null): DiscoverHome {
+  // Edits stay whole (they mark clashes inside); the rest of the page only shows what fits.
+  const rows = liveRows(db).filter(fits(prefs));
   const ranked = spreadCreators([...rows].sort((a, b) => score(b, now) - score(a, now)));
   const following = userId ? followedKeys(db, userId) : new Set<string>();
   const byCreator = new Map<string, DiscoverCreator>();
@@ -290,7 +311,7 @@ export function discoverHome(db: Db, userId: string | null, now = Date.now()): D
     trending: ranked.slice(0, 10).map(card),
     quick: ranked.filter(CATEGORY_TEST.quick).slice(0, 4).map(card),
     creators: creators.slice(0, 10),
-    categoryCounts: categoryCounts(db),
+    categoryCounts: categoryCounts(db, prefs),
   };
 }
 
@@ -486,9 +507,22 @@ function editRows(db: Db, editId: string): Row[] {
     .all(editId) as Row[];
 }
 
-export function getEdit(db: Db, id: string): EditDetail | null {
+/** The whole Edit; with the cook's prefs, each clashing recipe says what clashes. */
+export function getEdit(db: Db, id: string, prefs: Prefs = null): EditDetail | null {
   const summary = listEdits(db).find((e) => e.id === id);
-  return summary ? { ...summary, recipes: editRows(db, id).map(card) } : null;
+  if (!summary) return null;
+  const recipes = editRows(db, id).map((r) => {
+    const c = card(r);
+    const clash = prefs ? findConflicts(ingredientsOf(r), prefs) : [];
+    const say = (x: (typeof clash)[number]) =>
+      x.id === 'meat_and_dairy'
+        ? 'Mixes meat and dairy'
+        : x.kind === 'allergy'
+          ? `Contains ${x.label.toLowerCase()}`
+          : `Not ${x.label.toLowerCase()}`;
+    return clash.length ? { ...c, conflicts: [...new Set(clash.map(say))] } : c;
+  });
+  return { ...summary, recipes };
 }
 
 export function createEdit(db: Db, input: { title: string; blurb: string; recipeIds: string[] }): string {

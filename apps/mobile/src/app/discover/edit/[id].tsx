@@ -9,7 +9,7 @@ import type { EditDetail } from '@dinnershelf/shared';
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DiscoverArt } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
-import { Bookmark, ChevronLeft } from '@/components/icons';
+import { Bookmark, ChevronLeft, Warning } from '@/components/icons';
 import { CircleButton, Display, Eyebrow, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { addRecipeToCollections, createCollection } from '@/db/repo';
 import { fetchEdit, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
@@ -126,22 +126,34 @@ function EditView({ edit }: { edit: EditDetail }) {
           <View>
             {edit.recipes.map((r, i) => {
               const saved = !!savedId(r);
+              // Edits stay whole; what clashes with the cook's diet or allergies is dimmed and says why.
+              const clash = r.conflicts?.length ? r.conflicts.join(' · ') : null;
               return (
                 <View key={r.id} style={styles.row}>
                   <Text style={styles.num}>{String(i + 1).padStart(2, '0')}</Text>
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={clash ? `${r.title}. ${clash}` : undefined}
                     onPress={() => router.push(`/discover/${r.id}`)}
                     style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
                   >
-                    <DiscoverArt card={r} style={styles.thumb} />
+                    <DiscoverArt card={r} style={[styles.thumb, clash && { opacity: 0.45 }]} />
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={styles.title} numberOfLines={2}>
+                      <Text style={[styles.title, clash && { color: color.muted }]} numberOfLines={2}>
                         {r.title}
                       </Text>
-                      <Text style={type.small}>
-                        {[r.creator, r.kcal !== null ? `${r.kcal} kcal` : null].filter(Boolean).join(' · ')}
-                      </Text>
+                      {clash ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                          <Warning size={12} color={color.accent} />
+                          <Text style={[type.small, { color: color.accent, flexShrink: 1 }]} numberOfLines={1}>
+                            {clash}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text style={type.small}>
+                          {[r.creator, r.kcal !== null ? `${r.kcal} kcal` : null].filter(Boolean).join(' · ')}
+                        </Text>
+                      )}
                     </View>
                   </Pressable>
                   <Pressable

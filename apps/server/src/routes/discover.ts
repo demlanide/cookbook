@@ -19,6 +19,7 @@ import {
   getEdit,
   listCreatorRequests,
   listDiscover,
+  prefsFrom,
   publishImport,
   REPORT_REASONS,
   reportRecipe,
@@ -102,13 +103,21 @@ export function discoverRoutes({
   });
 
   r.get('/discover', (c) =>
-    c.json(withOrigin({ ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null) }, origin(c))),
+    c.json(
+      withOrigin(
+        { ok: true, ...discoverHome(db, userForToken(db, bearer(c))?.id ?? null, Date.now(), prefsFrom(c.req.query())) },
+        origin(c),
+      ),
+    ),
   );
 
   r.get('/discover/list', (c) => {
     const q = ListQuery.safeParse(c.req.query());
     if (!q.success) return c.json({ ok: false, message: 'Bad query' }, 400);
-    return c.json(withOrigin({ ok: true, ...listDiscover(db, q.data), categoryCounts: categoryCounts(db) }, origin(c)));
+    const prefs = prefsFrom(c.req.query());
+    return c.json(
+      withOrigin({ ok: true, ...listDiscover(db, { ...q.data, prefs }), categoryCounts: categoryCounts(db, prefs) }, origin(c)),
+    );
   });
 
   r.get('/discover/ingredients', (c) => c.json({ ok: true, ingredients: discoverIngredients(db) }));
@@ -121,7 +130,7 @@ export function discoverRoutes({
   });
 
   r.get('/discover/edits/:id', (c) => {
-    const edit = getEdit(db, c.req.param('id'));
+    const edit = getEdit(db, c.req.param('id'), prefsFrom(c.req.query()));
     return edit
       ? c.json(withOrigin({ ok: true, edit }, origin(c)))
       : c.json({ ok: false, message: 'No such Edit' }, 404);

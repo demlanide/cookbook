@@ -28,6 +28,24 @@ async function get<T>(path: string, withToken = false): Promise<T> {
   return json;
 }
 
+// ---------- The cook's diet and allergies ----------
+
+/** "diets=vegan&allergies=peanuts,dairy" from settings; read before each Discover load. */
+let dietParams = new URLSearchParams();
+
+async function loadDiet(db: SQLiteDatabase) {
+  const { diets, allergies } = await getSettings(db);
+  const p = new URLSearchParams();
+  if (diets.length) p.set('diets', diets.join(','));
+  if (allergies.length) p.set('allergies', allergies.join(','));
+  dietParams = p;
+}
+
+const withDiet = (path: string) => {
+  const extra = dietParams.toString();
+  return extra ? `${path}${path.includes('?') ? '&' : '?'}${extra}` : path;
+};
+
 // ---------- Creators hidden on this phone ----------
 
 /** The same key the server uses for a creator: "platform:handle", lowercase. */
@@ -57,7 +75,7 @@ const shown = (c: Pick<DiscoverCard, 'platform' | 'creator'>) =>
   !c.creator || !hidden.has(creatorKey(c.platform, c.creator));
 
 export const fetchHome = () =>
-  get<DiscoverHome>('/discover', true).then((h) => ({
+  get<DiscoverHome>(withDiet('/discover'), true).then((h) => ({
     ...h,
     trending: h.trending.filter(shown),
     quick: h.quick.filter(shown),
@@ -72,7 +90,7 @@ export function fetchList(q: {
   /** "Use what I have": ingredients at hand. */
   have?: string[];
 }) {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams(dietParams);
   for (const [k, v] of Object.entries(q)) {
     const value = Array.isArray(v) ? v.join(',') : v;
     if (value) params.set(k, value);
@@ -92,7 +110,7 @@ export const fetchRecipe = (id: string) =>
     moreFromCreator: recipe.moreFromCreator.filter(shown),
   }));
 export const fetchEdit = (id: string) =>
-  get<{ edit: EditDetail }>(`/discover/edits/${id}`).then(({ edit }) => ({
+  get<{ edit: EditDetail }>(withDiet(`/discover/edits/${id}`)).then(({ edit }) => ({
     ...edit,
     recipes: edit.recipes.filter(shown),
   }));
@@ -192,7 +210,7 @@ export function useRemote<T>(load: () => Promise<T>, deps: unknown[]) {
   }, []);
   useEffect(() => {
     let alive = true;
-    loadHidden(db)
+    Promise.all([loadHidden(db), loadDiet(db)])
       .catch(() => undefined)
       .then(load)
       .then(

@@ -21,6 +21,8 @@ export type DiscoverCard = {
   saveCount: number;
   /** With "Use what I have": how much of it the person has. */
   match?: PantryMatch;
+  /** Inside an Edit, when the cook sent diet/allergies: what clashes ("Contains dairy", "Not vegan"). */
+  conflicts?: string[];
 };
 
 export type DiscoverRecipe = DiscoverCard & {

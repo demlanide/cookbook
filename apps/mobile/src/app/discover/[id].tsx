@@ -1,8 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -70,7 +69,8 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
   const posted = r.postedAt
     ? new Date(r.postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : null;
-  const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => undefined);
+  // Straight to the system: iOS hands TikTok, Instagram and YouTube links to their apps, else Safari.
+  const open = (url: string) => Linking.openURL(url).catch(() => undefined);
 
   const addToMeals = async () => {
     const recipeId = local ?? (await saveFromDiscover(db, r, []));

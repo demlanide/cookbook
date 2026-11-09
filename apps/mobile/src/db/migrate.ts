@@ -430,6 +430,10 @@ const MIGRATIONS: string[] = [
   -- Copies of recipes their creator had taken down keep only the title, credit and link.
   ALTER TABLE recipes ADD COLUMN removed_at TEXT;
   `,
+  `
+  -- A video's recipe read from the creator's site: that page, shown as "Full recipe on …".
+  ALTER TABLE recipes ADD COLUMN source_recipe_url TEXT;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

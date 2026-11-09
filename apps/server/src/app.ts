@@ -29,7 +29,7 @@ import { appEventRoutes } from './routes/app-events';
 import { landingRoutes } from './routes/landing';
 import type { AvatarDeps } from './avatars';
 import { coverRoute, keepCover, origin, type FetchCover } from './covers';
-import { backfillLinks, keptFor, knownImport, rememberLinks, sharedOf } from './import-cache';
+import { backfillLinks, keptFor, knownImport, rememberLinks, sharedOf, withKnownPages } from './import-cache';
 import { adminRoutes, discoverRoutes } from './routes/discover';
 import { syncRoutes } from './routes/sync';
 import { deleteUserFiles } from './sync';
@@ -171,14 +171,15 @@ export function createApp(deps: AppDeps = {}) {
       void keepCover(db, dataDir, known.id, known.response.ok ? known.response.thumbnailUrl : null, deps.fetchCover);
       return c.json(known.response.ok ? { ...known.response, shared: sharedOf(db, known.id) } : known.response);
     }
-    const result = await importRecipe(body.data.url, importDeps);
+    const result = await importRecipe(body.data.url, withKnownPages(db, importDeps));
     // Only a recipe that was actually read counts toward the free imports.
     if (result.ok) countImport(db, subject);
     // Kept for Discover (it only appears there once someone saves it) and for the next person
     // who brings any link to the same post.
     const keptId = result.ok ? recordImport(db, result) : null;
     if (result.ok && keptId) {
-      rememberLinks(db, [body.data.url, result.draft.source.url ?? ''], keptId);
+      // The site page too, so whoever brings the site's link gets this same recipe.
+      rememberLinks(db, [body.data.url, result.draft.source.url ?? '', result.draft.source.recipeUrl ?? ''], keptId);
       // Reached through a new link to a post its creator had taken down.
       if (keptFor(db, body.data.url)?.status === 'removed') return c.json(REMOVED);
       void keepCover(db, dataDir, keptId, result.thumbnailUrl, deps.fetchCover);

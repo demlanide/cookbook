@@ -33,6 +33,8 @@ export type DiscoverRecipe = DiscoverCard & {
   postedAt: string | null;
   /** Where the credit links: the post, or a site the creator asked for. */
   creditUrl: string;
+  /** The creator's page with the full recipe, when it was read from there rather than the post. */
+  recipeUrl: string | null;
   /** The creator confirmed this is theirs. */
   verified: boolean;
   creatorRecipeCount: number;

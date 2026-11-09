@@ -29,6 +29,7 @@ import { audit } from './admin/audit';
 import { orderedEdits } from './admin/collections-rank';
 import { newRcpId, snapshotVersion } from './admin/rcp';
 import { coverRoute } from './covers';
+import { linkKey } from './import-cache';
 import { nowIso, type Db } from './db';
 
 export type Row = {
@@ -100,12 +101,14 @@ export function recordImport(db: Db, result: ImportResponse): string | null {
   if (!result.ok || !result.draft.source.url) return null;
   const d = result.draft;
   const at = nowIso();
+  if (d.source.url && d.source.recipeUrl) adoptSitePage(db, d.source.url, d.source.platform, d.source.author, d.source.recipeUrl);
   db.prepare(
     `INSERT INTO discover_recipes (id, rcp_id, source_url, platform, author, title, servings, total_minutes, ingredients,
-       steps, nutrition, image_url, view_count, posted_at, created_at, updated_at)
+       steps, nutrition, image_url, view_count, posted_at, created_at, updated_at, recipe_url)
      VALUES (@id, @rcp, @url, @platform, @author, @title, @servings, @minutes, @ingredients, @steps, @nutrition, @image,
-       @views, @posted, @at, @at)
+       @views, @posted, @at, @at, @recipeUrl)
      ON CONFLICT (source_url) DO UPDATE SET
+       recipe_url = coalesce(excluded.recipe_url, recipe_url),
        title = excluded.title,
        servings = excluded.servings,
        total_minutes = excluded.total_minutes,
@@ -131,9 +134,26 @@ export function recordImport(db: Db, result: ImportResponse): string | null {
     views: result.stats?.viewCount ?? null,
     posted: result.stats?.postedAt ?? null,
     at,
+    recipeUrl: d.source.recipeUrl ?? null,
   });
   const row = db.prepare('SELECT id FROM discover_recipes WHERE source_url = ?').get(d.source.url) as { id: string };
   return row.id;
+}
+
+/**
+ * The site's page was kept on its own before, and now a video that links to it came in: that one
+ * recipe becomes the video's, with the page as where the full recipe lives. One recipe, not two.
+ */
+function adoptSitePage(db: Db, postUrl: string, platform: SourcePlatform, author: string | null, pageUrl: string) {
+  const pageKey = linkKey(pageUrl);
+  if (!pageKey || db.prepare('SELECT 1 FROM discover_recipes WHERE source_url = ?').get(postUrl)) return;
+  const kept = db
+    .prepare(`SELECT r.id, r.source_url FROM import_links l JOIN discover_recipes r ON r.id = l.recipe_id WHERE l.key = ?`)
+    .get(pageKey) as { id: string; source_url: string } | undefined;
+  if (!kept || linkKey(kept.source_url) !== pageKey) return;
+  db.prepare(
+    `UPDATE discover_recipes SET source_url = ?, platform = ?, author = ?, recipe_url = ?, updated_at = ? WHERE id = ?`,
+  ).run(postUrl, platform, author, pageUrl, nowIso(), kept.id);
 }
 
 /** Someone saved a recipe they imported: it goes live in Discover. Returns its Discover id. */
@@ -334,6 +354,7 @@ export function getDiscoverRecipe(db: Db, id: string): DiscoverRecipe | null {
     nutrition: nutritionOf(r),
     postedAt: r.posted_at,
     creditUrl: r.credit_url ?? r.source_url,
+    recipeUrl: (r as Row & { recipe_url?: string | null }).recipe_url ?? null,
     verified: r.verified === 1,
     creatorRecipeCount: same.length,
     // Saved copies follow the shared recipe (fixes, credit changes) by this id.

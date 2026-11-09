@@ -5,7 +5,7 @@ import { detectPlatform, parseRecipeUrl } from '@dinnershelf/shared';
 import { keepCover, type FetchCover } from '../covers';
 import { nowIso, type Db } from '../db';
 import { recordImport } from '../discover';
-import { linkKey, rememberLinks } from '../import-cache';
+import { linkKey, rememberLinks, withKnownPages } from '../import-cache';
 import { importRecipe, type ImportDeps } from '../import/pipeline';
 
 import { audit } from './audit';
@@ -69,7 +69,7 @@ export async function importLink(env: ImportEnv, admin: Admin | null, url: strin
   if (known) return { kind: 'known', recipe: known, key: linkKey(url)! };
 
   const started = nowIso();
-  const result = await importRecipe(parsed.href, env.importDeps);
+  const result = await importRecipe(parsed.href, withKnownPages(db, env.importDeps));
   if (!result.ok) {
     if (result.error === 'no_recipe') return { kind: 'not_recipe', message: result.message };
     const retry = result.error === 'failed' || result.error === 'unsupported';
@@ -77,7 +77,7 @@ export async function importLink(env: ImportEnv, admin: Admin | null, url: strin
   }
   const id = recordImport(db, result);
   if (!id) return { kind: 'error', error: 'failed', message: 'The post has no link to keep', retry: false };
-  rememberLinks(db, [url, result.draft.source.url ?? ''], id);
+  rememberLinks(db, [url, result.draft.source.url ?? '', result.draft.source.recipeUrl ?? ''], id);
   const row = db.prepare('SELECT created_at, status FROM discover_recipes WHERE id = ?').get(id) as {
     created_at: string;
     status: string;

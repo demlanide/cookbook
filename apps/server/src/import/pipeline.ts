@@ -8,6 +8,7 @@ import {
   type ImportResponse,
   type ImportVia,
   type Platform,
+  type RecipeDraft,
 } from '@dinnershelf/shared';
 
 import { findOnCreatorSite, isSite, pointsToSite } from './creator-site';
@@ -23,7 +24,12 @@ export type ImportDeps = {
   getPostInfo: (url: URL) => Promise<PostInfo>;
   readVideo: (url: URL, durationSeconds: number | null) => Promise<VideoEvidence>;
   extract: (input: ExtractInput) => Promise<Extraction>;
+  /** A page whose recipe we already keep: its content, so it isn't read by the AI again. */
+  knownPage?: (url: URL) => KnownPage | null;
 };
+
+export type KnownPage = { parts: DraftParts; imageUrl: string | null };
+type DraftParts = Omit<RecipeDraft, 'source'>;
 
 export const liveDeps: ImportDeps = {
   fetchPage: (url) => fetchPage(url, AbortSignal.timeout(20_000)),
@@ -76,13 +82,19 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
     { label: 'caption', body: post.caption },
   ];
 
+  // 0. The caption links to a page we already read for someone: that recipe, without the AI.
+  const linked = findSiteLink(post.caption);
+  const keptPage = linked ? deps.knownPage?.(linked) : null;
+  if (linked && keptPage) {
+    return ready(keptPage.parts, source, post.thumbnailUrl ?? keptPage.imageUrl, 'linked_page', postStats(post), linked);
+  }
+
   // 1. The caption. Most creators who write the recipe down put it here.
   const fromCaption = await deps.extract({ sourceLabel: label, texts: captionTexts });
-  const stats = { viewCount: post.viewCount ?? null, postedAt: post.postedAt ?? null };
+  const stats = postStats(post);
   if (fromCaption.status === 'recipe') return done(fromCaption, source, post.thumbnailUrl, 'caption', stats);
 
   // 2. A link in the caption to the creator's own site ("full recipe on my blog").
-  const linked = findSiteLink(post.caption);
   if (linked) {
     try {
       const page = parsePage(await deps.fetchPage(linked));
@@ -91,7 +103,9 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
           sourceLabel: `${label}, linked page ${linked.hostname}`,
           texts: pageTexts(page),
         });
-        if (x.status === 'recipe') return done(x, source, post.thumbnailUrl ?? page.imageUrl, 'linked_page', stats);
+        if (x.status === 'recipe') {
+          return done(x, source, post.thumbnailUrl ?? page.imageUrl, 'linked_page', stats, linked);
+        }
       }
     } catch {
       // The video itself is still worth trying.
@@ -107,11 +121,15 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
       { fetchPage: deps.fetchPage },
     ).catch(() => null);
     if (!hit) return null;
+    const kept = deps.knownPage?.(hit.url);
+    if (kept) return ready(kept.parts, source, post.thumbnailUrl ?? kept.imageUrl, 'linked_page', stats, hit.url);
     const x = await deps.extract({
       sourceLabel: `${label}, the creator's site ${hit.url.hostname}`,
       texts: pageTexts(hit.page),
     });
-    return x.status === 'recipe' ? done(x, source, post.thumbnailUrl ?? hit.page.imageUrl, 'linked_page', stats) : null;
+    return x.status === 'recipe'
+      ? done(x, source, post.thumbnailUrl ?? hit.page.imageUrl, 'linked_page', stats, hit.url)
+      : null;
   };
   if (pointsToSite(post.caption)) {
     const found = await fromSite(dishName(fromCaption.title, post.title, post.caption));
@@ -178,19 +196,44 @@ export function findSiteLink(caption: string): URL | null {
   return null;
 }
 
+type Stats = { viewCount: number | null; postedAt: string | null };
+
+const postStats = (post: PostInfo): Stats => ({ viewCount: post.viewCount ?? null, postedAt: post.postedAt ?? null });
+
 function done(
   x: Extraction,
   source: { platform: Platform; url: URL; author: string | null },
   thumbnailUrl: string | null,
   via: ImportVia,
-  stats: { viewCount: number | null; postedAt: string | null } = { viewCount: null, postedAt: null },
+  stats: Stats = { viewCount: null, postedAt: null },
+  recipeUrl: URL | null = null,
+): ImportResult {
+  return ready(toDraftParts(x), source, thumbnailUrl, via, stats, recipeUrl);
+}
+
+/** `recipeUrl`: the page the recipe came from, when it isn't the post itself. */
+function ready(
+  parts: DraftParts,
+  source: { platform: Platform; url: URL; author: string | null },
+  thumbnailUrl: string | null,
+  via: ImportVia,
+  stats: Stats,
+  recipeUrl: URL | null,
 ): ImportResult {
   return {
     ok: true,
     via,
     thumbnailUrl,
     stats,
-    draft: { ...toDraftParts(x), source: { platform: source.platform, url: source.url.href, author: source.author } },
+    draft: {
+      ...parts,
+      source: {
+        platform: source.platform,
+        url: source.url.href,
+        author: source.author,
+        ...(recipeUrl ? { recipeUrl: recipeUrl.href } : {}),
+      },
+    },
   };
 }
 

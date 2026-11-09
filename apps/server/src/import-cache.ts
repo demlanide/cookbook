@@ -8,6 +8,7 @@ import {
 } from '@dinnershelf/shared';
 
 import { nowIso, type Db } from './db';
+import type { ImportDeps } from './import/pipeline';
 
 /**
  * Recipes read from a public link are kept (see recordImport), so the next person who brings the
@@ -93,6 +94,7 @@ export function backfillLinks(db: Db) {
 type KeptRow = {
   id: string;
   source_url: string;
+  recipe_url: string | null;
   platform: SourcePlatform;
   author: string | null;
   credit_name: string | null;
@@ -135,7 +137,12 @@ export function knownImport(
     draft: {
       title: r.title,
       // A creator's credit correction carries over to everyone's copy from now on.
-      source: { platform: r.platform, url: r.source_url, author: r.credit_name ?? r.author },
+      source: {
+        platform: r.platform,
+        url: r.source_url,
+        author: r.credit_name ?? r.author,
+        ...(r.recipe_url ? { recipeUrl: r.recipe_url } : {}),
+      },
       totalMinutes: r.total_minutes,
       servings: r.servings,
       ingredients,
@@ -146,4 +153,20 @@ export function knownImport(
     stats: { viewCount: r.view_count, postedAt: r.posted_at },
   };
   return { id: r.id, response };
+}
+
+/**
+ * The import steps, plus: a page someone already brought (a creator's recipe site) is handed back
+ * as kept instead of going to the AI again when a video's caption links to it.
+ */
+export function withKnownPages(db: Db, deps: ImportDeps): ImportDeps {
+  return {
+    ...deps,
+    knownPage: (url) => {
+      const kept = knownImport(db, url.href, () => '');
+      if (!kept?.response.ok) return null;
+      const { source: _source, ...parts } = kept.response.draft;
+      return { parts, imageUrl: kept.response.thumbnailUrl || null };
+    },
+  };
 }

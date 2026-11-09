@@ -29,6 +29,8 @@ export const RecipeSource = z.object({
   url: z.url().nullable(),
   /** Creator handle or site name, e.g. "@cookwithmaya". */
   author: z.string().nullable(),
+  /** The page the recipe was read from, when that isn't the post itself: a video whose caption links to the creator's site. */
+  recipeUrl: z.url().nullable().optional(),
 });
 export type RecipeSource = z.infer<typeof RecipeSource>;
 

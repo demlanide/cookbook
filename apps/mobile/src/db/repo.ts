@@ -20,6 +20,7 @@ type RecipeRow = {
   source_platform: SourcePlatform;
   source_url: string | null;
   source_author: string | null;
+  source_recipe_url: string | null;
   total_minutes: number | null;
   servings: number;
   ingredients: string;
@@ -51,7 +52,12 @@ function toRecipe(row: RecipeRow): Recipe {
   return {
     id: row.id,
     title: row.title,
-    source: { platform: row.source_platform, url: row.source_url, author: row.source_author },
+    source: {
+      platform: row.source_platform,
+      url: row.source_url,
+      author: row.source_author,
+      ...(row.source_recipe_url ? { recipeUrl: row.source_recipe_url } : {}),
+    },
     totalMinutes: row.total_minutes,
     servings: row.servings,
     ingredients: JSON.parse(row.ingredients) as Ingredient[],
@@ -110,14 +116,15 @@ export async function insertRecipe(
   const at = opts.createdAt ?? now();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      `INSERT INTO recipes (id, title, source_platform, source_url, source_author, total_minutes, servings,
-        ingredients, steps, nutrition, tone, image_uri, cooked_count, created_at, updated_at, rcp_id, rcp_version)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO recipes (id, title, source_platform, source_url, source_author, source_recipe_url, total_minutes,
+        servings, ingredients, steps, nutrition, tone, image_uri, cooked_count, created_at, updated_at, rcp_id, rcp_version)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       draft.title,
       draft.source.platform,
       draft.source.url,
       draft.source.author,
+      draft.source.recipeUrl ?? null,
       draft.totalMinutes,
       draft.servings,
       JSON.stringify(draft.ingredients),
@@ -193,13 +200,15 @@ export async function updateRecipe(
     const edited = new Set<string>(before?.edited ? (JSON.parse(before.edited) as string[]) : []);
     for (const f of EDITABLE) if (before && before[f] !== after[f]) edited.add(f);
     await db.runAsync(
-      `UPDATE recipes SET title = ?, source_platform = ?, source_url = ?, source_author = ?, total_minutes = ?,
+      `UPDATE recipes SET title = ?, source_platform = ?, source_url = ?, source_author = ?, source_recipe_url = ?,
+         total_minutes = ?,
          servings = ?, ingredients = ?, steps = ?, nutrition = ?, updated_at = ?, edited = ?${opts.imageUri !== undefined ? ', image_uri = ?' : ''}
        WHERE id = ?`,
       draft.title,
       draft.source.platform,
       draft.source.url,
       draft.source.author,
+      draft.source.recipeUrl ?? null,
       draft.totalMinutes,
       draft.servings,
       JSON.stringify(draft.ingredients),

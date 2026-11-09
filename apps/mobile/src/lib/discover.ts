@@ -163,7 +163,12 @@ export async function saveFromDiscover(
     db,
     {
       title: r.title,
-      source: { platform: r.platform, url: r.sourceUrl, author: r.creator },
+      source: {
+        platform: r.platform,
+        url: r.sourceUrl,
+        author: r.creator,
+        ...(r.recipeUrl ? { recipeUrl: r.recipeUrl } : {}),
+      },
       totalMinutes: r.totalMinutes,
       servings: r.servings,
       ingredients: r.ingredients,

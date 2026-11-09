@@ -158,6 +158,7 @@ describe('importRecipe with a creator site', () => {
       platform: 'tiktok',
       url: 'https://www.tiktok.com/@maya/video/1',
       author: '@maya',
+      recipeUrl: 'https://maya-eats.com/recipe/air-fryer-paprika-chicken/',
     });
     expect(d.readVideo).not.toHaveBeenCalled();
     expect(extract.mock.calls[1][0].texts.map((t) => t.label)).toContain('recipe_structured_data');

@@ -380,6 +380,10 @@ const MIGRATIONS: string[] = [
   -- Reports took the recipe out of Discover: its status before, to put it back when they're dismissed.
   ALTER TABLE discover_recipes ADD COLUMN hidden_by_reports TEXT;
   `,
+  `
+  -- The page the recipe was read from when it isn't the post: a video whose caption links to a site.
+  ALTER TABLE discover_recipes ADD COLUMN recipe_url TEXT;
+  `,
 ];
 
 export function openDb(file: string): Db {

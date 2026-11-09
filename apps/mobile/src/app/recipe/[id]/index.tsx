@@ -236,6 +236,7 @@ export default function RecipeScreen() {
           {tab === 'nut' && <NutritionPanel nutrition={recipe.nutrition} />}
 
           {recipe.source.url && <SourceCard recipe={recipe} />}
+          {recipe.source.recipeUrl && <FullRecipeLink url={recipe.source.recipeUrl} />}
           <Notes recipe={recipe} />
         </View>
       </ScrollView>
@@ -525,6 +526,24 @@ function SourceCard({ recipe }: { recipe: Recipe }) {
   );
 }
 
+/** The creator's page the recipe was read from, under a video: their site gets the visit. */
+function FullRecipeLink({ url }: { url: string }) {
+  let host = url;
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    // shown as is
+  }
+  return (
+    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} hitSlop={6} style={styles.fullRecipe}>
+      <Text style={[type.body, { flex: 1, fontSize: 14 }]} numberOfLines={1}>
+        Full recipe on <Text style={{ fontFamily: font.semibold }}>{host}</Text>
+      </Text>
+      <Text style={type.link}>Open</Text>
+    </Pressable>
+  );
+}
+
 function Notes({ recipe }: { recipe: Recipe }) {
   const db = useSQLiteContext();
   const [text, setText] = useState(recipe.notes);
@@ -686,6 +705,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sourceThumb: { width: 56, height: 72, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  fullRecipe: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingTop: 10 },
   notes: {
     minHeight: 72,
     paddingHorizontal: 16,

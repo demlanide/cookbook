@@ -220,6 +220,13 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
                   {r.creditUrl === r.sourceUrl ? 'See the original post' : `Visit ${r.creator ?? 'the creator'}`}
                 </Text>
               </Pressable>
+              {r.recipeUrl ? (
+                <Pressable accessibilityRole="link" hitSlop={6} onPress={() => open(r.recipeUrl!)}>
+                  <Text style={[type.link, { lineHeight: 24 }]}>
+                    Full recipe on {new URL(r.recipeUrl).hostname.replace(/^www\./, '')}
+                  </Text>
+                </Pressable>
+              ) : null}
               <Pressable accessibilityRole="link" hitSlop={6} onPress={() => router.push(`/discover/claim/${r.id}`)}>
                 <Text style={[type.link, { lineHeight: 24, color: color.muted }]}>Is this your recipe?</Text>
               </Pressable>

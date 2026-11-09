@@ -28,7 +28,7 @@ import { newRcpId, snapshotVersion } from './admin/rcp';
 import { coverRoute } from './covers';
 import { nowIso, type Db } from './db';
 
-type Row = {
+export type Row = {
   id: string;
   source_url: string;
   platform: SourcePlatform;
@@ -188,6 +188,22 @@ export type ListQuery = {
   offset?: number;
 };
 
+/**
+ * Keeps the ranked order but stops one prolific creator from filling the feed: a creator shows up
+ * at most once in any `gap` cards in a row, as long as someone else is left to take the slot.
+ */
+export function spreadCreators<T extends Row>(rows: T[], gap = 3): T[] {
+  const left = [...rows];
+  const out: T[] = [];
+  const keyOf = (r: T) => (creatorOf(r) ?? r.id).toLowerCase();
+  while (left.length) {
+    const recent = new Set(out.slice(-(gap - 1)).map(keyOf));
+    const i = left.findIndex((r) => !recent.has(keyOf(r)));
+    out.push(left.splice(i === -1 ? 0 : i, 1)[0]);
+  }
+  return out;
+}
+
 export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { total: number; items: DiscoverCard[] } {
   const q = query.q?.trim().toLowerCase();
   let rows = liveRows(db).filter(CATEGORY_TEST[query.category ?? 'trending']);
@@ -224,6 +240,7 @@ export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { tota
         ? (a.total_minutes ?? 999) - (b.total_minutes ?? 999)
         : score(b, now) - score(a, now),
   );
+  if (sort === 'views') rows = spreadCreators(rows);
   const offset = query.offset ?? 0;
   return { total: rows.length, items: rows.slice(offset, offset + (query.limit ?? 40)).map(card) };
 }
@@ -246,7 +263,7 @@ export function categoryCounts(db: Db): Record<DiscoverCategory, number> {
 
 export function discoverHome(db: Db, userId: string | null, now = Date.now()): DiscoverHome {
   const rows = liveRows(db);
-  const ranked = [...rows].sort((a, b) => score(b, now) - score(a, now));
+  const ranked = spreadCreators([...rows].sort((a, b) => score(b, now) - score(a, now)));
   const following = userId ? followedKeys(db, userId) : new Set<string>();
   const byCreator = new Map<string, DiscoverCreator>();
   for (const r of rows) {

@@ -26,7 +26,7 @@ b. Safari › any recipe page › Share › Dinner Shelf
 c. Open a recipe › Start cooking
 d. Meals › add a recipe to a day › Groceries
 e. Meals › Quick add › describe a meal to log calories
-f. Discover › open a recipe › ⋯ › Report, or "Hide recipes from <creator>"
+f. Discover › open a recipe › scroll to Credit › Report (the same sheet has "Hide recipes from <creator>")
 g. Profile › Delete account
 Free and paid: everything without AI is free. AI features (importing, logging food from a photo or text, nutrition estimates, ingredient swaps) share 10 free uses a month. Premium ($39.99/year with a 7-day trial, or $8.99/month) makes them unlimited. It is sold through an external link to Stripe Checkout, as allowed on the United States storefront. Cancel: Profile › Cancel subscription (Stripe customer portal). Restore: sign in with the account that subscribed.
 
@@ -41,7 +41,7 @@ Free and paid: everything without AI is free. AI features (importing, logging fo
 The app is offered only on the United States storefront, because Premium uses an external purchase link allowed there. Features and content are the same for every user.
 
 6. REGULATION AND THIRD-PARTY MATERIAL
-Not a regulated industry and not a medical device: calories and macros are labelled as estimates. Users save recipes for personal use, like bookmarks. Discover shows recipes users saved from public posts and sites, each credited to its creator with a link to the original. Creators can claim a recipe, fix the credit or have it removed ("Is this your recipe?" on every Discover recipe). Anyone can report a recipe or hide a creator; reports are reviewed within 24 hours, and removed recipes cannot be imported again.
+Not a regulated industry and not a medical device: calories and macros are labelled as estimates. Users save recipes for personal use, like bookmarks. Discover shows recipes from public posts and recipe sites, saved by users or picked by our editors, each credited to its creator with a link to the original. Creators can claim a recipe, fix the credit or have it removed ("Is this your recipe?" on every Discover recipe). Anyone can report a recipe or hide a creator; reports are reviewed within 24 hours, and removed recipes cannot be imported again.
 
 Contact: hello@dinnershelf.com
 

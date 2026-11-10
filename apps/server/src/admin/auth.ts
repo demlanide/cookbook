@@ -9,22 +9,22 @@ import { nowIso, type Db } from '../db';
 export const ROLES = ['owner', 'editor', 'support', 'analyst'] as const;
 export type Role = (typeof ROLES)[number];
 
-export const SCREENS = ['landing', 'users', 'recipes', 'import', 'collections', 'claims'] as const;
+export const SCREENS = ['landing', 'users', 'recipes', 'import', 'collections', 'claims', 'inbox'] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /** What each role may open. */
 export const CAN_SEE: Record<Role, readonly Screen[]> = {
   owner: SCREENS,
   editor: ['landing', 'recipes', 'import', 'collections'],
-  support: ['users', 'recipes', 'claims'],
+  support: ['users', 'recipes', 'claims', 'inbox'],
   analyst: ['landing', 'users'],
 };
 
-/** What each role may change. Analysts change nothing; Support only claims and users. */
+/** What each role may change. Analysts change nothing; Support only claims, users and the inbox. */
 export const CAN_EDIT: Record<Role, readonly Screen[]> = {
   owner: SCREENS,
   editor: ['recipes', 'import', 'collections'],
-  support: ['users', 'claims'],
+  support: ['users', 'claims', 'inbox'],
   analyst: [],
 };
 

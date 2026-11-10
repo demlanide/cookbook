@@ -6,6 +6,7 @@ import type { ImportDeps } from '../import/pipeline';
 import type { StripeLike } from '../routes/billing';
 
 import type { AdminEnv, Screen } from './auth';
+import { unreadThreads } from './inbox-data';
 import { Layout } from './ui';
 
 /** What every admin screen gets. */
@@ -18,7 +19,7 @@ export type AdminDeps = {
   fetchCover?: import('../covers').FetchCover;
 };
 
-/** Counts on the side menu: open claims (new or in review). */
+/** Counts on the side menu: open claims (new or in review), reported recipes, unread mail. */
 export function navBadges(db: Db): Partial<Record<Screen, number>> {
   const open = (
     db.prepare(`SELECT count(*) AS n FROM creator_requests WHERE status IN ('new', 'pending', 'in_review')`).get() as {
@@ -31,7 +32,13 @@ export function navBadges(db: Db): Partial<Record<Screen, number>> {
       n: number;
     }
   ).n;
-  return { ...(open ? { claims: open } : {}), ...(reported ? { recipes: reported } : {}) };
+  // Open conversations in the inbox with something nobody has read.
+  const unread = unreadThreads(db);
+  return {
+    ...(open ? { claims: open } : {}),
+    ...(reported ? { recipes: reported } : {}),
+    ...(unread ? { inbox: unread } : {}),
+  };
 }
 
 /** Renders a screen inside the admin shell. */

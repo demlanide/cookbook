@@ -24,7 +24,9 @@ export const emailConfigured = () => !!(process.env.AWS_ACCESS_KEY_ID && process
  */
 export const sendEmail: SendEmail = async (to, subject, text, opts) => {
   if (!emailConfigured()) {
-    console.log(`\n[email to ${to}${opts?.from ? ` from ${opts.from}` : ''}${opts?.replyTo ? `, reply to ${opts.replyTo}` : ''}] ${subject}\n${text}\n`);
+    console.log(
+      `\n[email to ${to}${opts?.from ? ` from ${opts.from}` : ''}${opts?.replyTo ? `, reply to ${opts.replyTo}` : ''}] ${subject}\n${text}\n`,
+    );
     return;
   }
   const region = process.env.AWS_REGION ?? 'us-east-2';

@@ -33,7 +33,8 @@ export const mailboxAddress = (m: Mailbox) => `${m}@${MAIL_DOMAIN()}`;
 export type ThreadStatus = 'open' | 'archived' | 'spam';
 export const THREAD_STATUSES: ThreadStatus[] = ['open', 'archived', 'spam'];
 
-export type Attachment = { name: string; type: string; size: number; file: string };
+/** A kept attachment; `cid` when the HTML shows it inline (src="cid:…"). */
+export type Attachment = { name: string; type: string; size: number; file: string; cid?: string };
 
 export type Thread = {
   id: string;
@@ -95,7 +96,10 @@ const toThread = (r: ThreadRow): Thread => ({
 
 // ---------- reading ----------
 
-export function listThreads(db: Db, f: { status: ThreadStatus; mailbox?: Mailbox | null; q?: string | null }): Thread[] {
+export function listThreads(
+  db: Db,
+  f: { status: ThreadStatus; mailbox?: Mailbox | null; q?: string | null },
+): Thread[] {
   const where = ['status = ?'];
   const args: unknown[] = [f.status];
   if (f.mailbox) {
@@ -104,7 +108,9 @@ export function listThreads(db: Db, f: { status: ThreadStatus; mailbox?: Mailbox
   }
   if (f.q?.trim()) {
     const like = `%${f.q.trim().replace(/[%_\\]/g, (ch) => `\\${ch}`)}%`;
-    where.push(`(subject LIKE ? ESCAPE '\\' OR counterpart LIKE ? ESCAPE '\\' OR counterpart_name LIKE ? ESCAPE '\\' OR snippet LIKE ? ESCAPE '\\')`);
+    where.push(
+      `(subject LIKE ? ESCAPE '\\' OR counterpart LIKE ? ESCAPE '\\' OR counterpart_name LIKE ? ESCAPE '\\' OR snippet LIKE ? ESCAPE '\\')`,
+    );
     args.push(like, like, like, like);
   }
   const rows = db
@@ -130,7 +136,9 @@ export function inboxCounts(db: Db) {
 }
 
 export function unreadThreads(db: Db): number {
-  return (db.prepare(`SELECT count(*) AS n FROM mail_threads WHERE status = 'open' AND unread = 1`).get() as { n: number }).n;
+  return (
+    db.prepare(`SELECT count(*) AS n FROM mail_threads WHERE status = 'open' AND unread = 1`).get() as { n: number }
+  ).n;
 }
 
 export function getThread(db: Db, id: string): Thread | null {
@@ -215,7 +223,14 @@ export function setThreadStatus(db: Db, admin: Admin, id: string, status: Thread
   if (!t) return false;
   if (t.status === status) return true;
   db.prepare('UPDATE mail_threads SET status = ? WHERE id = ?').run(status, id);
-  audit(db, admin, `Mail thread ${status === 'open' ? 'reopened' : status === 'spam' ? 'marked spam' : 'archived'}`, { type: 'mail_thread', id }, { status: t.status }, { status });
+  audit(
+    db,
+    admin,
+    `Mail thread ${status === 'open' ? 'reopened' : status === 'spam' ? 'marked spam' : 'archived'}`,
+    { type: 'mail_thread', id },
+    { status: t.status },
+    { status },
+  );
   return true;
 }
 
@@ -224,7 +239,11 @@ export const replySubject = (s: string) => (/^\s*re:/i.test(s) ? s.trim() : `Re:
 
 /** “On Nov 9, 2026, Maya <maya@x.com> wrote:” and the text, each line quoted. */
 function quoted(m: Message): string {
-  const when = new Date(m.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+  const when = new Date(m.createdAt).toLocaleString('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  });
   const who = m.fromName ? `${m.fromName} <${m.fromAddr}>` : m.fromAddr;
   const body = (m.text ?? htmlToText(m.html ?? '')).trimEnd();
   return `On ${when} UTC, ${who} wrote:\n${body
@@ -253,7 +272,8 @@ export async function replyToThread(
   if (!last) return { ok: false, error: 'Nothing to reply to' };
   const to = last.replyTo ?? last.fromAddr;
   const subject = replySubject(last.subject || t.subject);
-  const prevRefs = (db.prepare('SELECT refs FROM mail_messages WHERE id = ?').get(last.id) as { refs: string | null }).refs;
+  const prevRefs = (db.prepare('SELECT refs FROM mail_messages WHERE id = ?').get(last.id) as { refs: string | null })
+    .refs;
   const headers: Record<string, string> = {};
   if (last.messageId) {
     headers['In-Reply-To'] = last.messageId;
@@ -276,7 +296,18 @@ export async function replyToThread(
     db.prepare(
       `INSERT INTO mail_messages (id, thread_id, direction, ses_id, refs, from_addr, from_name, to_addrs, subject, text_body, admin_id, created_at)
        VALUES (?, ?, 'out', ?, ?, ?, 'Dinner Shelf', ?, ?, ?, ?, ?)`,
-    ).run(id, threadId, sesId || null, headers.References ?? null, mailboxAddress(t.mailbox), to, subject, full, admin.id, at);
+    ).run(
+      id,
+      threadId,
+      sesId || null,
+      headers.References ?? null,
+      mailboxAddress(t.mailbox),
+      to,
+      subject,
+      full,
+      admin.id,
+      at,
+    );
     db.prepare(`UPDATE mail_threads SET last_at = ?, snippet = ?, unread = 0, status = 'open' WHERE id = ?`).run(
       at,
       snippetOf(`You: ${body}`),
@@ -331,19 +362,21 @@ const normSubject = (s: string) =>
 function findThread(db: Db, mailbox: Mailbox, from: string, subject: string, refs: string[]): string | null {
   for (const ref of refs) {
     const byId = db.prepare('SELECT thread_id FROM mail_messages WHERE message_id = ? LIMIT 1').get(ref) as
-      | { thread_id: string }
-      | undefined;
+      { thread_id: string } | undefined;
     if (byId) return byId.thread_id;
     // Our replies are known by SES's id, the local part of the Message-ID SES gave them.
     const local = ref.replace(/^</, '').split('@')[0];
     const bySes = local
-      ? (db.prepare('SELECT thread_id FROM mail_messages WHERE ses_id = ? LIMIT 1').get(local) as { thread_id: string } | undefined)
+      ? (db.prepare('SELECT thread_id FROM mail_messages WHERE ses_id = ? LIMIT 1').get(local) as
+          { thread_id: string } | undefined)
       : undefined;
     if (bySes) return bySes.thread_id;
   }
   const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
   const recent = db
-    .prepare(`SELECT id, subject FROM mail_threads WHERE mailbox = ? AND counterpart = ? AND last_at >= ? ORDER BY last_at DESC`)
+    .prepare(
+      `SELECT id, subject FROM mail_threads WHERE mailbox = ? AND counterpart = ? AND last_at >= ? ORDER BY last_at DESC`,
+    )
     .all(mailbox, from, since) as { id: string; subject: string }[];
   const want = normSubject(subject);
   return recent.find((t) => normSubject(t.subject) === want)?.id ?? null;
@@ -371,7 +404,9 @@ export async function ingestEmail(
   const replyTo = first(email.replyTo);
   const counterpart = replyTo?.address ?? from.address;
   const subject = (email.subject ?? '').trim() || '(no subject)';
-  const refs = [email.inReplyTo, ...(email.references ?? '').split(/\s+/)].filter((r): r is string => !!r && r.length > 2);
+  const refs = [email.inReplyTo, ...(email.references ?? '').split(/\s+/)].filter(
+    (r): r is string => !!r && r.length > 2,
+  );
   const html = email.html?.trim() || null;
   const text = email.text?.trim() || (html ? htmlToText(html) : null);
 
@@ -381,10 +416,19 @@ export async function ingestEmail(
   writeFileSync(path.join(dir, `${id}.eml`), raw);
   const attachments: Attachment[] = email.attachments.map((a, i) => {
     const bytes =
-      typeof a.content === 'string' ? Buffer.from(a.content, a.encoding === 'base64' ? 'base64' : 'utf8') : Buffer.from(a.content as ArrayBuffer);
+      typeof a.content === 'string'
+        ? Buffer.from(a.content, a.encoding === 'base64' ? 'base64' : 'utf8')
+        : Buffer.from(a.content as ArrayBuffer);
     const file = `${id}/${i}-${safeName(a.filename ?? `attachment-${i + 1}`)}`;
     writeFileSync(path.join(dir, file), bytes);
-    return { name: a.filename ?? `attachment-${i + 1}`, type: a.mimeType || 'application/octet-stream', size: bytes.length, file };
+    const cid = a.contentId?.replace(/^<|>$/g, '');
+    return {
+      name: a.filename ?? `attachment-${i + 1}`,
+      type: a.mimeType || 'application/octet-stream',
+      size: bytes.length,
+      file,
+      ...(cid ? { cid } : {}),
+    };
   });
 
   let threadId = '';
@@ -401,7 +445,17 @@ export async function ingestEmail(
       db.prepare(
         `INSERT INTO mail_threads (id, mailbox, subject, counterpart, counterpart_name, status, unread, snippet, created_at, last_at)
          VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
-      ).run(threadId, mailbox, subject, counterpart, (replyTo ?? from).name, spam ? 'spam' : 'open', snippetOf(text ?? ''), receivedAt, receivedAt);
+      ).run(
+        threadId,
+        mailbox,
+        subject,
+        counterpart,
+        (replyTo ?? from).name,
+        spam ? 'spam' : 'open',
+        snippetOf(text ?? ''),
+        receivedAt,
+        receivedAt,
+      );
     }
     db.prepare(
       `INSERT INTO mail_messages (id, thread_id, direction, source_key, message_id, refs, from_addr, from_name, reply_to, to_addrs, cc_addrs,
@@ -440,7 +494,9 @@ export type MailSource = {
 export function s3Source(bucket: string): MailSource {
   const call = async (method: 'GET' | 'DELETE', key: string, query: Record<string, string> = {}) => {
     const { region, accessKeyId, secretAccessKey } = awsCreds();
-    const url = new URL(`https://${bucket}.s3.${region}.amazonaws.com/${key.split('/').map(encodeURIComponent).join('/')}`);
+    const url = new URL(
+      `https://${bucket}.s3.${region}.amazonaws.com/${key.split('/').map(encodeURIComponent).join('/')}`,
+    );
     for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
     const headers = signAws({
       method,
@@ -453,7 +509,8 @@ export function s3Source(bucket: string): MailSource {
       secretAccessKey,
     });
     const res = await fetch(url, { method, headers, signal: AbortSignal.timeout(30_000) });
-    if (!res.ok && !(method === 'DELETE' && res.status === 404)) throw new Error(`S3 ${method} ${key || '(list)'}: ${res.status} ${await res.text()}`);
+    if (!res.ok && !(method === 'DELETE' && res.status === 404))
+      throw new Error(`S3 ${method} ${key || '(list)'}: ${res.status} ${await res.text()}`);
     return res;
   };
   return {
@@ -474,7 +531,12 @@ export function s3Source(bucket: string): MailSource {
 }
 
 const decodeXml = (s: string) =>
-  s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
 
 let polling: Promise<number> | null = null;
 

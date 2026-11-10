@@ -15,10 +15,12 @@ import {
   tooManyTries,
   type AdminEnv,
 } from './auth';
+import { startInboxPolling } from './inbox-data';
 import type { AdminDeps } from './page';
 import { claimsRoutes } from './pages/claims';
 import { collectionsRoutes } from './pages/collections';
 import { importRoutes } from './pages/import';
+import { inboxRoutes } from './pages/inbox';
 import { landingRoutes } from './pages/landing';
 import { recipesRoutes } from './pages/recipes';
 import { usersRoutes } from './pages/users';
@@ -29,12 +31,13 @@ const LOGO = readFileSync(new URL('./static/logo.svg', import.meta.url), 'utf8')
 
 /**
  * The admin panel (admin.dinnershelf.com → this server under /admin): password sign-in, then the
- * six screens of the spec, each limited to the roles that may see it.
+ * six screens of the spec and the team inbox, each limited to the roles that may see it.
  */
 export function adminApp(deps: AdminDeps) {
   const { db } = deps;
   bootstrapOwner(db);
   backfillRcpIds(db);
+  startInboxPolling(db, deps.dataDir);
   const app = new Hono<AdminEnv>();
 
   app.get('/admin/static/logo.svg', (c) =>
@@ -78,7 +81,15 @@ export function adminApp(deps: AdminDeps) {
     return first ? c.redirect(`/admin/${first}`) : c.text('No screens for your role.', 403);
   });
 
-  for (const routes of [landingRoutes, usersRoutes, recipesRoutes, importRoutes, collectionsRoutes, claimsRoutes]) {
+  for (const routes of [
+    landingRoutes,
+    usersRoutes,
+    recipesRoutes,
+    importRoutes,
+    collectionsRoutes,
+    claimsRoutes,
+    inboxRoutes,
+  ]) {
     app.route('/', routes(deps));
   }
   return app;

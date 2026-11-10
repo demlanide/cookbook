@@ -12,11 +12,12 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
-    "@hono/node-server": "^2.1.6",
     "@dinnershelf/shared": "workspace:*",
+    "@hono/node-server": "^2.1.6",
     "better-sqlite3": "^12.11.1",
     "hono": "^4.13.16",
     "jose": "^6.2.15",
+    "postal-mime": "4.1.4",
     "stripe": "^23.1.0",
     "zod": "^4.6.7"
   },

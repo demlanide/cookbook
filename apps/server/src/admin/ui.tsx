@@ -72,6 +72,12 @@ const NAV: { group: string; items: { screen: Screen; href: string; label: string
         label: 'Creator claims',
         icon: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
       },
+      {
+        screen: 'inbox',
+        href: '/admin/inbox',
+        label: 'Inbox',
+        icon: 'M3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5zM3.5 7l8.5 6 8.5-6',
+      },
     ],
   },
 ];
@@ -246,6 +252,9 @@ const PILL_TONE: Record<string, [string, string]> = {
   new: [C.bad, C.badBg],
   refunded: [C.bad, C.badBg],
   unverified: [C.bad, C.badBg],
+  open: [C.good, C.goodBg],
+  archived: [C.muted, C.surface],
+  spam: [C.bad, C.badBg],
 };
 
 /** Status pill: green for live/done, amber for in-between, red for failed/new; grey otherwise. */

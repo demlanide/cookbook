@@ -398,6 +398,47 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX link_imports_open ON link_imports (status) WHERE status != 'done';
   `,
+  `
+  -- The admin inbox: email to the addresses the legal pages name (support@, privacy@, …), received
+  -- by Amazon SES, and the replies sent from the admin. A thread is one conversation with one person.
+  CREATE TABLE mail_threads (
+    id TEXT PRIMARY KEY NOT NULL,
+    mailbox TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    counterpart TEXT NOT NULL,
+    counterpart_name TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    unread INTEGER NOT NULL DEFAULT 1,
+    snippet TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    last_at TEXT NOT NULL
+  );
+  CREATE INDEX mail_threads_list ON mail_threads (status, mailbox, last_at);
+  CREATE TABLE mail_messages (
+    id TEXT PRIMARY KEY NOT NULL,
+    thread_id TEXT NOT NULL REFERENCES mail_threads (id) ON DELETE CASCADE,
+    direction TEXT NOT NULL,
+    source_key TEXT UNIQUE,
+    message_id TEXT,
+    ses_id TEXT,
+    refs TEXT,
+    from_addr TEXT NOT NULL,
+    from_name TEXT,
+    reply_to TEXT,
+    to_addrs TEXT NOT NULL,
+    cc_addrs TEXT,
+    subject TEXT NOT NULL,
+    text_body TEXT,
+    html_body TEXT,
+    attachments TEXT NOT NULL DEFAULT '[]',
+    spam INTEGER NOT NULL DEFAULT 0,
+    admin_id TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX mail_messages_thread ON mail_messages (thread_id, created_at);
+  CREATE INDEX mail_messages_mid ON mail_messages (message_id);
+  CREATE INDEX mail_messages_ses ON mail_messages (ses_id);
+  `,
 ];
 
 export function openDb(file: string): Db {

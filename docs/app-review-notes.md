@@ -8,8 +8,8 @@ Replace `<6-digit code>` with `DS_REVIEW_CODE` from the server, and `<model>`, `
 Thank you for the review. Answers to each point:
 
 1. SCREEN RECORDING
-Recorded on iPhone <model>, iOS <version>: <video link>
-It starts at launch and shows: sign-in (Sign in with Apple and the demo account), importing a recipe from a link, cook mode, the meal planner and groceries, Discover with Report and "Hide recipes from <creator>", Premium (Stripe Checkout and Cancel subscription), and Delete account.
+Recorded on iPhone 15 Pro Max, iOS 26.7.2: <video link>
+It starts at launch and shows: creating an account and signing in by email (the demo account), Discover and an Edit, reporting a recipe and "Hide recipes from <creator>", saving from Discover, importing a recipe from a link (with the AI consent screen), cook mode with a timer, the meal planner and groceries, Premium (Manage subscription opens Stripe's customer portal; the paywall), Delete account, and signing in again.
 
 2. PURPOSE AND AUDIENCE
 Dinner Shelf is for home cooks who find recipes on TikTok, Instagram, YouTube and recipe sites and lose them in screenshots and bookmarks. It turns a link, screenshot or cookbook photo into a clean recipe (ingredients and steps, no ads), then helps cook it step by step with timers, plan the week's meals with calorie estimates, and shop with one combined grocery list.
@@ -21,7 +21,7 @@ Demo account, Premium already active:
 - Email: review@dinnershelf.com
 - Code: <6-digit code> (fixed code, no email is sent)
 No sample files are needed. Things to try:
-a. Library › paste https://www.allrecipes.com/recipe/24074/alysias-basic-meat-lasagna/ › Import
+a. Library › paste https://natashaskitchen.com/soft-dinner-rolls-recipe/ › Import
 b. Safari › any recipe page › Share › Dinner Shelf
 c. Open a recipe › Start cooking
 d. Meals › add a recipe to a day › Groceries

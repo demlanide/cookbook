@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
+import { parseRecipeUrl, SOURCE_LABEL, type ImportResponse, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
 
 import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Plus, Warning } from '@/components/icons';
 import { useAiConsent } from '@/components/ai-consent';
@@ -18,6 +18,7 @@ import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { importFromLink, OfflineError } from '@/lib/api';
+import { finishInBackground } from '@/lib/import-finish';
 import { collectionsLabel, recipeMeta, sourceLabel } from '@/lib/format';
 import { publishImport } from '@/lib/discover';
 import { saveCoverImage } from '@/lib/images';
@@ -81,6 +82,19 @@ export default function ImportScreen() {
   };
   // Ignore a server answer that arrives after the person moved on to another link.
   const runId = useRef(0);
+  // The link being read right now. Closing the screen doesn't drop it: it's saved when it's ready.
+  const inflight = useRef<{ url: string; reading: Promise<ImportResponse> } | null>(null);
+  const pickedNow = useRef(picked);
+  useEffect(() => {
+    pickedNow.current = picked;
+  }, [picked]);
+  useEffect(
+    () => () => {
+      const f = inflight.current;
+      if (f) finishInBackground(db, f.url, f.reading, [...pickedNow.current]);
+    },
+    [db],
+  );
   // Nothing goes to the AI before the person allows it.
   const ai = useAiConsent();
 
@@ -112,8 +126,11 @@ export default function ImportScreen() {
     }
     if (id !== runId.current) return;
     setPhase({ kind: 'reading', url });
+    const reading = importFromLink(url);
+    inflight.current = { url, reading };
     try {
-      const res = await importFromLink(url);
+      const res = await reading;
+      if (inflight.current?.reading === reading) inflight.current = null;
       if (id !== runId.current) return;
       if (!res.ok && res.error === 'limit') {
         await queueLink(db, url);
@@ -134,6 +151,7 @@ export default function ImportScreen() {
         setPhase({ kind: 'found', draft: res.draft, thumbnailUrl: res.thumbnailUrl, shared: res.shared });
       }
     } catch (err) {
+      if (inflight.current?.reading === reading) inflight.current = null;
       if (id !== runId.current) return;
       setPhase({ kind: 'error', problem: err instanceof OfflineError ? 'offline' : 'failed', url });
     }
@@ -162,6 +180,8 @@ export default function ImportScreen() {
   };
 
   const clear = () => {
+    // Clearing the link is the way to stop it; closing the screen keeps it going.
+    inflight.current = null;
     runId.current++;
     setText('');
     setPhase({ kind: 'idle' });
@@ -206,7 +226,7 @@ export default function ImportScreen() {
     <View style={[styles.screen, { paddingTop: 8 }]}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={10}>
-          <Text style={styles.cancel}>Cancel</Text>
+          <Text style={styles.cancel}>{busy ? 'Close' : 'Cancel'}</Text>
         </Pressable>
         <Eyebrow>New recipe</Eyebrow>
         <View style={{ width: 52 }} />
@@ -365,7 +385,7 @@ export default function ImportScreen() {
                 </View>
               </>
             )}
-            {phase.kind === 'reading' && <Reading url={phase.url} />}
+            {phase.kind === 'reading' && <Reading url={phase.url} into={pickedNames} />}
             {phase.kind === 'found' && <Found draft={phase.draft} thumbnailUrl={phase.thumbnailUrl} />}
             {phase.kind === 'error' && <Problem problem={phase.problem} />}
             {phase.kind === 'duplicate' && <Duplicate existing={phase.existing} />}
@@ -499,7 +519,7 @@ const READING_HINTS: [after: number, label: string][] = [
   [45, 'Almost there. Videos take a minute'],
 ];
 
-function Reading({ url }: { url: string }) {
+function Reading({ url, into }: { url: string; into: string[] }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -515,6 +535,10 @@ function Reading({ url }: { url: string }) {
         <Text style={styles.status}>{hint}…</Text>
         <Text style={type.small} numberOfLines={2}>
           {url.replace(/^https:\/\/(www\.)?/, '')}
+        </Text>
+        <Text style={[type.small, { color: color.body, paddingTop: 2 }]}>
+          You can close this. We’ll save it to your Library{into.length ? ` and ${collectionsLabel(into)}` : ''} when it’s
+          ready.
         </Text>
       </View>
     </View>

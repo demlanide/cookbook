@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../app';
 import { openDb } from '../db';
+import { ensureGiftPremium } from '../plan';
 import type { StripeLike } from './billing';
 
 const SECRET = 'whsec_test_secret';
@@ -166,6 +167,19 @@ describe('billing', () => {
     expect(stripe.billingPortal.sessions.create).toHaveBeenLastCalledWith(
       expect.not.objectContaining({ flow_data: expect.anything() }),
     );
+  });
+
+  it('opens Stripe for Premium given without it, keeping the gift', async () => {
+    const { app, db, stripe, auth } = setup();
+    const userId = (db.prepare('SELECT id FROM users').get() as { id: string }).id;
+    ensureGiftPremium(db, userId);
+    const res = await app.request('/billing/portal', { method: 'POST', headers: auth });
+    expect(await res.json()).toMatchObject({ ok: true, url: 'https://billing.stripe.com/p/1' });
+    expect(stripe.customers.create).toHaveBeenCalledTimes(1);
+    expect(db.prepare('SELECT status, stripe_customer_id FROM subscriptions').get()).toEqual({
+      status: 'active',
+      stripe_customer_id: 'cus_1',
+    });
   });
 
   it('sends people back to the app after paying', async () => {

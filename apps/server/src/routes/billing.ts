@@ -176,19 +176,29 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
       .prepare('SELECT stripe_customer_id, stripe_subscription_id FROM subscriptions WHERE user_id = ?')
       .get(c.get('user').id) as
       { stripe_customer_id: string | null; stripe_subscription_id: string | null } | undefined;
-    if (!row?.stripe_customer_id) return c.json({ ok: false, message: 'No subscription yet' }, 404);
+    // Premium given without Stripe (the App Review account): a customer of its own, so Stripe's page
+    // opens like for everyone instead of an error. The gift itself stays as it is.
+    let customer = row?.stripe_customer_id ?? null;
+    if (!customer) {
+      const user = c.get('user');
+      customer = (await stripe!.customers.create({ email: user.email ?? undefined, metadata: { userId: user.id } })).id;
+      db.prepare(
+        `INSERT INTO subscriptions (user_id, stripe_customer_id, status, updated_at) VALUES (?, ?, 'none', ?)
+         ON CONFLICT (user_id) DO UPDATE SET stripe_customer_id = excluded.stripe_customer_id`,
+      ).run(user.id, customer, new Date().toISOString());
+    }
     const body = (await c.req.json().catch(() => null)) as { flow?: string } | null;
     const returnUrl = `${config.publicUrl}/billing/return?status=portal`;
     // "Cancel subscription" in the app opens Stripe straight on the cancel step.
-    const cancel = body?.flow === 'cancel' && row.stripe_subscription_id;
+    const cancel = body?.flow === 'cancel' && row?.stripe_subscription_id;
     const session = await stripe!.billingPortal.sessions.create({
-      customer: row.stripe_customer_id,
+      customer,
       return_url: returnUrl,
       ...(cancel
         ? {
             flow_data: {
               type: 'subscription_cancel',
-              subscription_cancel: { subscription: row.stripe_subscription_id! },
+              subscription_cancel: { subscription: row!.stripe_subscription_id! },
               after_completion: { type: 'redirect', redirect: { return_url: returnUrl } },
             },
           }

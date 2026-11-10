@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+
+import { findConflicts } from './dietary';
+import type { Ingredient } from './recipe';
+
+const ing = (...names: string[]): Ingredient[] => names.map((name) => ({ name, quantity: 1, unit: '' }));
+const ids = (names: string[], diet: 'vegan' | 'vegetarian' | 'pescatarian') =>
+  findConflicts(ing(...names), { diets: [diet], allergies: [] }).map((c) => c.id);
+
+describe('diet rules', () => {
+  it('know meat by its cut, not just the animal', () => {
+    for (const name of ['Cote de boeuf', 'Chuck roast, cut into cubes', 'Ribeye steaks', 'Lamb shank', 'Beef tallow', 'Chicken thighs'])
+      expect(ids([name], 'vegetarian')).toEqual(['vegetarian']);
+  });
+
+  it('know fish by its name', () => {
+    for (const name of ['Monkfish fillet', 'Sea bream fillet, skin off', 'Branzino', 'Smoked lox', 'Hake'])
+      expect(ids([name], 'vegan')).toEqual(['vegan']);
+  });
+
+  it('let plant foods through', () => {
+    expect(ids(['Red lentils', 'Butternut squash', 'Cauliflower steaks', 'Coconut milk', 'Solero tomatoes'], 'vegan')).toEqual([]);
+    expect(ids(['Cauliflower wings', 'Goat cheese', "Goat's milk yogurt"], 'vegetarian')).toEqual([]);
+  });
+
+  it('leave fish to pescatarians', () => {
+    expect(ids(['Monkfish fillet'], 'pescatarian')).toEqual([]);
+    expect(ids(['Chuck roast'], 'pescatarian')).toEqual(['pescatarian']);
+  });
+});

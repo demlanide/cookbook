@@ -38,7 +38,7 @@ export type DietaryPrefs = { diets: Diet[]; allergies: Allergen[] };
 type Rule = { hit: RegExp; safe?: RegExp };
 
 const SHELLFISH: Rule = {
-  hit: /\b(shrimps?|prawns?|crabs?|crabmeat|lobsters?|scallops?|mussels?|clams?|oysters?|crawfish|crayfish|langoustines?|shellfish|squid|calamari|octopus)\b/,
+  hit: /\b(shrimps?|prawns?|crabs?|crabmeat|lobsters?|scallops?|mussels?|clams?|oysters?|crawfish|crayfish|langoustines?|scampi|cockles?|whelks?|shellfish|squid|calamari|octopus)\b/,
   safe: /\boyster mushrooms?\b/g,
 };
 
@@ -66,15 +66,15 @@ const ALLERGEN_RULES: Record<Allergen, Rule> = {
 };
 
 const VEGGIE_SAFE =
-  /\b(vegan|vegetarian|plant[- ]based|meatless|veggie|meat[- ]free)\s+[a-z]+(\s+[a-z]+)?|\b(cauliflower|mushroom|tofu|celeriac) steaks?\b/g;
+  /\b(vegan|vegetarian|plant[- ]based|meatless|veggie|meat[- ]free)\s+[a-z]+(\s+[a-z]+)?|\b(cauliflower|mushroom|tofu|celeriac|jackfruit|seitan|eggplant|cabbage) (steaks?|wings?|jerky|bacon|ribs?)\b|\bgoat'?s? (cheese|milk|curd|yogh?urt|butter|feta)\b/g;
 
 const MEAT: Rule = {
-  hit: /\b(chicken|beef|pork|bacon|ham|lamb|mutton|turkey|veal|duck|goose|venison|sausages?|chorizo|salami|pepperoni|prosciutto|pancetta|guanciale|mince|steaks?|ribs?|brisket|meatballs?|gelatine?|lard|birria|carnitas|pastrami|hot dogs?|bratwurst|oxtail|bone broth)\b/,
+  hit: /\b(chicken|beef|boeuf|pork|bacon|ham|lamb|mutton|turkey|veal|duck|goose|venison|rabbit|quail|pheasant|bison|goat|sausages?|chorizo|salami|pepperoni|prosciutto|pancetta|guanciale|kielbasa|andouille|mortadella|soppressata|bresaola|speck|n'?duja|merguez|mince|steaks?|ribs?|ribeye|rib[- ]eye|sirloin|tenderloin|filet mignon|flank|chuck|short rib|shank|brisket|oxtail|meatballs?|drumsticks?|thighs?|wings?|giblets|liver|tripe|bone marrow|gelatine?|lard|tallow|suet|schmaltz|drippings?|birria|carnitas|pastrami|corned|jerky|hot dogs?|bratwurst|bone broth)\b/,
   safe: VEGGIE_SAFE,
 };
 
 const FISH: Rule = {
-  hit: /\b(fish|salmon|tuna|cod|haddock|halibut|tilapia|trout|mackerel|sardines?|anchov(y|ies)|sea bass|snapper|swordfish|mahi|pollock|herring|catfish|caviar|roe|bonito|dashi|worcestershire)\b/,
+  hit: /\b(fish|salmon|lox|gravlax|tuna|cod|haddock|halibut|tilapia|trout|char|mackerel|sardines?|anchov(y|ies)|sea bass|bass|branzino|bream|monkfish|hake|turbot|sole|plaice|perch|pike|carp|eel|barramundi|grouper|snapper|swordfish|mahi|pollock|herring|kippers?|catfish|caviar|roe|ikura|bottarga|bonito|katsuobushi|dashi|worcestershire)\b/,
   safe: VEGGIE_SAFE,
 };
 

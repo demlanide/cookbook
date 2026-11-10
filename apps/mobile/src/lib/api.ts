@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-import type { FoodEstimate, ImportResponse, Ingredient, Nutrition, Step } from '@dinnershelf/shared';
+import type { FoodEstimate, ImportJob, ImportResponse, Ingredient, Nutrition, Step } from '@dinnershelf/shared';
 
 import { identityHeaders } from './session';
 
@@ -49,6 +49,31 @@ async function post<T>(path: string, body: unknown, timeoutMs: number): Promise<
     return { status: res.status, json: (await res.json().catch(() => null)) as T | null };
   } catch (err) {
     if (ctrl.signal.aborted) return { status: 504, json: null };
+    throw new OfflineError(err instanceof Error ? err.message : String(err));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Hands a link to the server to read on its own; the answer is a job to come back for. */
+export async function startImportJob(url: string): Promise<ImportJob> {
+  const { status, json } = await post<{ ok: boolean; job?: ImportJob }>('/import/jobs', { url }, 20_000);
+  if (status !== 200 || !json?.job) throw new OfflineError(`HTTP ${status}`);
+  return json.job;
+}
+
+/** Where a handed-over link is; null when the server doesn't know it (finished long ago). */
+export async function getImportJob(id: string): Promise<ImportJob | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const res = await fetch(`${API_URL}/import/jobs/${id}`, { headers: await identityHeaders(), signal: ctrl.signal });
+    if (res.status === 404) return null;
+    const json = (await res.json().catch(() => null)) as { job?: ImportJob } | null;
+    if (!res.ok || !json?.job) throw new OfflineError(`HTTP ${res.status}`);
+    return json.job;
+  } catch (err) {
+    if (err instanceof OfflineError) throw err;
     throw new OfflineError(err instanceof Error ? err.message : String(err));
   } finally {
     clearTimeout(timer);

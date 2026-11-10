@@ -434,6 +434,16 @@ const MIGRATIONS: string[] = [
   -- A video's recipe read from the creator's site: that page, shown as "Full recipe on …".
   ALTER TABLE recipes ADD COLUMN source_recipe_url TEXT;
   `,
+  `
+  -- Links handed to the server to read (POST /import/jobs): saved to the Library when they're ready,
+  -- into these collections, even if the import screen was closed. This phone only, not synced.
+  CREATE TABLE pending_imports (
+    job_id TEXT PRIMARY KEY NOT NULL,
+    url TEXT NOT NULL,
+    collection_ids TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

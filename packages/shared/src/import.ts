@@ -58,3 +58,9 @@ export type SharedRecipeUpdate = {
   author: string | null;
   sourceUrl: string;
 };
+
+/**
+ * A link handed to the server to read on its own: the phone can close and pick the result up later.
+ * `result` is there once `status` is "done" (a recipe, or why there isn't one).
+ */
+export type ImportJob = { id: string; status: 'queued' | 'reading' | 'done'; result?: ImportResponse };

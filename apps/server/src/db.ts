@@ -384,6 +384,20 @@ const MIGRATIONS: string[] = [
   -- The page the recipe was read from when it isn't the post: a video whose caption links to a site.
   ALTER TABLE discover_recipes ADD COLUMN recipe_url TEXT;
   `,
+  `
+  -- Links people handed over to read on the server, so the phone needn't stay open (POST /import/jobs).
+  CREATE TABLE link_imports (
+    id TEXT PRIMARY KEY,
+    subject TEXT NOT NULL,
+    url TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    status TEXT NOT NULL,
+    result TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX link_imports_open ON link_imports (status) WHERE status != 'done';
+  `,
 ];
 
 export function openDb(file: string): Db {

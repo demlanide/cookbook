@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { parseRecipeUrl, SOURCE_LABEL, type ImportResponse, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
+import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
 
 import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Plus, Warning } from '@/components/icons';
 import { useAiConsent } from '@/components/ai-consent';
@@ -17,8 +17,8 @@ import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
-import { importFromLink, OfflineError } from '@/lib/api';
-import { finishInBackground } from '@/lib/import-finish';
+import { OfflineError, startImportJob } from '@/lib/api';
+import { followJob, forgetJob, rememberJob, unfollowJob, waitForJob } from '@/lib/import-jobs';
 import { collectionsLabel, recipeMeta, sourceLabel } from '@/lib/format';
 import { publishImport } from '@/lib/discover';
 import { saveCoverImage } from '@/lib/images';
@@ -82,16 +82,19 @@ export default function ImportScreen() {
   };
   // Ignore a server answer that arrives after the person moved on to another link.
   const runId = useRef(0);
-  // The link being read right now. Closing the screen doesn't drop it: it's saved when it's ready.
-  const inflight = useRef<{ url: string; reading: Promise<ImportResponse> } | null>(null);
+  // The link the server is reading for this screen. Closing the screen doesn't drop it: the
+  // server keeps reading, and the ImportRunner saves it to the Library when it's ready.
+  const inflight = useRef<{ id: string; url: string } | null>(null);
+  const closed = useRef(false);
   const pickedNow = useRef(picked);
   useEffect(() => {
     pickedNow.current = picked;
   }, [picked]);
   useEffect(
     () => () => {
-      const f = inflight.current;
-      if (f) finishInBackground(db, f.url, f.reading, [...pickedNow.current]);
+      closed.current = true;
+      const job = inflight.current;
+      if (job) void rememberJob(db, job.id, job.url, [...pickedNow.current]).finally(() => unfollowJob(job.id));
     },
     [db],
   );
@@ -126,12 +129,27 @@ export default function ImportScreen() {
     }
     if (id !== runId.current) return;
     setPhase({ kind: 'reading', url });
-    const reading = importFromLink(url);
-    inflight.current = { url, reading };
+    let jobId: string | null = null;
     try {
-      const res = await reading;
-      if (inflight.current?.reading === reading) inflight.current = null;
+      const job = await startImportJob(url);
+      let res = job.result ?? null;
+      if (job.status !== 'done') {
+        jobId = job.id;
+        followJob(job.id);
+        inflight.current = { id: job.id, url };
+        await rememberJob(db, job.id, url, [...pickedNow.current]);
+        res = await waitForJob(job.id, () => closed.current || id !== runId.current);
+        // Closed meanwhile: the ImportRunner saves it when it's ready.
+        if (closed.current) return;
+        if (inflight.current?.id === job.id) inflight.current = null;
+        unfollowJob(job.id);
+        await forgetJob(db, job.id);
+      }
       if (id !== runId.current) return;
+      if (!res) {
+        setPhase({ kind: 'error', problem: 'failed', url });
+        return;
+      }
       if (!res.ok && res.error === 'limit') {
         await queueLink(db, url);
         setPhase({ kind: 'limit', url, limit: res.limit ?? 10, resetsAt: res.resetsAt ?? new Date().toISOString() });
@@ -151,7 +169,9 @@ export default function ImportScreen() {
         setPhase({ kind: 'found', draft: res.draft, thumbnailUrl: res.thumbnailUrl, shared: res.shared });
       }
     } catch (err) {
-      if (inflight.current?.reading === reading) inflight.current = null;
+      // The server still has it: leave it to the ImportRunner.
+      if (jobId) unfollowJob(jobId);
+      if (inflight.current?.id === jobId) inflight.current = null;
       if (id !== runId.current) return;
       setPhase({ kind: 'error', problem: err instanceof OfflineError ? 'offline' : 'failed', url });
     }
@@ -180,7 +200,9 @@ export default function ImportScreen() {
   };
 
   const clear = () => {
-    // Clearing the link is the way to stop it; closing the screen keeps it going.
+    // Clearing the link is the way to drop it; closing the screen keeps it going.
+    const job = inflight.current;
+    if (job) void forgetJob(db, job.id);
     inflight.current = null;
     runId.current++;
     setText('');

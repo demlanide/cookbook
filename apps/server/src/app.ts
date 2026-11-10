@@ -6,7 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { logger } from 'hono/logger';
 import { z } from 'zod';
 
-import { Ingredient, Step } from '@dinnershelf/shared';
+import { Ingredient, Step, type ImportResponse } from '@dinnershelf/shared';
 
 import { userForToken, type AppleIdentity } from './auth';
 import { openDb, type Db } from './db';
@@ -18,6 +18,7 @@ import { importRecipe, liveDeps, type ImportDeps } from './import/pipeline';
 import { swapIngredients, type SwapInput, type SwapResult } from './import/swap';
 import { recordImport } from './discover';
 import { canImport, countImport, getPlan, usageSubject } from './plan';
+import { LinkImports } from './link-imports';
 import { bearer } from './routes/account';
 import { accountRoutes } from './routes/account';
 import Stripe from 'stripe';
@@ -157,21 +158,21 @@ export function createApp(deps: AppDeps = {}) {
   /** The plan and this month's imports, signed in or not. */
   app.get('/plan', (c) => c.json({ ok: true, plan: quota(c).plan }));
 
-  app.post('/import', bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
-    const body = ImportBody.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json({ ok: false, error: 'invalid_link', message: 'Send { url }' }, 400);
-    const { subject, plan } = quota(c);
-    if (!canImport(plan)) return c.json(limitReached(plan));
+  /**
+   * Reads a link for someone: the kept recipe when anyone brought this post before, otherwise the
+   * import steps. Counts toward the free imports only when a recipe comes back.
+   */
+  const readLink = async (url: string, subject: string, base: string): Promise<ImportResponse> => {
     // The creator asked us to take it down: not read again, not saved, not counted.
-    if (keptFor(db, body.data.url)?.status === 'removed') return c.json(REMOVED);
+    if (keptFor(db, url)?.status === 'removed') return REMOVED;
     // Someone brought this post before: the kept recipe, at once. It still counts as an import.
-    const known = knownImport(db, body.data.url, (id) => `${origin(c)}${coverRoute(id)}`);
+    const known = knownImport(db, url, (id) => `${base}${coverRoute(id)}`);
     if (known) {
       countImport(db, subject);
       void keepCover(db, dataDir, known.id, known.response.ok ? known.response.thumbnailUrl : null, deps.fetchCover);
-      return c.json(known.response.ok ? { ...known.response, shared: sharedOf(db, known.id) } : known.response);
+      return known.response.ok ? { ...known.response, shared: sharedOf(db, known.id) } : known.response;
     }
-    const result = await importRecipe(body.data.url, withKnownPages(db, importDeps));
+    const result = await importRecipe(url, withKnownPages(db, importDeps));
     // Only a recipe that was actually read counts toward the free imports.
     if (result.ok) countImport(db, subject);
     // Kept for Discover (it only appears there once someone saves it) and for the next person
@@ -179,18 +180,52 @@ export function createApp(deps: AppDeps = {}) {
     const keptId = result.ok ? recordImport(db, result) : null;
     if (result.ok && keptId) {
       // The site page too, so whoever brings the site's link gets this same recipe.
-      rememberLinks(db, [body.data.url, result.draft.source.url ?? '', result.draft.source.recipeUrl ?? ''], keptId);
+      rememberLinks(db, [url, result.draft.source.url ?? '', result.draft.source.recipeUrl ?? ''], keptId);
       // Reached through a new link to a post its creator had taken down.
-      if (keptFor(db, body.data.url)?.status === 'removed') return c.json(REMOVED);
+      if (keptFor(db, url)?.status === 'removed') return REMOVED;
       void keepCover(db, dataDir, keptId, result.thumbnailUrl, deps.fetchCover);
-      return c.json({ ...result, shared: sharedOf(db, keptId) });
+      return { ...result, shared: sharedOf(db, keptId) };
     }
-    if (!result.ok && result.error === 'failed') console.error('import failed', body.data.url, result.message);
+    if (!result.ok && result.error === 'failed') console.error('import failed', url, result.message);
     // The app tells people unsupported sites are logged so support can be added.
-    if (!result.ok && result.error === 'unsupported') {
-      console.warn('import unsupported site', body.data.url, result.message);
-    }
-    return c.json(hideInternals(result));
+    if (!result.ok && result.error === 'unsupported') console.warn('import unsupported site', url, result.message);
+    return hideInternals(result);
+  };
+
+  /** Waits for the answer: the app before build 3. */
+  app.post('/import', bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
+    const body = ImportBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, error: 'invalid_link', message: 'Send { url }' }, 400);
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
+    return c.json(await readLink(body.data.url, subject, origin(c)));
+  });
+
+  /**
+   * Hands a link over to read on the server and answers at once with a job; the phone can close
+   * and ask later (GET /import/jobs/:id). Links still being read count toward the free limit.
+   */
+  const linkImports = new LinkImports(db, readLink);
+  linkImports.resume();
+  app.post('/import/jobs', bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
+    const body = ImportBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, error: 'invalid_link', message: 'Send { url }' }, 400);
+    const { subject, plan } = quota(c);
+    const open = linkImports.openFor(subject);
+    const left = plan.importLimit === null || plan.importsUsed + open < plan.importLimit;
+    // Answers that need no reading are done at once; a known recipe is too, without the queue.
+    const known =
+      !left
+        ? limitReached(plan)
+        : keptFor(db, body.data.url)?.status === 'removed' || knownImport(db, body.data.url, () => '')
+          ? await readLink(body.data.url, subject, origin(c))
+          : undefined;
+    return c.json({ ok: true, job: linkImports.add(subject, body.data.url, origin(c), known) });
+  });
+
+  app.get('/import/jobs/:id', (c) => {
+    const job = linkImports.get(c.req.param('id'));
+    return job ? c.json({ ok: true, job }) : c.json({ ok: false, message: 'No such import' }, 404);
   });
 
   /** Reads a recipe from screenshots or photos of a cookbook page. */

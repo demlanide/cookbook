@@ -2,7 +2,15 @@ import { createHash, createHmac } from 'node:crypto';
 
 import { CODE_TTL_MS } from './auth';
 
-export type SendEmail = (to: string, subject: string, text: string, opts?: { replyTo?: string }) => Promise<void>;
+export type SendOptions = {
+  replyTo?: string;
+  /** Sender instead of DS_EMAIL_FROM, e.g. `Dinner Shelf <support@dinnershelf.com>` for a reply from the admin inbox. */
+  from?: string;
+  /** Extra headers (In-Reply-To, References), at most 15. */
+  headers?: Record<string, string>;
+};
+/** Sends a plain-text email; resolves to SES's message id (nothing when it was only logged). */
+export type SendEmail = (to: string, subject: string, text: string, opts?: SendOptions) => Promise<string | void>;
 
 /** Where creators and rights holders write (the creators page and the claim emails name it); replies to claim emails land here. */
 export const creatorsEmail = () => process.env.DS_CREATORS_EMAIL ?? 'creators@dinnershelf.com';
@@ -16,23 +24,25 @@ export const emailConfigured = () => !!(process.env.AWS_ACCESS_KEY_ID && process
  */
 export const sendEmail: SendEmail = async (to, subject, text, opts) => {
   if (!emailConfigured()) {
-    console.log(`\n[email to ${to}${opts?.replyTo ? `, reply to ${opts.replyTo}` : ''}] ${subject}\n${text}\n`);
+    console.log(`\n[email to ${to}${opts?.from ? ` from ${opts.from}` : ''}${opts?.replyTo ? `, reply to ${opts.replyTo}` : ''}] ${subject}\n${text}\n`);
     return;
   }
   const region = process.env.AWS_REGION ?? 'us-east-2';
+  const headers = Object.entries(opts?.headers ?? {}).map(([Name, Value]) => ({ Name, Value }));
   const body = JSON.stringify({
-    FromEmailAddress: process.env.DS_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
+    FromEmailAddress: opts?.from ?? process.env.DS_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
     Destination: { ToAddresses: [to] },
     ...(opts?.replyTo ? { ReplyToAddresses: [opts.replyTo] } : {}),
     Content: {
       Simple: {
         Subject: { Data: subject, Charset: 'UTF-8' },
         Body: { Text: { Data: text, Charset: 'UTF-8' } },
+        ...(headers.length ? { Headers: headers } : {}),
       },
     },
   });
   const url = new URL(`https://email.${region}.amazonaws.com/v2/email/outbound-emails`);
-  const headers = signAws({
+  const signed = signAws({
     method: 'POST',
     url,
     body,
@@ -42,9 +52,17 @@ export const sendEmail: SendEmail = async (to, subject, text, opts) => {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   });
-  const res = await fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(15_000) });
+  const res = await fetch(url, { method: 'POST', headers: signed, body, signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`SES answered ${res.status}: ${await res.text()}`);
+  return ((await res.json().catch(() => ({}))) as { MessageId?: string }).MessageId;
 };
+
+/** AWS keys and region for the other AWS calls (S3 for the inbox). */
+export const awsCreds = () => ({
+  region: process.env.AWS_REGION ?? 'us-east-2',
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+});
 
 const sha256 = (data: string) => createHash('sha256').update(data, 'utf8').digest('hex');
 const hmac = (key: string | Buffer, data: string) => createHmac('sha256', key).update(data, 'utf8').digest();

@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { ShareBridge } from '@/components/share-bridge';
+import { ImportRunner } from '@/components/import-runner';
 import { SyncRunner } from '@/components/sync-runner';
 import { migrate } from '@/db/migrate';
 import { carryOverDatabase, DATABASE_NAME } from '@/lib/carry-over';
@@ -47,6 +48,7 @@ export default function RootLayout() {
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate} options={{ enableChangeListener: true }}>
       <StatusBar style="dark" />
       <SyncRunner />
+      <ImportRunner />
       <ShareBridge />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
         <Stack.Screen name="(tabs)" />

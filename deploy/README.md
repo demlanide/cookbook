@@ -34,6 +34,72 @@ In the Stripe dashboard (live mode once you're ready, test mode first):
 - Webhook endpoint `https://api.dinnershelf.com/billing/webhook` with events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`; put its signing secret in `STRIPE_WEBHOOK_SECRET`.
 - Settings › Billing › Customer portal: turn on cancelling.
 
+## 4. Email
+
+Two separate paths:
+
+- **Sending** (sign-in codes, creator-request emails) goes through **Amazon SES**, from `hello@dinnershelf.com`.
+  Without AWS keys the server prints sign-in codes to its log, so nobody outside can sign in.
+- **Receiving** at the addresses the legal pages name (hello@, support@, privacy@, legal@, creators@, dmca@)
+  is **Namecheap's email forwarding**: the domain's MX records already point there. SES doesn't receive anything.
+
+### Sending: Amazon SES
+
+All in region **US East (Ohio) `us-east-2`** (`AWS_REGION`); SES settings don't carry across regions.
+
+1. SES › Identities › **Create identity** › Domain `dinnershelf.com`. Easy DKIM, RSA 2048, leave "Publish to Route 53"
+   off and leave custom MAIL FROM off (with Namecheap forwarding the MX records can't be shared; DKIM alone passes DMARC).
+2. Namecheap › Domain List › dinnershelf.com › **Advanced DNS** › add the three CNAME records SES shows.
+   Namecheap adds the domain itself, so the host is only the part before `.dinnershelf.com`:
+   `abc123._domainkey` → `abc123.dkim.amazonses.com`. Also add a TXT record, host `_dmarc`, value `v=DMARC1; p=none;`
+   (Gmail and Yahoo want one). Leave the existing SPF record and the eforward MX records as they are.
+   SES shows the domain as Verified within minutes to a few hours.
+3. SES › Account dashboard › **Request production access**: mail type Transactional, website `https://dinnershelf.com`,
+   use case along the lines of "One-time sign-in codes for our recipe app and replies to creator requests people send us.
+   Only to people who typed their own address; no marketing. Bounces and complaints are watched in the SES console."
+   Until it's granted (usually within a day) SES only delivers to addresses verified in SES.
+4. IAM › Users › Create user `dinnershelf-ses` (no console access) with this inline policy, then
+   Security credentials › Create access key (Application running outside AWS):
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "ses:SendEmail",
+         "Resource": "*",
+         "Condition": { "StringEquals": { "ses:FromAddress": "hello@dinnershelf.com" } }
+       },
+       { "Effect": "Allow", "Action": ["ses:GetAccount", "ses:GetEmailIdentity"], "Resource": "*" }
+     ]
+   }
+   ```
+
+   (The second statement is read-only and only lets the check below show the account and domain status.)
+5. In the server's `.env`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION=us-east-2`, and `DS_ADMIN_EMAIL`
+   (new creator requests are announced there). Restart, then check, sending a test code to yourself:
+
+   ```sh
+   docker compose -f docker-compose.dokploy.yml -p dinnershelf up -d
+   docker compose -f docker-compose.dokploy.yml -p dinnershelf exec server node --import tsx scripts/ses-check.ts you@gmail.com
+   ```
+
+   Locally the same check is `pnpm --filter @dinnershelf/server ses:check you@gmail.com`.
+
+### Receiving: Namecheap forwarding
+
+Namecheap › Domain List › dinnershelf.com › **Redirect Email** (Mail Settings in Advanced DNS must stay on "Email
+Forwarding") › add each alias with the inbox it goes to: `hello`, `support`, `privacy`, `legal`, `creators`, `dmca`.
+Then send a message to each from another address and check it arrives.
+
+Creator-request emails ask people to reply; their replies go to `creators@` (`DS_CREATORS_EMAIL`), and the
+new-request alert to `DS_ADMIN_EMAIL` replies straight to the person who sent it.
+
+To answer *as* support@ and the others from Gmail: SES › SMTP settings › **Create SMTP credentials**, then in Gmail ›
+Settings › Accounts › Send mail as › add the address with server `email-smtp.us-east-2.amazonaws.com`, port 587, TLS,
+and those SMTP credentials. Gmail's confirmation code reaches you through the forwarding. Needs production access first.
+
 ## On a server that already runs Dokploy
 
 Dokploy's Traefik owns ports 80/443 and issues the certificates, so use `docker-compose.dokploy.yml`

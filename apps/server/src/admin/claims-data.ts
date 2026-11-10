@@ -1,5 +1,5 @@
 import { nowIso, type Db } from '../db';
-import { claimEmail, sendEmail, type ClaimEmailKind, type SendEmail } from '../email';
+import { claimEmail, creatorsEmail, sendEmail, type ClaimEmailKind, type SendEmail } from '../email';
 
 import { audit, auditFor } from './audit';
 import type { Admin } from './auth';
@@ -427,7 +427,9 @@ export function applyClaimAction(
       code: c.code,
       note: action === 'note' ? null : note,
     });
-    void mailer(c.email, msg.subject, msg.text).catch((e: unknown) => console.error(`claim email ${c.ref}:`, e));
+    void mailer(c.email, msg.subject, msg.text, { replyTo: creatorsEmail() }).catch((e: unknown) =>
+      console.error(`claim email ${c.ref}:`, e),
+    );
     db.prepare('INSERT INTO claim_events (claim_id, at, admin_id, action, note) VALUES (?, ?, ?, ?, ?)').run(
       id,
       nowIso(),

@@ -7,6 +7,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
+    "ses:check": "tsx scripts/ses-check.ts",
     "test:live": "DS_LIVE=1 vitest run src/import/import.live.test.ts"
   },
   "dependencies": {

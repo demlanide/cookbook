@@ -2,7 +2,10 @@ import { createHash, createHmac } from 'node:crypto';
 
 import { CODE_TTL_MS } from './auth';
 
-export type SendEmail = (to: string, subject: string, text: string) => Promise<void>;
+export type SendEmail = (to: string, subject: string, text: string, opts?: { replyTo?: string }) => Promise<void>;
+
+/** Where creators and rights holders write (the creators page and the claim emails name it); replies to claim emails land here. */
+export const creatorsEmail = () => process.env.DS_CREATORS_EMAIL ?? 'creators@dinnershelf.com';
 
 /** Amazon SES is set up: AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (AWS_REGION optional). */
 export const emailConfigured = () => !!(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY);
@@ -11,15 +14,16 @@ export const emailConfigured = () => !!(process.env.AWS_ACCESS_KEY_ID && process
  * Sends through Amazon SES. Without AWS keys (development) the email is printed to the server log,
  * so sign-in works with no mail provider.
  */
-export const sendEmail: SendEmail = async (to, subject, text) => {
+export const sendEmail: SendEmail = async (to, subject, text, opts) => {
   if (!emailConfigured()) {
-    console.log(`\n[email to ${to}] ${subject}\n${text}\n`);
+    console.log(`\n[email to ${to}${opts?.replyTo ? `, reply to ${opts.replyTo}` : ''}] ${subject}\n${text}\n`);
     return;
   }
   const region = process.env.AWS_REGION ?? 'us-east-2';
   const body = JSON.stringify({
     FromEmailAddress: process.env.DS_EMAIL_FROM ?? 'Dinner Shelf <hello@dinnershelf.com>',
     Destination: { ToAddresses: [to] },
+    ...(opts?.replyTo ? { ReplyToAddresses: [opts.replyTo] } : {}),
     Content: {
       Simple: {
         Subject: { Data: subject, Charset: 'UTF-8' },

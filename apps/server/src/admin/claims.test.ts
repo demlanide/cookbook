@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ImportResponse } from '@dinnershelf/shared';
 
@@ -36,15 +36,16 @@ function recipe(db: Db, slug: string, title: string, author = '@pastaqueen') {
   return db.prepare('SELECT id, rcp_id FROM discover_recipes WHERE id = ?').get(id) as { id: string; rcp_id: string };
 }
 
-let sent: { to: string; subject: string; text: string }[] = [];
+let sent: { to: string; subject: string; text: string; replyTo?: string }[] = [];
 let prev: SendEmail | null = null;
 function captureMail() {
   sent = [];
-  prev = setClaimMailer(async (to, subject, text) => {
-    sent.push({ to, subject, text });
+  prev = setClaimMailer(async (to, subject, text, opts) => {
+    sent.push({ to, subject, text, replyTo: opts?.replyTo });
   });
 }
 afterEach(() => {
+  vi.unstubAllEnvs();
   if (prev) setClaimMailer(prev);
   prev = null;
 });
@@ -119,6 +120,7 @@ describe('creator claims', () => {
     expect(status(db, id)).toEqual({ status: 'in_review', resolution: null, verification: 'pending' });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe('q@pasta.com');
+    expect(sent[0].replyTo).toBe('creators@dinnershelf.com');
     expect(sent[0].text).toContain(getClaim(db, id)!.code);
     expect(sent[0].text).toContain('Please add the code to your bio.');
 
@@ -134,12 +136,13 @@ describe('creator claims', () => {
 
   it('tells the claimant their request arrived, with its reference', async () => {
     const db = openDb(':memory:');
-    const mail: { to: string; subject: string; text: string }[] = [];
+    const mail: { to: string; subject: string; text: string; replyTo?: string }[] = [];
+    vi.stubEnv('DS_ADMIN_EMAIL', 'team@dinnershelf.com');
     const app = createApp({
       db,
       fetchCover: async () => null,
-      sendEmail: async (to, subject, text) => {
-        mail.push({ to, subject, text });
+      sendEmail: async (to, subject, text, opts) => {
+        mail.push({ to, subject, text, replyTo: opts?.replyTo });
       },
     });
     const r = recipe(db, 'feta', 'Feta Pasta');
@@ -153,6 +156,9 @@ describe('creator claims', () => {
     expect(receipt.text).toContain('“Feta Pasta”');
     expect(receipt.text).toContain('You asked us to credit it to @realpastaqueen.');
     expect(receipt.text).toContain('within 72 hours');
+    // Their reply goes to the creators inbox; the team's alert replies straight to them.
+    expect(receipt.replyTo).toBe('creators@dinnershelf.com');
+    expect(mail.find((m) => m.to === 'team@dinnershelf.com')?.replyTo).toBe('me@pasta.com');
   });
 
   it('removes a recipe from Dinner Shelf and every collection, and can stop future imports', async () => {

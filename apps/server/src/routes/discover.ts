@@ -27,7 +27,7 @@ import {
   setFollow,
 } from '../discover';
 import { claimRef } from '../admin/claims-data';
-import { claimEmail, type SendEmail } from '../email';
+import { claimEmail, creatorsEmail, type SendEmail } from '../email';
 import { usageSubject } from '../plan';
 import { bearer, requireUser, type Env } from './account';
 
@@ -198,7 +198,7 @@ export function discoverRoutes({
       code: req.code,
       asked: { action, creditTo: creditTo ?? null },
     });
-    await sendEmail(email, received.subject, received.text).catch((err) =>
+    await sendEmail(email, received.subject, received.text, { replyTo: creatorsEmail() }).catch((err) =>
       console.error('claim receipt email failed', err),
     );
     const admin = process.env.DS_ADMIN_EMAIL;
@@ -207,6 +207,7 @@ export function discoverRoutes({
         admin,
         `Creator request: ${action}`,
         `Recipe ${c.req.param('id')}\nAction: ${action}\nCredit to: ${creditTo ?? '-'}\nReply to: ${email}\nDM code: ${req.code}\nRequest: ${req.id}`,
+        { replyTo: email },
       ).catch((err) => console.error('admin email failed', err));
     }
     return c.json({ ok: true });

@@ -31,7 +31,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.dinnershelf.app"
+      "package": "com.dinnershelf.app",
+      "versionCode": 1
     },
     "web": {
       "output": "server",
@@ -75,7 +76,8 @@
             "image/*"
           ]
         }
-      ]
+      ],
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "typedRoutes": true,

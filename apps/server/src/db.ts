@@ -439,6 +439,11 @@ const MIGRATIONS: string[] = [
   CREATE INDEX mail_messages_mid ON mail_messages (message_id);
   CREATE INDEX mail_messages_ses ON mail_messages (ses_id);
   `,
+  `
+  -- Sign in with Google on Android: the Google account's stable id.
+  ALTER TABLE users ADD COLUMN google_sub TEXT;
+  CREATE UNIQUE INDEX users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL;
+  `,
 ];
 
 export function openDb(file: string): Db {

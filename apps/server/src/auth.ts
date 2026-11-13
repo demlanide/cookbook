@@ -7,7 +7,7 @@ import { nowIso, type Db } from './db';
 
 export type User = { id: string; email: string | null; name: string | null; hasApple: boolean };
 
-type UserRow = { id: string; email: string | null; apple_sub: string | null; name: string | null };
+type UserRow = { id: string; email: string | null; apple_sub: string | null; google_sub?: string | null; name: string | null };
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const toUser = (r: UserRow): User => ({ id: r.id, email: r.email, name: r.name, hasApple: r.apple_sub !== null });
@@ -142,6 +142,55 @@ export function appleSignIn(db: Db, identity: AppleIdentity, name: string | null
       user.id,
       user.email,
       user.apple_sub,
+      user.name,
+      nowIso(),
+    );
+  }
+  return { user: toUser(user), token: createSession(db, user.id) };
+}
+
+export type GoogleIdentity = { sub: string; email: string | null; name: string | null };
+
+const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+
+/** Verifies an ID token from Sign in with Google on the phone, issued for one of our OAuth clients. */
+export async function verifyGoogleToken(idToken: string): Promise<GoogleIdentity> {
+  try {
+    if (!config.googleClientIds.length) throw new Error('Google sign-in is not set up');
+    const { payload } = await jwtVerify(idToken, googleKeys, {
+      issuer: ['https://accounts.google.com', 'accounts.google.com'],
+      audience: config.googleClientIds,
+    });
+    if (typeof payload.sub !== 'string') throw new Error('no subject');
+    // Only an address Google checked can link to an existing account.
+    const email = payload.email_verified === true && typeof payload.email === 'string' ? payload.email.toLowerCase() : null;
+    return { sub: payload.sub, email, name: typeof payload.name === 'string' ? payload.name : null };
+  } catch (err) {
+    throw new AuthError('invalid_token', `Google sign-in could not be verified: ${(err as Error).message}`);
+  }
+}
+
+/** Signs in with a Google identity; the same verified address signed in another way is the same account. */
+export function googleSignIn(db: Db, identity: GoogleIdentity) {
+  let user = db.prepare('SELECT * FROM users WHERE google_sub = ?').get(identity.sub) as UserRow | undefined;
+  if (!user && identity.email) {
+    user = db.prepare('SELECT * FROM users WHERE email = ? AND google_sub IS NULL').get(identity.email) as
+      UserRow | undefined;
+    if (user) {
+      db.prepare('UPDATE users SET google_sub = ?, name = coalesce(name, ?) WHERE id = ?').run(
+        identity.sub,
+        identity.name,
+        user.id,
+      );
+      user = { ...user, google_sub: identity.sub, name: user.name ?? identity.name };
+    }
+  }
+  if (!user) {
+    user = { id: randomUUID(), email: identity.email, apple_sub: null, google_sub: identity.sub, name: identity.name };
+    db.prepare('INSERT INTO users (id, email, google_sub, name, created_at) VALUES (?, ?, ?, ?, ?)').run(
+      user.id,
+      user.email,
+      identity.sub,
       user.name,
       nowIso(),
     );

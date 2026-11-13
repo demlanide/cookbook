@@ -16,6 +16,11 @@ function setup() {
         throw new (await import('../auth')).AuthError('invalid_token', 'bad');
       return { sub: 'apple-sub-1', email: 'cook@example.com' };
     }),
+    verifyGoogle: vi.fn(async (token: string) => {
+      if (token !== 'good-google-token-1234567890')
+        throw new (await import('../auth')).AuthError('invalid_token', 'bad');
+      return { sub: 'google-sub-1', email: 'cook@example.com', name: 'Cook' };
+    }),
   });
   const post = (path: string, body: unknown, token?: string) =>
     app.request(path, {
@@ -92,6 +97,18 @@ describe('accounts', () => {
     expect(byApple.user).toMatchObject({ id: byEmail.user.id, hasApple: true, name: 'Alex' });
     const bad = await post('/auth/apple', { identityToken: 'bad-apple-token-1234567890' });
     expect(bad.status).toBe(400);
+  });
+
+  it('signs in with Google, the same account as the verified email', async () => {
+    const { post } = setup();
+    type Auth = { user: { id: string; name: string | null }; token: string };
+    const byGoogle = (await (await post('/auth/google', { idToken: 'good-google-token-1234567890' })).json()) as Auth;
+    expect(byGoogle.user.name).toBe('Cook');
+    const again = (await (await post('/auth/google', { idToken: 'good-google-token-1234567890' })).json()) as Auth;
+    expect(again.user.id).toBe(byGoogle.user.id);
+    const byApple = (await (await post('/auth/apple', { identityToken: 'good-apple-token-1234567890' })).json()) as Auth;
+    expect(byApple.user.id).toBe(byGoogle.user.id);
+    expect((await post('/auth/google', { idToken: 'bad-google-token-1234567890' })).status).toBe(400);
   });
 
   it('signs out and deletes the account', async () => {

@@ -17,6 +17,8 @@ export const config = {
   dataDir: process.env.DS_DATA_DIR ?? path.join(root, 'data'),
   /** Sign in with Apple tokens must be issued for this app. */
   appleBundleId: process.env.DS_APPLE_BUNDLE_ID ?? 'com.dinnershelf.app',
+  /** Sign in with Google (Android): the OAuth client IDs its ID tokens may be issued for, comma-separated. */
+  googleClientIds: (process.env.DS_GOOGLE_CLIENT_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   /** Unlocks the /admin routes (claims, Edits). Unset: admin is off. */
   adminToken: process.env.DS_ADMIN_TOKEN ?? null,
   /** Public address of this server, e.g. https://api.dinnershelf.com; Stripe sends people back here. */

@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import { Ingredient, Step, type ImportResponse } from '@dinnershelf/shared';
 
-import { userForToken, type AppleIdentity } from './auth';
+import { userForToken, type AppleIdentity, type GoogleIdentity } from './auth';
 import { openDb, type Db } from './db';
 import { estimateFood, type FoodInput } from './food';
 import { sendEmail, type SendEmail } from './email';
@@ -69,6 +69,7 @@ export type AppDeps = {
   db?: Db;
   sendEmail?: SendEmail;
   verifyApple?: (identityToken: string) => Promise<AppleIdentity>;
+  verifyGoogle?: (idToken: string) => Promise<GoogleIdentity>;
   importDeps?: ImportDeps;
   adminToken?: string | null;
   /** Folder for synced photos. Defaults to a temporary folder, for tests. */
@@ -117,6 +118,7 @@ export function createApp(deps: AppDeps = {}) {
       db,
       sendEmail: mail,
       verifyApple: deps.verifyApple,
+      verifyGoogle: deps.verifyGoogle,
       beforeDeleteUser: (id) => cancelForDeletedUser(db, stripe, id),
       onDeleteUser: (id) => deleteUserFiles(dataDir, id),
     }),

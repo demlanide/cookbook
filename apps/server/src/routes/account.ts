@@ -12,6 +12,9 @@ import {
   startEmailSignIn,
   userForToken,
   verifyAppleToken,
+  googleSignIn,
+  verifyGoogleToken,
+  type GoogleIdentity,
   type AppleIdentity,
   type User,
 } from '../auth';
@@ -46,6 +49,7 @@ export type AccountDeps = {
   db: Db;
   sendEmail: SendEmail;
   verifyApple?: (identityToken: string) => Promise<AppleIdentity>;
+  verifyGoogle?: (idToken: string) => Promise<GoogleIdentity>;
   /** Ends what the account pays for before it goes. Throwing stops the deletion. */
   beforeDeleteUser?: (userId: string) => Promise<void>;
   /** Removes files kept for the user (synced photos). */
@@ -54,6 +58,8 @@ export type AccountDeps = {
 
 const EmailStart = z.object({ email: z.string().max(300) });
 const EmailVerify = z.object({ email: z.string().max(300), code: z.string().max(20) });
+const Google = z.object({ idToken: z.string().min(20).max(8000) });
+
 const Apple = z.object({
   identityToken: z.string().min(20).max(8000),
   name: z.string().max(200).nullable().optional(),
@@ -64,6 +70,7 @@ export function accountRoutes({
   db,
   sendEmail,
   verifyApple = verifyAppleToken,
+  verifyGoogle = verifyGoogleToken,
   beforeDeleteUser,
   onDeleteUser,
 }: AccountDeps) {
@@ -111,6 +118,19 @@ export function accountRoutes({
     try {
       const identity = await verifyApple(body.data.identityToken);
       const result = appleSignIn(db, identity, body.data.name?.trim() || null);
+      mergeDeviceUsage(db, c.req.header('x-ds-device'), result.user.id);
+      return c.json({ ok: true, ...result });
+    } catch (err) {
+      return authFail(c, err);
+    }
+  });
+
+  /** Sign in with Google (Android). */
+  r.post('/auth/google', async (c) => {
+    const body = Google.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ ok: false, error: 'invalid_token', message: 'Send { idToken }' }, 400);
+    try {
+      const result = googleSignIn(db, await verifyGoogle(body.data.idToken));
       mergeDeviceUsage(db, c.req.header('x-ds-device'), result.user.id);
       return c.json({ ok: true, ...result });
     } catch (err) {

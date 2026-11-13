@@ -18,7 +18,16 @@ import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { OfflineError, startImportJob } from '@/lib/api';
-import { followJob, forgetJob, rememberJob, unfollowJob, waitForJob } from '@/lib/import-jobs';
+import {
+  followJob,
+  forgetJob,
+  localJobId,
+  rememberJob,
+  saveImported,
+  swapJob,
+  unfollowJob,
+  waitForJob,
+} from '@/lib/import-jobs';
 import { clearSharedImages, peekSharedImages } from '@/lib/shared-images';
 import { collectionsLabel, recipeMeta, sourceLabel } from '@/lib/format';
 import { publishImport } from '@/lib/discover';
@@ -97,7 +106,11 @@ export default function ImportScreen() {
     () => () => {
       closed.current = true;
       const job = inflight.current;
-      if (job) void rememberJob(db, job.id, job.url, [...pickedNow.current]).finally(() => unfollowJob(job.id));
+      // A link not yet handed over stays followed: lookUp hands it to the collector once the server answers.
+      if (job)
+        void rememberJob(db, job.id, job.url, [...pickedNow.current]).finally(
+          () => !job.id.startsWith('local:') && unfollowJob(job.id),
+        );
     },
     [db],
   );
@@ -132,21 +145,52 @@ export default function ImportScreen() {
     }
     if (id !== runId.current) return;
     setPhase({ kind: 'reading', url });
+    // Remembered before it's sent, so closing the screen keeps the link even if the server doesn't answer.
+    const localId = localJobId();
+    followJob(localId);
+    inflight.current = { id: localId, url };
+    await rememberJob(db, localId, url, [...pickedNow.current]);
     let jobId: string | null = null;
     try {
-      const job = await startImportJob(url);
+      let job;
+      try {
+        job = await startImportJob(url);
+      } catch (err) {
+        // Closed meanwhile: the ImportRunner sends it when the server is back.
+        if (closed.current) {
+          unfollowJob(localId);
+          return;
+        }
+        await forgetJob(db, localId);
+        unfollowJob(localId);
+        throw err;
+      }
       let res = job.result ?? null;
       if (job.status !== 'done') {
         jobId = job.id;
         followJob(job.id);
-        inflight.current = { id: job.id, url };
-        await rememberJob(db, job.id, url, [...pickedNow.current]);
+        await swapJob(db, localId, job.id);
+        unfollowJob(localId);
+        if (inflight.current?.id === localId) inflight.current = { id: job.id, url };
+        // Closed while it was being handed over: the ImportRunner takes it from here.
+        if (closed.current) {
+          await rememberJob(db, job.id, url, [...pickedNow.current]);
+          unfollowJob(job.id);
+          return;
+        }
         res = await waitForJob(job.id, () => closed.current || id !== runId.current);
         // Closed meanwhile: the ImportRunner saves it when it's ready.
         if (closed.current) return;
         if (inflight.current?.id === job.id) inflight.current = null;
         unfollowJob(job.id);
         await forgetJob(db, job.id);
+      } else {
+        // Answered at once (known recipe, limit): nothing left to collect.
+        await forgetJob(db, localId);
+        unfollowJob(localId);
+        if (inflight.current?.id === localId) inflight.current = null;
+        if (closed.current && res?.ok) await saveImported(db, res, [...pickedNow.current]);
+        if (closed.current) return;
       }
       if (id !== runId.current) return;
       if (!res) {

@@ -5,7 +5,7 @@ import type { ImportResponse } from '@dinnershelf/shared';
 
 import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe } from '@/db/repo';
 
-import { getImportJob, OfflineError } from './api';
+import { getImportJob, OfflineError, startImportJob } from './api';
 import { publishImport } from './discover';
 import { track } from './events';
 import { saveCoverImage } from './images';
@@ -18,6 +18,19 @@ import { queueLink, unqueueLink } from './plan';
  */
 
 const POLL_MS = 2_000;
+
+/**
+ * A link remembered before the server answered: "local:…" until it's handed over. If the screen
+ * closed before then, the collector hands it over itself, so "you can close this" holds even when
+ * the server was briefly out of reach.
+ */
+export const localJobId = () => `local:${randomUUID()}`;
+const isLocal = (id: string) => id.startsWith('local:');
+
+/** The local stand-in becomes the server's job (same link and collections). */
+export async function swapJob(db: SQLiteDatabase, localId: string, jobId: string) {
+  await db.runAsync('UPDATE pending_imports SET job_id = ? WHERE job_id = ?', jobId, localId);
+}
 
 /** Jobs the open import screen is following, so the background collector leaves them alone. */
 const followed = new Set<string>();
@@ -89,7 +102,16 @@ export async function collectFinished(db: SQLiteDatabase) {
       if (followed.has(row.job_id)) continue;
       let job;
       try {
-        job = await getImportJob(row.job_id);
+        if (isLocal(row.job_id)) {
+          // Never reached the server: hand it over now.
+          job = await startImportJob(row.url);
+          if (job.status !== 'done') {
+            await swapJob(db, row.job_id, job.id);
+            continue;
+          }
+        } else {
+          job = await getImportJob(row.job_id);
+        }
       } catch {
         return; // offline: try again later
       }

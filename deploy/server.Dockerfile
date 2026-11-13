@@ -39,6 +39,6 @@ ENV NODE_ENV=production PORT=8787 DS_WHISPER_MODEL=/models/ggml-base.bin DS_DB=/
 VOLUME /data
 EXPOSE 8787
 WORKDIR /app/apps/server
-# Freshest yt-dlp on every start, then the server.
+# Freshest yt-dlp on every start, in the background: the server answers at once and picks it up when it lands.
 ENTRYPOINT ["tini", "--"]
-CMD ["sh", "-c", "pip3 install --break-system-packages --no-cache-dir -q -U 'yt-dlp[default,curl-cffi]' || true; exec node --import tsx src/index.ts"]
+CMD ["sh", "-c", "(pip3 install --break-system-packages --no-cache-dir -q -U 'yt-dlp[default,curl-cffi]' >/dev/null 2>&1 &); exec node --import tsx src/index.ts"]

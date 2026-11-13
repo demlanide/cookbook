@@ -7,7 +7,7 @@ export const IMPORT_PROBLEMS: Record<ImportProblem, { tag: string; title: string
   no_recipe: {
     tag: 'No recipe found',
     title: 'This post has no written recipe',
-    body: 'We read the caption, listened to the video and looked at the text on screen, but found no ingredients. Creators often put the recipe in a comment or on their site: paste that link instead.',
+    body: 'We couldn’t find ingredients in the caption or the video. Creators often put the recipe in a comment or on their site: paste that link, or a screenshot of the recipe, instead.',
     retry: false,
   },
   no_recipe_images: {

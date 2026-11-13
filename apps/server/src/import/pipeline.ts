@@ -137,7 +137,16 @@ async function fromVideoPost(url: URL, platform: Platform, deps: ImportDeps): Pr
   }
 
   // 4. The video: what is said and what is written on screen.
-  const video = await deps.readVideo(url, post.durationSeconds);
+  let video: VideoEvidence;
+  try {
+    video = await deps.readVideo(url, post.durationSeconds);
+  } catch (err) {
+    if (!(err instanceof MediaError && err.blocked)) throw err;
+    // YouTube won't let a server download it. The caption had no recipe; the creator's site may.
+    const found = siteTried ? null : await fromSite(dishName(fromCaption.title, post.title, post.caption));
+    if (found) return found;
+    return fail('no_recipe', 'No recipe in the caption, and the video can’t be downloaded');
+  }
   const fromVideo = await deps.extract({
     sourceLabel: label,
     texts: [...captionTexts, { label: 'speech_transcript', body: video.transcript }],

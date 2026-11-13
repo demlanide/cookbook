@@ -27,6 +27,8 @@ export class MediaError extends Error {
   constructor(
     message: string,
     readonly kind: 'private' | 'not_found' | 'unsupported' | 'too_long' | 'failed',
+    /** The site turned our server away ("confirm you're not a bot"): the post is fine, we can't fetch it. */
+    readonly blocked = false,
   ) {
     super(message);
   }
@@ -180,9 +182,11 @@ async function ytDlp(args: string[], timeout: number) {
     return await run('yt-dlp', args, { timeout, maxBuffer: 20 * 1024 * 1024 });
   } catch (err) {
     const stderr = String((err as { stderr?: string }).stderr ?? (err as Error).message);
-    throw new MediaError(stderr, mediaErrorKind(stderr));
+    throw new MediaError(stderr, mediaErrorKind(stderr), isBlocked(stderr));
   }
 }
+
+export const isBlocked = (stderr: string) => /confirm you.?re not a bot/i.test(stderr);
 
 /** What a yt-dlp failure means for the person who shared the link. */
 export function mediaErrorKind(stderr: string): MediaError['kind'] {

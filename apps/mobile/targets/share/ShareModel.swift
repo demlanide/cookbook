@@ -406,7 +406,7 @@ final class ShareModel: ObservableObject {
   static let problems: [String: (String, String)] = [
     "no_recipe": (
       "This post has no written recipe",
-      "We read the caption, listened to the video and looked at the text on screen, but found no ingredients. Try the link in the creator’s comment or bio."
+      "We couldn’t find ingredients in the caption or the video. Try the link in the creator’s comment or bio, or share a screenshot of the recipe."
     ),
     "private": ("This post is private or needs a login", "We can only read public posts."),
     "not_found": ("This post was removed", "The page no longer exists. Check that the link is complete."),

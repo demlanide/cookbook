@@ -7,6 +7,7 @@ import { AppleButton } from '@/components/apple-button';
 import { NumberedList } from '@/components/onboarding';
 import { Display, Eyebrow, Italic, SecondaryButton } from '@/components/ui';
 import { signInWithApple } from '@/lib/account';
+import { PHONE } from '@/lib/format';
 import { color, space, type } from '@/theme';
 
 const ARCH = {
@@ -76,7 +77,7 @@ export default function WelcomeScreen() {
           style={{ height: 56, borderRadius: 28, borderWidth: 1.5, borderColor: color.ink }}
         />
         <Pressable accessibilityRole="button" hitSlop={6} onPress={() => router.push('/onboarding/diet')}>
-          <Text style={[type.link, { lineHeight: 32, textAlign: 'center' }]}>Not now, keep recipes on this iPhone</Text>
+          <Text style={[type.link, { lineHeight: 32, textAlign: 'center' }]}>Not now, keep recipes on this {PHONE}</Text>
         </Pressable>
         <Text style={[type.small, { fontSize: 11, textAlign: 'center', lineHeight: 16 }]}>
           An account backs up your recipes and syncs them across devices.

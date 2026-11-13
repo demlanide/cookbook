@@ -38,7 +38,7 @@ import { setAiConsent } from '@/lib/ai-consent';
 import { openManageSubscription } from '@/lib/billing';
 import { useRemote } from '@/lib/discover';
 import { fetchPlan, shortDay } from '@/lib/plan';
-import { plural } from '@/lib/format';
+import { PHONE, plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
 export default function ProfileScreen() {
@@ -82,7 +82,7 @@ export default function ProfileScreen() {
   const confirmDelete = () =>
     Alert.alert(
       'Delete your account?',
-      'Your backup and account are deleted from Dinner Shelf’s server. Recipes on this iPhone stay.',
+      `Your backup and account are deleted from Dinner Shelf’s server. Recipes on this ${PHONE} stay.`,
       [
         { text: 'Keep it', style: 'cancel' },
         { text: 'Delete account', style: 'destructive', onPress: () => deleteAccount(db).catch(fail) },

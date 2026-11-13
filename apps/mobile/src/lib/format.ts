@@ -1,4 +1,5 @@
 import { SOURCE_LABEL, type Recipe } from '@dinnershelf/shared';
+import { Platform } from 'react-native';
 
 /**
  * The design sets the end of a title in italics: "Crispy Gochujang *Salmon Bowl*".
@@ -35,3 +36,6 @@ export function collectionsLabel(names: string[]): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** What to call the device in copy: "iPhone" on iOS, "phone" on Android. */
+export const PHONE = Platform.OS === 'ios' ? 'iPhone' : 'phone';

@@ -6,6 +6,8 @@ import { promisify } from 'node:util';
 
 import { config } from '../config';
 
+import { youtubeInfo } from './youtube';
+
 const run = promisify(execFile);
 
 export type PostInfo = {
@@ -35,6 +37,12 @@ const YTDLP_BASE = ['--ignore-config', '--no-playlist', '--no-warnings', '--quie
 
 /** Caption, author and thumbnail of a TikTok / Instagram / YouTube post, without downloading the video. */
 export async function getPostInfo(url: URL): Promise<PostInfo> {
+  // YouTube: its Data API first, which servers can reach; yt-dlp when there's no key or no answer.
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(url.hostname)) {
+    const yt = await youtubeInfo(url);
+    if (yt === 'not_found') throw new MediaError('YouTube has no such video', 'not_found');
+    if (yt) return yt;
+  }
   const { stdout } = await ytDlp([...YTDLP_BASE, '--dump-single-json', '--skip-download', '--', url.href], 30_000);
   const info = JSON.parse(stdout) as Record<string, unknown>;
   const str = (k: string) => (typeof info[k] === 'string' && info[k] ? (info[k] as string) : null);
@@ -178,6 +186,8 @@ async function ytDlp(args: string[], timeout: number) {
 
 /** What a yt-dlp failure means for the person who shared the link. */
 export function mediaErrorKind(stderr: string): MediaError['kind'] {
+  // YouTube turning a server away ("Sign in to confirm you're not a bot"): the video is public, try later.
+  if (/confirm you.?re not a bot|rate.?limit|too many requests/i.test(stderr)) return 'failed';
   if (/private|login|log in|sign in|age.restricted|members.only|not available to you/i.test(stderr)) return 'private';
   // TikTok answers a deleted or region-locked post with "your IP address is blocked from accessing this
   // post"; Instagram with an empty media response. Either way the post can't be opened.

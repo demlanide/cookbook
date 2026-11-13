@@ -25,10 +25,11 @@ import { RecipeArt } from '@/components/recipe-art';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
 import { CalorieNote } from '@/components/calorie-note';
+import { useHealthConsent } from '@/components/health-consent';
 import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import { WaterCard } from '@/components/water-card';
 import { groceriesFromMeal, listMeals, removeMeal, setMealLogged, type MealEntry } from '@/db/meals';
-import { getSettings, setWater } from '@/db/settings';
+import { getSettings, saveSettings, setWater } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
@@ -86,6 +87,17 @@ export default function MealsScreen() {
   const around = useDbQuery((d) => listMeals(d, dayKey(addDays(days[0], -7)), dayKey(addDays(days[6], 7))), [from]);
   const meals = around?.filter((m) => m.day >= from && m.day <= to);
   const settings = useDbQuery(getSettings, []);
+  // Tracking that was on before anyone asked (an older build, another device): ask once here.
+  const health = useHealthConsent(settings);
+  const needsConsent = !!settings && (settings.tracking || settings.trackWater) && !settings.healthConsentAt;
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!needsConsent || asked.current) return;
+    asked.current = true;
+    void health.ensure().then((ok) => {
+      if (!ok) void saveSettings(db, { tracking: false, trackWater: false });
+    });
+  }, [needsConsent, health, db]);
   if (!meals || !settings) return <View style={styles.screen} />;
 
   const todayKey = dayKey(today);
@@ -366,6 +378,7 @@ export default function MealsScreen() {
           </>
         ) : null}
       </Sheet>
+      {health.sheet}
     </View>
   );
 }

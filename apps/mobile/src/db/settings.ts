@@ -41,6 +41,11 @@ export type Settings = {
   household: number;
   /** Creators whose recipes Discover leaves out on this phone ("platform:handle", lowercase). */
   hiddenCreators: string[];
+  /**
+   * When the person agreed to calorie and water tracking keeping health-related data (goal, food
+   * and water logs); null until they do. Tracking stays off without it.
+   */
+  healthConsentAt: string | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -61,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   water: {},
   household: 1,
   hiddenCreators: [],
+  healthConsentAt: null,
 };
 
 export async function getSettings(db: SQLiteDatabase): Promise<Settings> {
@@ -96,4 +102,25 @@ export async function setWater(db: SQLiteDatabase, day: string, glasses: number)
   if (glasses > 0) next[day] = Math.min(glasses, 40);
   else delete next[day];
   await saveSettings(db, { water: next });
+}
+
+/**
+ * Withdraws consent to health-related data (Profile → Health data): calorie and water tracking go
+ * off, and the food log, water counts and goal are deleted. Recipes and meal plans stay; planned
+ * meals that were marked eaten are simply not eaten any more. Signed in, the deletions sync up.
+ */
+export async function withdrawHealthData(db: SQLiteDatabase) {
+  await db.withTransactionAsync(async () => {
+    // Quick adds (no recipe) are only a food log.
+    await db.runAsync('DELETE FROM meal_entries WHERE recipe_id IS NULL');
+    await db.runAsync('UPDATE meal_entries SET logged_at = NULL WHERE logged_at IS NOT NULL');
+  });
+  await saveSettings(db, {
+    tracking: false,
+    trackWater: false,
+    water: {},
+    body: null,
+    kcalGoal: DEFAULT_SETTINGS.kcalGoal,
+    healthConsentAt: null,
+  });
 }

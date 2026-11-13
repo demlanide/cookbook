@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { dailyCalories, type Activity, type BodyStats, type GoalKind, type Sex } from '@dinnershelf/shared';
 
+import { useHealthConsent } from '@/components/health-consent';
 import { OnboardingStep } from '@/components/onboarding';
 import { Chip, Display, Eyebrow, Italic, Segmented, Stepper } from '@/components/ui';
 import { getSettings, saveSettings, type Settings } from '@/db/settings';
@@ -27,6 +28,8 @@ function GoalForm({ settings }: { settings: Settings }) {
   const kcal = dailyCalories(body);
   const set = (patch: Partial<BodyStats>) => setBody({ ...body, ...patch });
   const next = () => (editing ? router.back() : router.push('/onboarding/share'));
+  // Tracking keeps health-related data, so it asks first; "Not now" leaves it off.
+  const health = useHealthConsent(settings);
 
   const fields: [keyof BodyStats, string, string, number, number][] = [
     ['age', 'Age', '', 14, 99],
@@ -41,7 +44,8 @@ function GoalForm({ settings }: { settings: Settings }) {
       onSkip={next}
       action={tracking ? `Set ${kcal.toLocaleString('en-US')} kcal a day` : editing ? 'Save' : 'Continue'}
       onAction={async () => {
-        await saveSettings(db, tracking ? { tracking, body, kcalGoal: kcal } : { tracking });
+        const on = tracking && (await health.ensure());
+        await saveSettings(db, on ? { tracking: true, body, kcalGoal: kcal } : { tracking: false });
         next();
       }}
     >
@@ -170,11 +174,13 @@ function GoalForm({ settings }: { settings: Settings }) {
               {kcal.toLocaleString('en-US')} <Text style={{ fontFamily: font.body, fontSize: 15 }}>kcal</Text>
             </Text>
             <Text style={[type.small, { lineHeight: 17 }]}>
-              An estimate from the Mifflin–St Jeor formula, not medical advice. Fine-tune it in Profile.
+              An estimate from the Mifflin–St Jeor formula, not medical advice. Fine-tune it in Profile. Not sure what
+              goal is right for you? Ask a doctor or registered dietitian.
             </Text>
           </View>
         </View>
       )}
+      {health.sheet}
     </OnboardingStep>
   );
 }

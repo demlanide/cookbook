@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -10,12 +10,14 @@ import {
   MACRO_SPLIT_LABEL,
   WATER_GLASS_ML,
   clampGoal,
+  MIN_KCAL_GOAL,
   macroGoals,
   type MacroSplit,
 } from '@dinnershelf/shared';
 
 import { useAiConsent, useAiConsentAllowed } from '@/components/ai-consent';
 import { AppleButton } from '@/components/apple-button';
+import { useHealthConsent } from '@/components/health-consent';
 import { GoogleButton } from '@/components/google-button';
 import { ChevronLeft, ChevronRight, Person } from '@/components/icons';
 import {
@@ -31,7 +33,7 @@ import {
   SwitchRow,
 } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
-import { getSettings, saveSettings } from '@/db/settings';
+import { getSettings, saveSettings, withdrawHealthData } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { deleteAccount, signInWithApple, signInWithGoogle, signOut } from '@/lib/account';
 import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
@@ -39,6 +41,7 @@ import { setAiConsent } from '@/lib/ai-consent';
 import { openManageSubscription } from '@/lib/billing';
 import { useRemote } from '@/lib/discover';
 import { fetchPlan, shortDay } from '@/lib/plan';
+import { CREATORS_URL, HEALTH_DATA_URL, PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { PHONE, plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 
@@ -61,6 +64,7 @@ export default function ProfileScreen() {
   const collections = useDbQuery(listCollections, []);
   const ai = useAiConsent();
   const aiAllowed = useAiConsentAllowed();
+  const health = useHealthConsent(settings);
   if (!settings || !recipes || !collections) return <View style={styles.screen} />;
 
   const cooked = recipes.reduce((s, r) => s + r.cookedCount, 0);
@@ -81,10 +85,28 @@ export default function ProfileScreen() {
   };
   const apple = () => signInWithApple(db).catch(fail);
   const google = () => signInWithGoogle(db).catch(fail);
+  const confirmWithdraw = () =>
+    Alert.alert(
+      'Turn off calorie and water tracking?',
+      'Your food and water logs and goal will be deleted from your account within 30 days. Recipes and meal plans stay.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Turn off', style: 'destructive', onPress: () => withdrawHealthData(db).catch(fail) },
+      ],
+    );
+  const openEatingSupport = () =>
+    Alert.alert('Support with eating', 'Free, confidential help from people who understand.', [
+      {
+        text: 'NEDA (United States)',
+        onPress: () => Linking.openURL('https://www.nationaleatingdisorders.org/get-help/'),
+      },
+      { text: 'NEDIC (Canada)', onPress: () => Linking.openURL('https://nedic.ca/contact/') },
+      { text: 'Close', style: 'cancel' },
+    ]);
   const confirmDelete = () =>
     Alert.alert(
       'Delete your account?',
-      `Your backup and account are deleted from Dinner Shelf’s server. Recipes on this ${PHONE} stay.`,
+      `Your backup and account are deleted from Dinner Shelf’s server, and Premium, if you have it, is cancelled first. Recipes on this ${PHONE} stay.`,
       [
         { text: 'Keep it', style: 'cancel' },
         { text: 'Delete account', style: 'destructive', onPress: () => deleteAccount(db).catch(fail) },
@@ -212,7 +234,10 @@ export default function ProfileScreen() {
           title="Track calories"
           note={settings.tracking ? 'Meals shows what is left for the day' : 'Calories still show on every recipe'}
           value={settings.tracking}
-          onChange={(tracking) => saveSettings(db, { tracking })}
+          onChange={async (tracking) => {
+            if (tracking && !(await health.ensure())) return;
+            await saveSettings(db, { tracking });
+          }}
         />
         {settings.tracking && (
           <>
@@ -235,6 +260,12 @@ export default function ProfileScreen() {
                 moreLabel="Raise calorie goal"
               />
             </View>
+            {settings.kcalGoal <= MIN_KCAL_GOAL && (
+              <Text style={[type.small, { lineHeight: 17 }]}>
+                {MIN_KCAL_GOAL.toLocaleString('en-US')} kcal is the lowest goal Dinner Shelf sets. Please talk to a
+                health professional before going lower.
+              </Text>
+            )}
             <View style={{ gap: 8 }}>
               <Text style={type.small}>Macro split</Text>
               <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -262,7 +293,10 @@ export default function ProfileScreen() {
               : 'A glass counter for each day in Meals'
           }
           value={settings.trackWater}
-          onChange={(trackWater) => saveSettings(db, { trackWater })}
+          onChange={async (trackWater) => {
+            if (trackWater && !(await health.ensure())) return;
+            await saveSettings(db, { trackWater });
+          }}
         />
         {settings.trackWater && (
           <View style={styles.row}>
@@ -340,6 +374,42 @@ export default function ProfileScreen() {
         />
       </View>
 
+      <View style={{ gap: 0 }}>
+        <Display size={22} style={{ marginBottom: 6 }}>
+          Health <Italic>&amp; legal</Italic>
+        </Display>
+        {settings.healthConsentAt ? (
+          <LinkRow
+            title="Health data"
+            note={`Calorie and water tracking allowed since ${new Date(settings.healthConsentAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. Tap to withdraw.`}
+            onPress={confirmWithdraw}
+          />
+        ) : (
+          <LinkRow
+            title="Health data"
+            note="Not shared. Calorie and water tracking ask first."
+            onPress={() => Linking.openURL(`${PRIVACY_URL}#health`)}
+          />
+        )}
+        <LinkRow
+          title="Worried about your eating?"
+          note="You can turn off calorie tracking above. Support: NEDA (US) and NEDIC (Canada)."
+          onPress={openEatingSupport}
+        />
+        <LinkRow title="Terms of Use" note="dinnershelf.com/terms" onPress={() => Linking.openURL(TERMS_URL)} />
+        <LinkRow title="Privacy Policy" note="dinnershelf.com/privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <LinkRow
+          title="Consumer Health Data"
+          note="dinnershelf.com/health-data"
+          onPress={() => Linking.openURL(HEALTH_DATA_URL)}
+        />
+        <LinkRow
+          title="Creators & copyright"
+          note="Remove, credit or claim a recipe"
+          onPress={() => Linking.openURL(CREATORS_URL)}
+        />
+      </View>
+
       <View style={{ gap: 10 }}>
         <Display size={22}>Account</Display>
         {account ? (
@@ -378,6 +448,7 @@ export default function ProfileScreen() {
         )}
       </View>
       {ai.sheet}
+      {health.sheet}
     </ScrollView>
   );
 }

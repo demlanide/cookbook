@@ -16,6 +16,7 @@ import {
 
 import { useAiConsent, useAiConsentAllowed } from '@/components/ai-consent';
 import { AppleButton } from '@/components/apple-button';
+import { GoogleButton } from '@/components/google-button';
 import { ChevronLeft, ChevronRight, Person } from '@/components/icons';
 import {
   Chip,
@@ -32,7 +33,7 @@ import {
 import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings, saveSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
-import { deleteAccount, signInWithApple, signOut } from '@/lib/account';
+import { deleteAccount, signInWithApple, signInWithGoogle, signOut } from '@/lib/account';
 import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
 import { setAiConsent } from '@/lib/ai-consent';
 import { openManageSubscription } from '@/lib/billing';
@@ -79,6 +80,7 @@ export default function ProfileScreen() {
     );
   };
   const apple = () => signInWithApple(db).catch(fail);
+  const google = () => signInWithGoogle(db).catch(fail);
   const confirmDelete = () =>
     Alert.alert(
       'Delete your account?',
@@ -370,6 +372,7 @@ export default function ProfileScreen() {
           <>
             <Text style={type.small}>Sign in to back up your recipes and use them on your other devices.</Text>
             <AppleButton onPress={apple} />
+            <GoogleButton onPress={google} />
             <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
           </>
         )}

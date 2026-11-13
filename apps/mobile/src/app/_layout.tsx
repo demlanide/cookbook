@@ -6,7 +6,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
+import { AndroidShareIntake } from '@/components/android-share-intake';
 import { ShareBridge } from '@/components/share-bridge';
 import { ImportRunner } from '@/components/import-runner';
 import { SyncRunner } from '@/components/sync-runner';
@@ -50,6 +52,7 @@ export default function RootLayout() {
       <SyncRunner />
       <ImportRunner />
       <ShareBridge />
+      {Platform.OS === 'android' && <AndroidShareIntake />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="recipe/[id]/index" />

@@ -19,6 +19,7 @@ import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollec
 import { useDbQuery } from '@/db/use-db-query';
 import { OfflineError, startImportJob } from '@/lib/api';
 import { followJob, forgetJob, rememberJob, unfollowJob, waitForJob } from '@/lib/import-jobs';
+import { clearSharedImages, peekSharedImages } from '@/lib/shared-images';
 import { collectionsLabel, recipeMeta, sourceLabel } from '@/lib/format';
 import { publishImport } from '@/lib/discover';
 import { saveCoverImage } from '@/lib/images';
@@ -65,11 +66,13 @@ export default function ImportScreen() {
   const [picked, setPicked] = useState<Set<string>>(() => new Set(collectionId ? [collectionId] : []));
   // Screenshots shared from Photos or another app open the screenshot tab with them.
   const [mode, setMode] = useState<'link' | 'photos'>(() => (startMode ? 'photos' : 'link'));
+  // Screenshots shared from Android's Share menu arrive with mode=photos.
   const [photos, setPhotos] = useState<{ kind: PhotoKind; seed: PickedImage[]; run: number }>(() => ({
     kind: startMode === 'cookbook' ? 'cookbook' : 'screenshots',
-    seed: [],
+    seed: startMode === 'photos' ? peekSharedImages() : [],
     run: 0,
   }));
+  useEffect(() => clearSharedImages(), []);
   const [saving, setSaving] = useState(false);
   // Opened from a collection: saved recipes that aren't in any collection yet, one tap to add.
   const recipes = useDbQuery(listRecipes, []) ?? [];

@@ -4,9 +4,10 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
+import { GoogleButton } from '@/components/google-button';
 import { NumberedList } from '@/components/onboarding';
 import { Display, Eyebrow, Italic, SecondaryButton } from '@/components/ui';
-import { signInWithApple } from '@/lib/account';
+import { signInWithApple, signInWithGoogle } from '@/lib/account';
 import { PHONE } from '@/lib/format';
 import { color, space, type } from '@/theme';
 
@@ -21,13 +22,15 @@ const ARCH = {
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const db = useSQLiteContext();
-  const apple = async () => {
+  const signIn = (how: typeof signInWithApple) => async () => {
     try {
-      if (await signInWithApple(db)) router.push('/onboarding/diet');
+      if (await how(db)) router.push('/onboarding/diet');
     } catch (err) {
       Alert.alert('Sign in didn’t work', (err as Error).message);
     }
   };
+  const apple = signIn(signInWithApple);
+  const google = signIn(signInWithGoogle);
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <View
@@ -71,6 +74,7 @@ export default function WelcomeScreen() {
       </View>
       <View style={{ paddingHorizontal: space.gutter, paddingBottom: Math.max(insets.bottom, 20) + 8, gap: 10 }}>
         <AppleButton onPress={apple} />
+        <GoogleButton onPress={google} />
         <SecondaryButton
           label="Continue with email"
           onPress={() => router.push({ pathname: '/account/email', params: { next: 'onboarding' } })}

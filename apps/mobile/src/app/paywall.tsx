@@ -5,11 +5,12 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
+import { GoogleButton } from '@/components/google-button';
 import { Check, Close } from '@/components/icons';
 import { CircleButton, Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
-import { signInWithApple } from '@/lib/account';
+import { signInWithApple, signInWithGoogle } from '@/lib/account';
 import { PRICE, scheduleTrialReminder, startCheckout, type BillingPlan } from '@/lib/billing';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { fetchPlan } from '@/lib/plan';
@@ -144,6 +145,9 @@ export default function PaywallScreen() {
             </Text>
             <AppleButton
               onPress={() => signInWithApple(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
+            />
+            <GoogleButton
+              onPress={() => signInWithGoogle(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
             />
             <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
           </>

@@ -61,6 +61,35 @@ export async function signInWithApple(db: SQLiteDatabase): Promise<boolean> {
   return true;
 }
 
+/**
+ * Sign in with Google (Android). Needs EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: the web OAuth client the
+ * ID token is issued for, which the server checks. False when the person backs out.
+ */
+export async function signInWithGoogle(db: SQLiteDatabase): Promise<boolean> {
+  const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  if (!webClientId) throw new SignInError('Google sign-in isn’t set up yet.');
+  // Loaded here so iOS never touches the native module.
+  const { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } = await import(
+    '@react-native-google-signin/google-signin'
+  );
+  GoogleSignin.configure({ webClientId });
+  let idToken: string | null = null;
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const res = await GoogleSignin.signIn();
+    if (isCancelledResponse(res)) return false;
+    idToken = res.data.idToken;
+  } catch (err) {
+    if (isErrorWithCode(err) && err.code === statusCodes.IN_PROGRESS) return false;
+    throw new SignInError('Google sign-in didn’t finish. Try again.');
+  }
+  if (!idToken) throw new SignInError('Google didn’t send a sign-in token. Try again.');
+  const { json } = await request<AuthAnswer>('POST', '/auth/google', { body: { idToken } });
+  if (!json?.ok) throw new SignInError(json?.message ?? 'Couldn’t sign in with Google. Try again.');
+  await signedIn(db, json.token, json.user);
+  return true;
+}
+
 /** Forgets the session here. Recipes stay on this iPhone. */
 export async function signOut(db: SQLiteDatabase) {
   const token = await getToken();

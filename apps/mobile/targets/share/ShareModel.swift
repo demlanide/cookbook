@@ -94,6 +94,10 @@ final class ShareModel: ObservableObject {
   private(set) var savedId: String?
   private var sharedUrl: String?
   private var stepTimer: Timer?
+  /// The server's job for the shared link, once it took it (POST /import/jobs).
+  private var jobId: String?
+  /// The link is still being handed over or read: closing leaves it to the app to finish.
+  private var readingLink = false
   /// The reading that waits for "Allow AI reading".
   private var afterConsent: (() -> Void)?
 
@@ -130,7 +134,7 @@ final class ShareModel: ObservableObject {
         phase = .duplicate
         return
       }
-      whenAIAllowed { self.read { try await self.post("/import", body: ["url": url], timeout: 200) } }
+      whenAIAllowed { self.readLink(url) }
     } else if !images.isEmpty {
       whenAIAllowed {
         let jpegs = images.compactMap { Self.uploadJpeg($0) }
@@ -182,7 +186,9 @@ final class ShareModel: ObservableObject {
     go?()
   }
 
-  private func read(images: Bool = false, _ call: @escaping () async throws -> [String: Any]) {
+  private func read(
+    images: Bool = false, _ call: @escaping () async throws -> [String: Any], onFail: (() -> Void)? = nil
+  ) {
     phase = .reading(images: images)
     step = 0
     // The server doesn't report progress; move the steps along roughly as reading usually goes.
@@ -199,6 +205,10 @@ final class ShareModel: ObservableObject {
         handle(json)
       } catch {
         stepTimer?.invalidate()
+        if let onFail {
+          onFail()
+          return
+        }
         phase = .failed(
           title: "Can’t reach Dinner Shelf",
           body: "Check your connection and try again, or open Dinner Shelf and paste the link there.",
@@ -207,7 +217,44 @@ final class ShareModel: ObservableObject {
     }
   }
 
+  /// Hands the link to the server's queue and follows it while the sheet is open. The server keeps
+  /// reading if the sheet closes; the app picks the recipe up (see dismiss()).
+  private func readLink(_ url: String) {
+    readingLink = true
+    read {
+      let answer = try await self.post("/import/jobs", body: ["url": url], timeout: 20)
+      guard let job = answer["job"] as? [String: Any] else { throw URLError(.badServerResponse) }
+      self.jobId = job["id"] as? String
+      if job["status"] as? String == "done", let result = job["result"] as? [String: Any] { return result }
+      guard let id = self.jobId else { throw URLError(.badServerResponse) }
+      while true {
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        if let polled = try? await self.get("/import/jobs/\(id)"), let j = polled["job"] as? [String: Any],
+          j["status"] as? String == "done", let result = j["result"] as? [String: Any]
+        {
+          return result
+        }
+      }
+    } onFail: {
+      // Couldn't hand it over: the app sends it when the server is back, so nothing is lost.
+      self.leaveForApp(jobId: nil, url: url)
+      self.phase = .failed(
+        title: "Saved for later",
+        body: "Dinner Shelf couldn’t be reached just now. The recipe goes to your Library once it’s back.",
+        url: nil)
+    }
+  }
+
+  /// A note for the app: finish this link (by its job, or send it) and save the recipe.
+  private func leaveForApp(jobId: String?, url: String) {
+    readingLink = false
+    write(
+      name: "\(UUID().uuidString.lowercased()).json",
+      ["pendingJob": ["jobId": jobId ?? NSNull(), "url": url, "collectionIds": Array(picked)]])
+  }
+
   private func handle(_ json: [String: Any]) {
+    readingLink = false
     if json["ok"] as? Bool == true, let draft = json["draft"] as? [String: Any] {
       let found = FoundRecipe(
         draft: draft, thumbnailUrl: json["thumbnailUrl"] as? String, shared: json["shared"] as? [String: Any])
@@ -257,6 +304,8 @@ final class ShareModel: ObservableObject {
   /// Slides the card down, then closes the extension.
   func dismiss() {
     guard visible else { return }
+    // Closed while the link was read: the server goes on, the app saves the recipe when it's ready.
+    if readingLink, let url = sharedUrl { leaveForApp(jobId: jobId, url: url) }
     visible = false
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.close() }
   }
@@ -311,6 +360,16 @@ final class ShareModel: ObservableObject {
     req.setValue(cfg.deviceId, forHTTPHeaderField: "x-ds-device")
     if let token = cfg.token { req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization") }
     req.httpBody = try JSONSerialization.data(withJSONObject: body)
+    let (data, _) = try await URLSession.shared.data(for: req)
+    return (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+  }
+
+  private func get(_ path: String) async throws -> [String: Any] {
+    guard let cfg = config, let url = URL(string: cfg.apiUrl + path) else { throw URLError(.badURL) }
+    var req = URLRequest(url: url)
+    req.timeoutInterval = 15
+    req.setValue(cfg.deviceId, forHTTPHeaderField: "x-ds-device")
+    if let token = cfg.token { req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization") }
     let (data, _) = try await URLSession.shared.data(for: req)
     return (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
   }

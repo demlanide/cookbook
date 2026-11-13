@@ -10,6 +10,7 @@ import { API_URL } from './api';
 import { publishImport } from './discover';
 import { track } from './events';
 import { saveCoverImage } from './images';
+import { localJobId, rememberJob } from './import-jobs';
 import { queueLink } from './plan';
 import { getDeviceId, getToken } from './session';
 
@@ -58,7 +59,9 @@ type InboxItem =
       newCollections: { id: string; name: string; tone: string }[];
       groceries: boolean;
     }
-  | { queuedUrl: string };
+  | { queuedUrl: string }
+  /** Closed while the server was still reading: its job (or, never sent, just the link) for the ImportRunner. */
+  | { pendingJob: { jobId: string | null; url: string; collectionIds: string[] } };
 
 /** Turns recipes saved from the Share menu into library recipes. Returns how many were added. */
 export async function ingestShareInbox(db: SQLiteDatabase): Promise<number> {
@@ -73,6 +76,10 @@ export async function ingestShareInbox(db: SQLiteDatabase): Promise<number> {
       const item = JSON.parse(await entry.text()) as InboxItem;
       if ('queuedUrl' in item) {
         await queueLink(db, item.queuedUrl);
+      } else if ('pendingJob' in item) {
+        const p = item.pendingJob;
+        const known = new Set((await listCollections(db)).map((c) => c.id));
+        await rememberJob(db, p.jobId ?? localJobId(), p.url, p.collectionIds.filter((id) => known.has(id)));
       } else if (!(await getRecipe(db, item.id))) {
         const existing = new Set((await listCollections(db)).map((c) => c.id));
         for (const c of item.newCollections) {

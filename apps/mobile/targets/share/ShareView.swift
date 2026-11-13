@@ -219,8 +219,13 @@ struct ShareView: View {
           }
         }
       }
+      if !images {
+        (Text("You can close this. ").font(F.medium(13))
+          + Text("We’ll save it to \(model.pickedNames) when it’s ready.").font(F.body(13)))
+          .foregroundStyle(C.muted)
+      }
       bigButton("Save", enabled: false) {}
-      linkButton("Cancel", action: model.dismiss)
+      linkButton(images ? "Cancel" : "Close", action: model.dismiss)
     }
   }
 

@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { saveSettings, type Account } from '@/db/settings';
 
 import { request } from './api';
+import { GOOGLE_WEB_CLIENT_ID } from './config';
 import { forgetSession, getToken, setToken } from './session';
 import { queueEverything, resetSync, syncNow } from './sync';
 
@@ -62,12 +63,11 @@ export async function signInWithApple(db: SQLiteDatabase): Promise<boolean> {
 }
 
 /**
- * Sign in with Google (Android). Needs EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: the web OAuth client the
- * ID token is issued for, which the server checks. False when the person backs out.
+ * Sign in with Google (Android): the ID token is issued for our web OAuth client, which the server
+ * checks. False when the person backs out.
  */
 export async function signInWithGoogle(db: SQLiteDatabase): Promise<boolean> {
-  const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-  if (!webClientId) throw new SignInError('Google sign-in isn’t set up yet.');
+  const webClientId = GOOGLE_WEB_CLIENT_ID;
   // Loaded here so iOS never touches the native module.
   const { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } = await import(
     '@react-native-google-signin/google-signin'

@@ -1,4 +1,4 @@
-import { router, useRootNavigationState } from 'expo-router';
+import { router, usePathname, useRootNavigationState } from 'expo-router';
 import { useShareIntent } from 'expo-share-intent';
 import { useEffect } from 'react';
 
@@ -12,6 +12,10 @@ import { offerSharedImages } from '@/lib/shared-images';
 export function AndroidShareIntake() {
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent({ resetOnBackground: true });
   const ready = !!useRootNavigationState()?.key;
+  // Another share while the import screen is open takes its place instead of stacking a second one;
+  // the link it was reading carries on and is saved when ready (the screen hands it to the ImportRunner).
+  const onImport = usePathname() === '/import';
+  const open = onImport ? router.replace : router.push;
 
   useEffect(() => {
     if (!hasShareIntent || !ready) return;
@@ -21,12 +25,12 @@ export function AndroidShareIntake() {
       offerSharedImages(
         images.slice(0, MAX_SCREENSHOTS).map((f) => ({ uri: f.path, width: f.width ?? 0, height: f.height ?? 0 })),
       );
-      router.push({ pathname: '/import', params: { mode: 'photos' } });
+      open({ pathname: '/import', params: { mode: 'photos' } });
     } else if (url) {
-      router.push({ pathname: '/import', params: { url } });
+      open({ pathname: '/import', params: { url } });
     }
     resetShareIntent();
-  }, [hasShareIntent, ready, shareIntent, resetShareIntent]);
+  }, [hasShareIntent, ready, shareIntent, resetShareIntent, open]);
 
   return null;
 }

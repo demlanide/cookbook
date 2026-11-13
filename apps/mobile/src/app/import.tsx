@@ -183,7 +183,9 @@ export default function ImportScreen() {
         if (closed.current) return;
         if (inflight.current?.id === job.id) inflight.current = null;
         unfollowJob(job.id);
-        await forgetJob(db, job.id);
+        // Another link took this screen's place: this one carries on and the ImportRunner saves it.
+        // (Clearing the field already forgot it.)
+        if (id === runId.current) await forgetJob(db, job.id);
       } else {
         // Answered at once (known recipe, limit): nothing left to collect.
         await forgetJob(db, localId);

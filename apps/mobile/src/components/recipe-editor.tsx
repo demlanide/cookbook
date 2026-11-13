@@ -175,7 +175,8 @@ export function RecipeEditor({
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      {/* A modal: below the status bar already on iOS, and the layout makes room on Android. */}
+      <View style={[styles.header, { paddingTop: 8 }]}>
         <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={10}>
           <Text style={styles.headerLink}>Cancel</Text>
         </Pressable>

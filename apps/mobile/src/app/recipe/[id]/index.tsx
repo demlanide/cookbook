@@ -189,7 +189,8 @@ export default function RecipeScreen() {
               title={warning.title}
               detail={warning.detail}
               action={swapping ? 'Finding…' : 'Swap'}
-              onAction={swapping ? undefined : swap}
+              onAction={swap}
+              busy={swapping}
             />
           )}
           {swapped && (

@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Warning } from '@/components/icons';
 import { color, font, type } from '@/theme';
@@ -9,12 +9,15 @@ export function DietWarning({
   detail,
   action,
   onAction,
+  busy = false,
 }: {
   title: string;
   detail?: string;
   /** Button on the right, e.g. "Swap". */
   action?: string;
   onAction?: () => void;
+  /** The action is running: the button stays, dimmed, with a spinner. */
+  busy?: boolean;
 }) {
   return (
     <View
@@ -42,15 +45,21 @@ export function DietWarning({
       {action && onAction ? (
         <Pressable
           accessibilityRole="button"
+          accessibilityState={{ busy, disabled: busy }}
+          disabled={busy}
           onPress={onAction}
           style={{
             height: 36,
             paddingHorizontal: 14,
             borderRadius: 18,
             backgroundColor: color.ink,
-            justifyContent: 'center',
+            opacity: busy ? 0.7 : 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
           }}
         >
+          {busy && <ActivityIndicator size="small" color={color.onInk} />}
           <Text style={{ fontFamily: font.medium, fontSize: 13, color: color.onInk }}>{action}</Text>
         </Pressable>
       ) : null}

@@ -1,4 +1,5 @@
 import type { LiveActivity } from 'expo-widgets';
+import { Platform } from 'react-native';
 
 import { formatClock } from '@dinnershelf/shared';
 
@@ -13,6 +14,9 @@ import { secondsLeft, type Timer } from './timer-math';
 const activities = new Map<string, LiveActivity<CookTimerProps>>();
 
 function factory() {
+  // Live Activities are iOS-only. Elsewhere the module's top level throws, and Metro reports that
+  // as a fatal error before any catch below runs, so it must never be required there.
+  if (Platform.OS !== 'ios') return null;
   try {
     // Loaded lazily: the native module only exists in a development or store build.
     // eslint-disable-next-line @typescript-eslint/no-require-imports

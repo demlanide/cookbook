@@ -130,7 +130,7 @@ export default function DiscoverScreen() {
                 <View style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 4, paddingLeft: 4 }}>
                   <Text style={type.source}>The Edit · No. {e.number}</Text>
                   <View style={{ gap: 8 }}>
-                    <Display size={28}>{e.title}</Display>
+                    <Display size={editTitleSize(e.title)}>{e.title}</Display>
                     <Text style={type.small}>
                       {plural(e.recipeCount, 'recipe')} · {plural(e.creatorCount, 'creator')}
                     </Text>
@@ -224,6 +224,12 @@ export default function DiscoverScreen() {
       {sheet}
     </View>
   );
+}
+
+/** Edit titles sit beside the art in a narrow column: a long word gets a smaller size instead of breaking mid-word. */
+function editTitleSize(title: string) {
+  const longest = Math.max(...title.split(/\s+/).map((w) => w.length));
+  return longest > 10 ? 22 : longest > 8 ? 24 : 28;
 }
 
 function SectionHead({ title, italic, onAll }: { title: string; italic: string; onAll: () => void }) {

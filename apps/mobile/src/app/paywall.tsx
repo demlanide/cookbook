@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
@@ -11,7 +11,7 @@ import { CircleButton, Display, Italic, PrimaryButton, SecondaryButton } from '@
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
-import { PRICE, scheduleTrialReminder, startCheckout, type BillingPlan } from '@/lib/billing';
+import { PRICE, scheduleTrialReminder, startCheckout, useCanBuy, type BillingPlan } from '@/lib/billing';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { fetchPlan } from '@/lib/plan';
 import { color, font, type } from '@/theme';
@@ -33,6 +33,9 @@ export default function PaywallScreen() {
   const yearly = choice === 'year';
   const [restoreNote, setRestoreNote] = useState<string | null>(null);
   const signedIn = !!settings?.account;
+  // Android sells Premium only where Google Play's external links program allows it (US).
+  const canBuy = useCanBuy();
+  const android = Platform.OS === 'android';
 
   const afterPurchase = async () => {
     const plan = await fetchPlan();
@@ -69,9 +72,7 @@ export default function PaywallScreen() {
         <View style={[styles.arch, { width: 70, height: 110, backgroundColor: '#8E9A7E' }]} />
         <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
       </View>
-      <ScrollView
-        contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 24, paddingBottom: 24, gap: 20 }}
-      >
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 24, paddingBottom: 24, gap: 20 }}>
         <CircleButton onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
           <Close size={14} />
         </CircleButton>
@@ -109,33 +110,44 @@ export default function PaywallScreen() {
           </View>
         )}
 
-        <View accessibilityRole="radiogroup" style={{ gap: 12, marginTop: 6 }}>
-          <PlanCard
-            selected={yearly}
-            onPress={() => setChoice('year')}
-            badge={`${PRICE.trialDays}-DAY FREE TRIAL`}
-            name="Annual"
-            note={`${PRICE.yearPerMonth} / month, billed yearly`}
-            price={PRICE.year}
-            per="per year"
-          />
-          <PlanCard
-            selected={!yearly}
-            onPress={() => setChoice('month')}
-            name="Monthly"
-            note="Billed every month, no trial"
-            price={PRICE.month}
-            per="per month"
-          />
-        </View>
+        {canBuy === false ? (
+          <View style={styles.unavailable}>
+            <Text style={[type.body, { textAlign: 'center' }]}>Premium can’t be bought in this app right now.</Text>
+            <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
+              Already have Premium? Sign in with that account and it’s on here too.
+            </Text>
+          </View>
+        ) : (
+          <View accessibilityRole="radiogroup" style={{ gap: 12, marginTop: 6 }}>
+            <PlanCard
+              selected={yearly}
+              onPress={() => setChoice('year')}
+              badge={`${PRICE.trialDays}-DAY FREE TRIAL`}
+              name="Annual"
+              note={`${PRICE.yearPerMonth} / month, billed yearly`}
+              price={PRICE.year}
+              per="per year"
+            />
+            <PlanCard
+              selected={!yearly}
+              onPress={() => setChoice('month')}
+              name="Monthly"
+              note="Billed every month, no trial"
+              price={PRICE.month}
+              per="per month"
+            />
+          </View>
+        )}
       </ScrollView>
 
       <View style={{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 20) + 4, gap: 12 }}>
-        {signedIn ? (
+        {signedIn && canBuy === false ? (
+          <SecondaryButton label="Restore Premium" onPress={restore} />
+        ) : signedIn ? (
           <PrimaryButton
             label={busy ? 'Opening checkout…' : yearly ? 'Start free trial' : `Subscribe for ${PRICE.month}/month`}
             onPress={buy}
-            disabled={busy}
+            disabled={busy || canBuy !== true}
             style={{ height: 58, borderRadius: 29 }}
           />
         ) : (
@@ -147,16 +159,21 @@ export default function PaywallScreen() {
               onPress={() => signInWithApple(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
             />
             <GoogleButton
-              onPress={() => signInWithGoogle(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
+              onPress={() =>
+                signInWithGoogle(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))
+              }
             />
             <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
           </>
         )}
-        <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
-          {yearly
-            ? `Free for ${PRICE.trialDays} days, then ${PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription before the trial ends.`
-            : `${PRICE.month} a month from today. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.`}
-        </Text>
+        {canBuy !== false && (
+          <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
+            {yearly
+              ? `Free for ${PRICE.trialDays} days, then ${PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription before the trial ends.`
+              : `${PRICE.month} a month from today. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.`}
+            {android ? ' You’ll pay on Stripe’s secure checkout page, outside Google Play.' : ''}
+          </Text>
+        )}
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
           <Pressable accessibilityRole="button" hitSlop={8} onPress={restore}>
             <Text style={styles.footLink}>{restoreNote ?? 'Restore'}</Text>
@@ -211,6 +228,7 @@ function PlanCard(p: {
 }
 
 const styles = StyleSheet.create({
+  unavailable: { gap: 8, padding: 18, borderRadius: 20, backgroundColor: color.surface },
   radio: {
     width: 22,
     height: 22,

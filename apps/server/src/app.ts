@@ -19,6 +19,7 @@ import { swapIngredients, type SwapInput, type SwapResult } from './import/swap'
 import { recordImport } from './discover';
 import { canImport, countImport, getPlan, usageSubject } from './plan';
 import { LinkImports } from './link-imports';
+import { flushPlayReports, playSender, type PlaySend } from './play-reports';
 import { bearer } from './routes/account';
 import { accountRoutes } from './routes/account';
 import Stripe from 'stripe';
@@ -83,6 +84,8 @@ export type AppDeps = {
   avatarDeps?: AvatarDeps;
   /** Downloads covers to keep; tests pass a fake. */
   fetchCover?: FetchCover;
+  /** Reports Android purchases to Google Play; by default from PLAY_SERVICE_ACCOUNT_JSON. */
+  playSend?: PlaySend | null;
 };
 
 /** The HTTP app, separate from the listener so tests can call it directly. */
@@ -110,8 +113,16 @@ export function createApp(deps: AppDeps = {}) {
     webhookSecret: config.stripeWebhookSecret,
     publicUrl: config.publicUrl,
     trialDays: 7,
+    playPackageName: config.playPackageName,
     ...deps.billing,
   };
+  const playSend = deps.playSend !== undefined ? deps.playSend : playSender(config.playServiceAccount);
+  const reportToPlay = () => void flushPlayReports(db, playSend).catch(() => {});
+  // Retries what Google didn't take (outages, a refund waiting for its payment).
+  if (playSend && process.env.NODE_ENV !== 'test') {
+    setInterval(reportToPlay, 15 * 60_000).unref();
+    reportToPlay();
+  }
   app.route(
     '/',
     accountRoutes({
@@ -124,7 +135,7 @@ export function createApp(deps: AppDeps = {}) {
     }),
   );
   app.route('/', syncRoutes({ db, dataDir }));
-  app.route('/', billingRoutes({ db, stripe, config: billing }));
+  app.route('/', billingRoutes({ db, stripe, config: billing, onPlayReport: reportToPlay }));
   app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
   app.route('/', landingRoutes({ db }));

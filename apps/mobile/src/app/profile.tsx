@@ -38,7 +38,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { deleteAccount, signInWithApple, signInWithGoogle, signOut } from '@/lib/account';
 import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
 import { setAiConsent } from '@/lib/ai-consent';
-import { openManageSubscription } from '@/lib/billing';
+import { openManageSubscription, useCanBuy } from '@/lib/billing';
 import { useRemote } from '@/lib/discover';
 import { fetchPlan, shortDay } from '@/lib/plan';
 import { CREATORS_URL, HEALTH_DATA_URL, PRIVACY_URL, TERMS_URL } from '@/lib/config';
@@ -56,6 +56,7 @@ export default function ProfileScreen() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const planRemote = useRemote(fetchPlan, [settings?.account?.id]);
   const plan = planRemote.data;
+  const canBuy = useCanBuy();
   // Back from Stripe: read the plan again, and once more after the webhook has had a moment.
   const reloadPlan = () => {
     planRemote.reload();
@@ -202,9 +203,9 @@ export default function ProfileScreen() {
                 </Pressable>
               )}
             </View>
-          ) : (
+          ) : canBuy !== false ? (
             <PrimaryButton label="Try 7 days free" onPress={() => router.push('/paywall')} style={{ height: 52 }} />
-          )}
+          ) : null}
         </View>
       )}
 

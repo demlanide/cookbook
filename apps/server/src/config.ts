@@ -31,6 +31,13 @@ export const config = {
   stripeMonthlyPriceId: process.env.STRIPE_PRICE_MONTHLY_ID ?? null,
   /** The landing page's offer: a Stripe coupon for 50% off, once (the first month). */
   stripeLandingCouponId: process.env.STRIPE_LANDING_COUPON_ID ?? null,
+  /**
+   * Google Play Developer API service account (JSON, or the JSON base64-encoded), to report Android
+   * purchases made through Play's external content links. Secret. Unset: nothing is reported.
+   */
+  playServiceAccount: process.env.PLAY_SERVICE_ACCOUNT_JSON ?? null,
+  /** The Android app those purchases belong to. */
+  playPackageName: process.env.DS_PLAY_PACKAGE ?? 'com.dinnershelf.app',
   /** The landing page, e.g. https://dinnershelf.com; Stripe sends people paying there back to it. */
   siteUrl: process.env.DS_SITE_URL ?? `http://localhost:${process.env.PORT ?? 8787}`,
 };

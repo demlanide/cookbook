@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { normalizeEmail } from '../auth';
 import { nowIso, type Db } from '../db';
 import { getPlan, isPremium, saveSubscription } from '../plan';
+import { queuePlayInvoice, queuePlayRefund, rememberPlayToken } from '../play-reports';
 import { requireUser, type Env } from './account';
 
 export type BillingConfig = {
@@ -22,6 +23,8 @@ export type BillingConfig = {
   /** Public address of this server, for Stripe's return links. */
   publicUrl: string;
   trialDays: number;
+  /** The Android app, for purchases through Google Play's external content links. */
+  playPackageName?: string;
 };
 
 /** The parts of the Stripe client used here, so tests can stand in for Stripe. */
@@ -34,6 +37,10 @@ export type StripeLike = {
     cancel: (id: string) => Promise<unknown>;
   };
   webhooks: { constructEvent: (body: string, sig: string, secret: string) => Stripe.Event };
+  /** Finds the invoice a refunded charge paid, for refunds reported to Google Play. */
+  invoicePayments?: {
+    list: (p: Stripe.InvoicePaymentListParams) => Promise<{ data: { invoice: string | { id?: string } }[] }>;
+  };
 };
 
 const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).toISOString() : null);
@@ -82,13 +89,29 @@ export function applySubscription(db: Db, sub: Stripe.Subscription) {
  * Dinner Shelf Premium through Stripe Checkout on the web (allowed for the US App Store).
  * The subscription belongs to the Dinner Shelf account, so it works on every device signed in.
  */
-export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLike | null; config: BillingConfig }) {
+export function billingRoutes({
+  db,
+  stripe,
+  config,
+  onPlayReport,
+}: {
+  db: Db;
+  stripe: StripeLike | null;
+  config: BillingConfig;
+  /** Something was queued for Google Play; send it. */
+  onPlayReport?: () => void;
+}) {
   const r = new Hono<Env>();
   const ready = () => stripe && config.priceId;
 
   r.post('/billing/checkout', requireUser(db), async (c) => {
     if (!ready()) return c.json({ ok: false, message: 'Payments aren’t set up yet' }, 503);
-    const body = (await c.req.json().catch(() => null)) as { plan?: string } | null;
+    const body = (await c.req.json().catch(() => null)) as { plan?: string; playToken?: unknown } | null;
+    // Android, through Google Play's external content links: the token Play issued for this link-out.
+    const playToken =
+      typeof body?.playToken === 'string' && body.playToken.length > 0 && body.playToken.length <= 4096
+        ? body.playToken
+        : null;
     const monthly = body?.plan === 'month';
     if (monthly && !config.monthlyPriceId) return c.json({ ok: false, message: 'Monthly isn’t set up yet' }, 503);
     const user = c.get('user');
@@ -107,12 +130,16 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
     }
     // One free week per account, on the yearly plan only.
     const trial = monthly || row?.trial_end ? undefined : config.trialDays;
+    const playRef = playToken ? rememberPlayToken(db, user.id, playToken) : null;
     const session = await stripe!.checkout.sessions.create({
       mode: 'subscription',
       customer,
       client_reference_id: user.id,
       line_items: [{ price: monthly ? config.monthlyPriceId! : config.priceId!, quantity: 1 }],
-      subscription_data: { metadata: { userId: user.id }, ...(trial ? { trial_period_days: trial } : {}) },
+      subscription_data: {
+        metadata: { userId: user.id, ...(playRef ? { playRef } : {}) },
+        ...(trial ? { trial_period_days: trial } : {}),
+      },
       success_url: `${config.publicUrl}/billing/return?status=success`,
       cancel_url: `${config.publicUrl}/billing/return?status=cancel`,
     });
@@ -244,18 +271,40 @@ export function billingRoutes({ db, stripe, config }: { db: Db; stripe: StripeLi
       // Money movements, for the admin's payments and revenue (A2).
       case 'invoice.paid':
         recordInvoice(db, event.data.object, 'paid');
+        if (queuePlayInvoice(db, event.data.object, config.playPackageName ?? 'com.dinnershelf.app')) onPlayReport?.();
         break;
       case 'invoice.payment_failed':
         recordInvoice(db, event.data.object, 'failed');
         break;
-      case 'charge.refunded':
-        recordRefund(db, event.data.object);
+      case 'charge.refunded': {
+        const charge = event.data.object;
+        recordRefund(db, charge);
+        const invoiceId = await invoiceOfCharge(stripe, charge);
+        if (
+          invoiceId &&
+          queuePlayRefund(db, invoiceId, charge.amount_refunded, event.created, config.playPackageName ?? 'com.dinnershelf.app')
+        )
+          onPlayReport?.();
         break;
+      }
     }
     return c.json({ ok: true });
   });
 
   return r;
+}
+
+/** The invoice a charge paid, through its payment intent; null when there is none. */
+async function invoiceOfCharge(stripe: StripeLike, charge: Stripe.Charge): Promise<string | null> {
+  const pi = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
+  if (!pi || !stripe.invoicePayments) return null;
+  try {
+    const { data } = await stripe.invoicePayments.list({ payment: { type: 'payment_intent', payment_intent: pi }, limit: 1 });
+    const inv = data[0]?.invoice;
+    return (typeof inv === 'string' ? inv : inv?.id) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 const LandingCheckout = z.object({ email: z.string().trim().email().max(300) });

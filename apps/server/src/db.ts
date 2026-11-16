@@ -444,6 +444,35 @@ const MIGRATIONS: string[] = [
   ALTER TABLE users ADD COLUMN google_sub TEXT;
   CREATE UNIQUE INDEX users_google_sub ON users (google_sub) WHERE google_sub IS NOT NULL;
   `,
+  `
+  -- Android purchases through Google Play's external content links program (US). The token Play
+  -- gives the app before it links out, kept under a ref that rides on the Stripe subscription.
+  CREATE TABLE play_link_tokens (
+    ref TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    token TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  -- Every payment and refund on those subscriptions, reported to Google (externaltransactions API).
+  -- external_id is what Google knows it by: the subscription id for the first, the invoice for later.
+  CREATE TABLE play_reports (
+    external_id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL,
+    subscription_id TEXT NOT NULL,
+    invoice_id TEXT,
+    amount_cents INTEGER NOT NULL,
+    refunded_cents INTEGER NOT NULL DEFAULT 0,
+    path TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    created_at TEXT NOT NULL,
+    reported_at TEXT
+  );
+  CREATE INDEX play_reports_pending ON play_reports (created_at) WHERE status = 'pending';
+  CREATE INDEX play_reports_invoice ON play_reports (invoice_id);
+  `,
 ];
 
 export function openDb(file: string): Db {

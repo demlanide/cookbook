@@ -26,6 +26,7 @@ import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
 import { plural, splitTitle } from '@/lib/format';
+import { useCompact } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 
 type Tab = 'ing' | 'steps' | 'nut';
@@ -57,6 +58,7 @@ export default function DiscoverRecipeScreen() {
 function RecipeView({ r }: { r: DiscoverRecipe }) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const compact = useCompact();
   const settings = useDbQuery(getSettings, []);
   const { save, savedId, sheet } = useDiscoverSave();
   const [tab, setTab] = useState<Tab>('ing');
@@ -80,7 +82,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
-        <DiscoverArt card={r} style={styles.hero}>
+        <DiscoverArt card={r} style={[styles.hero, compact && { height: 220 }]}>
           <View style={[styles.heroBar, { top: insets.top + 8 }]}>
             <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to Discover">
               <ChevronLeft />

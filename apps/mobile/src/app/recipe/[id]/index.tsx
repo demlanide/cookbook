@@ -31,6 +31,7 @@ import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { OfflineError, swapIngredients } from '@/lib/api';
 import { sourceLabel, splitTitle } from '@/lib/format';
+import { useCompact } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 
 type Tab = 'ing' | 'steps' | 'nut';
@@ -43,6 +44,7 @@ const TABS: [Tab, string][] = [
 export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const compact = useCompact();
   const db = useSQLiteContext();
   const recipe = useDbQuery((d) => getRecipe(d, id), [id]);
   const collections = useDbQuery(listCollections, []) ?? [];
@@ -148,7 +150,7 @@ export default function RecipeScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
-        <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={styles.hero}>
+        <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={[styles.hero, compact && { height: 220 }]}>
           <View style={[styles.heroBar, { top: insets.top + 8 }]}>
             <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to library">
               <ChevronLeft />

@@ -4,7 +4,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { convertTemperatures, formatClock, ingredientAmount, ingredientsInStep, stepWarning } from '@dinnershelf/shared';
+import {
+  convertTemperatures,
+  formatClock,
+  ingredientAmount,
+  ingredientsInStep,
+  stepWarning,
+} from '@dinnershelf/shared';
 
 import { DietWarning } from '@/components/diet-warning';
 import { ChevronLeft, ChevronRight, Close } from '@/components/icons';
@@ -14,12 +20,14 @@ import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { secondsLeft, status } from '@/lib/timer-math';
 import { toggleTimer, useNow, useTimers } from '@/lib/timers';
+import { useCompact } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 
 /** Step-by-step cooking: big text, what this step needs, built-in timers, screen stays on. */
 export default function CookScreen() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
+  const compact = useCompact();
   const params = useLocalSearchParams<{ id: string; servings?: string; step?: string }>();
   const recipe = useDbQuery((db) => getRecipe(db, params.id), [params.id]);
   const settings = useDbQuery(getSettings, []);
@@ -110,10 +118,12 @@ export default function CookScreen() {
         ) : s ? (
           <View style={{ gap: 16 }}>
             <Text style={type.small}>{recipe.title}</Text>
-            <Text style={styles.bigNum} accessibilityElementsHidden>
+            <Text style={[styles.bigNum, compact && styles.bigNumCompact]} accessibilityElementsHidden>
               {i + 1}
             </Text>
-            <Text style={styles.stepText}>{units ? convertTemperatures(s.text, units) : s.text}</Text>
+            <Text style={[styles.stepText, compact && { fontSize: 25, lineHeight: 31 }]}>
+              {units ? convertTemperatures(s.text, units) : s.text}
+            </Text>
             {warning && <DietWarning title={warning} />}
 
             {uses.length > 0 && (
@@ -233,7 +243,10 @@ function TimerCard({
           </Pressable>
         )}
         <View style={{ flex: 1, alignItems: idle ? 'center' : 'flex-start' }}>
-          <Text style={styles.timerClock} accessibilityLabel={`${formatClock(idle ? seconds : left)} ${idle ? '' : 'left'}`}>
+          <Text
+            style={styles.timerClock}
+            accessibilityLabel={`${formatClock(idle ? seconds : left)} ${idle ? '' : 'left'}`}
+          >
             {formatClock(idle ? seconds : left)}
           </Text>
           <Text style={type.small}>{caption}</Text>
@@ -314,6 +327,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingRight: 20,
   },
+  // Two-thirds size for short screens, same proportions so the digits stay whole.
+  bigNumCompact: { fontSize: 64, lineHeight: 88, marginTop: -9, marginBottom: -28, paddingRight: 14 },
   stepText: { fontFamily: font.display, fontSize: 30, lineHeight: 37, color: color.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {

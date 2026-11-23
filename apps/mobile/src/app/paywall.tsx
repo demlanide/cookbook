@@ -13,6 +13,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
 import { PRICE, scheduleTrialReminder, startCheckout, useCanBuy, type BillingPlan } from '@/lib/billing';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
+import { useCompact } from '@/lib/screen';
 import { fetchPlan } from '@/lib/plan';
 import { color, font, type } from '@/theme';
 
@@ -35,6 +36,9 @@ export default function PaywallScreen() {
   const signedIn = !!settings?.account;
   // Android sells Premium only where Google Play's external links program allows it (US).
   const canBuy = useCanBuy();
+  // Signed out, three sign-in buttons don't fit under the plans on a short screen: they scroll.
+  const compact = useCompact();
+  const inline = compact && !signedIn;
   const android = Platform.OS === 'android';
 
   const afterPurchase = async () => {
@@ -66,13 +70,77 @@ export default function PaywallScreen() {
     if (!(await afterPurchase())) setRestoreNote('No subscription on this account');
   };
 
+  // Sign-in or buy, the price terms and links. Pinned under the scroll on tall screens; on short
+  // ones (and iPhone apps on iPad) it scrolls with the rest so the plans stay visible.
+  const footer = (
+    <View
+      style={{
+        paddingHorizontal: inline ? 0 : 24,
+        paddingBottom: inline ? 0 : Math.max(insets.bottom, 20) + 4,
+        gap: 12,
+      }}
+    >
+      {signedIn && canBuy === false ? (
+        <SecondaryButton label="Restore Premium" onPress={restore} />
+      ) : signedIn ? (
+        <PrimaryButton
+          label={busy ? 'Opening checkout…' : yearly ? 'Start free trial' : `Subscribe for ${PRICE.month}/month`}
+          onPress={buy}
+          disabled={busy || canBuy !== true}
+          style={{ height: 58, borderRadius: 29 }}
+        />
+      ) : (
+        <>
+          <Text style={[type.small, { textAlign: 'center' }]}>
+            Sign in first, so Premium works on all your devices.
+          </Text>
+          <AppleButton
+            onPress={() => signInWithApple(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
+          />
+          <GoogleButton
+            onPress={() => signInWithGoogle(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
+          />
+          <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
+        </>
+      )}
+      {canBuy !== false && (
+        <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
+          {yearly
+            ? `Free for ${PRICE.trialDays} days, then ${PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription before the trial ends.`
+            : `${PRICE.month} a month from today. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.`}
+          {android ? ' You’ll pay on Stripe’s secure checkout page, outside Google Play.' : ''}
+        </Text>
+      )}
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={restore}>
+          <Text style={styles.footLink}>{restoreNote ?? 'Restore'}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(TERMS_URL)}>
+          <Text style={styles.footLink}>Terms</Text>
+        </Pressable>
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(PRIVACY_URL)}>
+          <Text style={styles.footLink}>Privacy</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.art}>
-        <View style={[styles.arch, { width: 70, height: 110, backgroundColor: '#8E9A7E' }]} />
-        <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
-      </View>
-      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingHorizontal: 24, paddingBottom: 24, gap: 20 }}>
+      {!compact && (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.art}>
+          <View style={[styles.arch, { width: 70, height: 110, backgroundColor: '#8E9A7E' }]} />
+          <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
+        </View>
+      )}
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: 8,
+          paddingHorizontal: 24,
+          paddingBottom: inline ? Math.max(insets.bottom, 20) + 4 : 24,
+          gap: 20,
+        }}
+      >
         <CircleButton onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
           <Close size={14} />
         </CircleButton>
@@ -138,54 +206,9 @@ export default function PaywallScreen() {
             />
           </View>
         )}
+        {inline && footer}
       </ScrollView>
-
-      <View style={{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 20) + 4, gap: 12 }}>
-        {signedIn && canBuy === false ? (
-          <SecondaryButton label="Restore Premium" onPress={restore} />
-        ) : signedIn ? (
-          <PrimaryButton
-            label={busy ? 'Opening checkout…' : yearly ? 'Start free trial' : `Subscribe for ${PRICE.month}/month`}
-            onPress={buy}
-            disabled={busy || canBuy !== true}
-            style={{ height: 58, borderRadius: 29 }}
-          />
-        ) : (
-          <>
-            <Text style={[type.small, { textAlign: 'center' }]}>
-              Sign in first, so Premium works on all your devices.
-            </Text>
-            <AppleButton
-              onPress={() => signInWithApple(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
-            />
-            <GoogleButton
-              onPress={() =>
-                signInWithGoogle(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))
-              }
-            />
-            <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
-          </>
-        )}
-        {canBuy !== false && (
-          <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
-            {yearly
-              ? `Free for ${PRICE.trialDays} days, then ${PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription before the trial ends.`
-              : `${PRICE.month} a month from today. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.`}
-            {android ? ' You’ll pay on Stripe’s secure checkout page, outside Google Play.' : ''}
-          </Text>
-        )}
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={restore}>
-            <Text style={styles.footLink}>{restoreNote ?? 'Restore'}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(TERMS_URL)}>
-            <Text style={styles.footLink}>Terms</Text>
-          </Pressable>
-          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(PRIVACY_URL)}>
-            <Text style={styles.footLink}>Privacy</Text>
-          </Pressable>
-        </View>
-      </View>
+      {!inline && footer}
     </View>
   );
 }

@@ -59,11 +59,7 @@ export default function DiscoverScreen() {
       >
         <TabHeader eyebrow={data?.edits.length ? 'Curated weekly' : 'What people are saving'} title="Discover" />
 
-        <Pressable
-          accessibilityRole="search"
-          onPress={() => router.push('/discover/search')}
-          style={styles.search}
-        >
+        <Pressable accessibilityRole="search" onPress={() => router.push('/discover/search')} style={styles.search}>
           <Search size={18} />
           <Text style={[type.body, { color: color.muted }]}>Recipes, ingredients, creators</Text>
         </Pressable>
@@ -130,7 +126,7 @@ export default function DiscoverScreen() {
                 <View style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 4, paddingLeft: 4 }}>
                   <Text style={type.source}>The Edit · No. {e.number}</Text>
                   <View style={{ gap: 8 }}>
-                    <Display size={editTitleSize(e.title)}>{e.title}</Display>
+                    <Display size={editTitleSize(e.title, editWidth - 14 * 3 - 130 - 4)}>{e.title}</Display>
                     <Text style={type.small}>
                       {plural(e.recipeCount, 'recipe')} · {plural(e.creatorCount, 'creator')}
                     </Text>
@@ -219,17 +215,19 @@ export default function DiscoverScreen() {
             </ScrollView>
           </View>
         )}
-
       </ScrollView>
       {sheet}
     </View>
   );
 }
 
-/** Edit titles sit beside the art in a narrow column: a long word gets a smaller size instead of breaking mid-word. */
-function editTitleSize(title: string) {
+/**
+ * Edit titles sit beside the art in a narrow column: the size comes down until the longest word
+ * fits on a line, so it never breaks mid-word. Display type runs about 0.55em a letter.
+ */
+function editTitleSize(title: string, column: number) {
   const longest = Math.max(...title.split(/\s+/).map((w) => w.length));
-  return longest > 10 ? 22 : longest > 8 ? 24 : 28;
+  return Math.max(18, Math.min(28, Math.floor(column / (longest * 0.55))));
 }
 
 function SectionHead({ title, italic, onAll }: { title: string; italic: string; onAll: () => void }) {

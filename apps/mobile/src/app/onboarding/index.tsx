@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
@@ -9,6 +9,7 @@ import { NumberedList } from '@/components/onboarding';
 import { Display, Eyebrow, Italic, SecondaryButton } from '@/components/ui';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
 import { PHONE } from '@/lib/format';
+import { useCompact } from '@/lib/screen';
 import { color, space, type } from '@/theme';
 
 const ARCH = {
@@ -22,6 +23,9 @@ const ARCH = {
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const db = useSQLiteContext();
+  // On a short screen the arches shrink and the text scrolls, so the buttons never cover it.
+  const compact = useCompact();
+  const k = compact ? 0.5 : 1;
   const signIn = (how: typeof signInWithApple) => async () => {
     try {
       if (await how(db)) router.push('/onboarding/diet');
@@ -33,45 +37,48 @@ export default function WelcomeScreen() {
   const google = signIn(signInWithGoogle);
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          flexDirection: 'row',
-          gap: 10,
-          paddingTop: insets.top + 20,
-          paddingHorizontal: space.gutter,
-          height: 360,
-        }}
-      >
-        <View style={[ARCH, { flex: 1, height: 230, marginTop: 40, backgroundColor: '#D8B79A' }]} />
-        <View style={[ARCH, { flex: 1, height: 270, backgroundColor: '#C98F6B' }]} />
-        <View style={[ARCH, { flex: 1, height: 230, marginTop: 60, backgroundColor: '#8E9A7E' }]} />
-      </View>
-      <View
-        style={{
-          flex: 1,
-          marginTop: -30,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          backgroundColor: color.bg,
-          paddingTop: 28,
-          paddingHorizontal: 24,
-          gap: 18,
-        }}
-      >
-        <Eyebrow>Dinner Shelf</Eyebrow>
-        <Display size={40}>
-          Every recipe you save, <Italic>in one place</Italic>
-        </Display>
-        <NumberedList
-          items={[
-            'Save from TikTok, Instagram, YouTube or any site',
-            'Cook step by step with timers',
-            'Plan the week, get the grocery list',
-          ]}
-        />
-      </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            paddingTop: insets.top + 20,
+            paddingHorizontal: space.gutter,
+            height: insets.top + 20 + 340 * k,
+          }}
+        >
+          <View style={[ARCH, { flex: 1, height: 230 * k, marginTop: 40 * k, backgroundColor: '#D8B79A' }]} />
+          <View style={[ARCH, { flex: 1, height: 270 * k, backgroundColor: '#C98F6B' }]} />
+          <View style={[ARCH, { flex: 1, height: 230 * k, marginTop: 60 * k, backgroundColor: '#8E9A7E' }]} />
+        </View>
+        <View
+          style={{
+            flex: 1,
+            marginTop: -30,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            backgroundColor: color.bg,
+            paddingTop: compact ? 20 : 28,
+            paddingHorizontal: 24,
+            paddingBottom: 12,
+            gap: compact ? 12 : 18,
+          }}
+        >
+          <Eyebrow>Dinner Shelf</Eyebrow>
+          <Display size={compact ? 32 : 40}>
+            Every recipe you save, <Italic>in one place</Italic>
+          </Display>
+          <NumberedList
+            items={[
+              'Save from TikTok, Instagram, YouTube or any site',
+              'Cook step by step with timers',
+              'Plan the week, get the grocery list',
+            ]}
+          />
+        </View>
+      </ScrollView>
       <View style={{ paddingHorizontal: space.gutter, paddingBottom: Math.max(insets.bottom, 20) + 8, gap: 10 }}>
         <AppleButton onPress={apple} />
         <GoogleButton onPress={google} />
@@ -81,7 +88,9 @@ export default function WelcomeScreen() {
           style={{ height: 56, borderRadius: 28, borderWidth: 1.5, borderColor: color.ink }}
         />
         <Pressable accessibilityRole="button" hitSlop={6} onPress={() => router.push('/onboarding/diet')}>
-          <Text style={[type.link, { lineHeight: 32, textAlign: 'center' }]}>Not now, keep recipes on this {PHONE}</Text>
+          <Text style={[type.link, { lineHeight: 32, textAlign: 'center' }]}>
+            Not now, keep recipes on this {PHONE}
+          </Text>
         </Pressable>
         <Text style={[type.small, { fontSize: 11, textAlign: 'center', lineHeight: 16 }]}>
           An account backs up your recipes and syncs them across devices.

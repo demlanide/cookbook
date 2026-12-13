@@ -59,7 +59,10 @@ services:
       traefik.http.routers.dinnershelf-site-http.middlewares: redirect-to-https@file
 
 volumes:
+  # The live database and photos. Named outright, so Dokploy (which runs this under its own
+  # project name) uses the same volume instead of making an empty one.
   dinnershelf-data:
+    name: dinnershelf_dinnershelf-data
 
 networks:
   dokploy-network:

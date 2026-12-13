@@ -1,3 +1,5 @@
+import { Button as SwiftButton, Host } from '@expo/ui/swift-ui';
+import { buttonBorderShape, buttonStyle, controlSize, labelStyle } from '@expo/ui/swift-ui/modifiers';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
@@ -142,9 +144,8 @@ export default function PaywallScreen() {
             <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
           </View>
         )}
-        <CircleButton onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
-          <Close size={14} />
-        </CircleButton>
+        {/* Room for the close button pinned over the scroll's top-right corner. */}
+        <View style={{ height: 32 }} />
         <View style={{ gap: 8 }}>
           <Text style={[type.source, { fontSize: 11 }]}>Dinner Shelf Premium</Text>
           <Display size={46}>
@@ -209,6 +210,29 @@ export default function PaywallScreen() {
         )}
         {inline && footer}
       </ScrollView>
+      <View style={styles.close}>
+        {Platform.OS === 'ios' ? (
+          // The system close button (iOS 26): the same × as Apple's own sheets.
+          <Host matchContents>
+            <SwiftButton
+              role="close"
+              systemImage="xmark"
+              label="Close"
+              onPress={() => router.back()}
+              modifiers={[
+                buttonStyle('glass'),
+                buttonBorderShape('circle'),
+                labelStyle('iconOnly'),
+                controlSize('large'),
+              ]}
+            />
+          </Host>
+        ) : (
+          <CircleButton onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
+            <Close size={14} />
+          </CircleButton>
+        )}
+      </View>
       {!inline && footer}
     </View>
   );
@@ -244,7 +268,8 @@ function PlanCard(p: {
         <Text style={[type.small, { fontSize: 13 }]}>{p.note}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ fontFamily: font.display, fontSize: 30, lineHeight: 34, color: color.ink }}>{p.price}</Text>
+        {/* Bodoni's digits sit high in the line box: a tight line height cuts their tops off. */}
+        <Text style={{ fontFamily: font.display, fontSize: 30, lineHeight: 42, color: color.ink }}>{p.price}</Text>
         <Text style={[type.small, { fontSize: 11 }]}>{p.per}</Text>
       </View>
     </Pressable>
@@ -265,6 +290,7 @@ const styles = StyleSheet.create({
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.ink },
   screen: { flex: 1, backgroundColor: color.bg },
   // Measured from the scroll's padded content: level with the title, off the right edge.
+  close: { position: 'absolute', top: 12, right: 14 },
   art: { position: 'absolute', top: 32, right: -54, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   arch: { borderTopLeftRadius: 45, borderTopRightRadius: 45, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
   perk: {

@@ -14,6 +14,7 @@ import { ShareBridge } from '@/components/share-bridge';
 import { ImportRunner } from '@/components/import-runner';
 import { SyncRunner } from '@/components/sync-runner';
 import { migrate } from '@/db/migrate';
+import { useAfterLaunch } from '@/lib/after-launch';
 import { carryOverDatabase, DATABASE_NAME } from '@/lib/carry-over';
 import { color } from '@/theme';
 
@@ -30,6 +31,18 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+
+/** Sync and import pickup, started once the first screen is up so launching isn't slowed by the network. */
+function BackgroundWork() {
+  const ready = useAfterLaunch();
+  if (!ready) return null;
+  return (
+    <>
+      <SyncRunner />
+      <ImportRunner />
+    </>
+  );
+}
 
 export default function RootLayout() {
   // A modal is a sheet below the status bar on iOS, but a full screen on Android: room for the bar there.
@@ -56,8 +69,7 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate} options={{ enableChangeListener: true }}>
       <StatusBar style="dark" />
-      <SyncRunner />
-      <ImportRunner />
+      <BackgroundWork />
       <ShareBridge />
       {Platform.OS === 'android' && <AndroidShareIntake />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>

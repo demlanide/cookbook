@@ -54,7 +54,7 @@ const withKey = (i: FoodItem): Item => ({ ...i, key: String(nextKey++) });
  * add opens again to see what it was made of and change it.
  */
 export default function QuickAddScreen() {
-  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot; id?: string }>();
+  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot; id?: string; photo?: string }>();
   const editId = params.id ?? null;
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
@@ -138,13 +138,14 @@ export default function QuickAddScreen() {
     });
   };
 
-  const count = async () => {
+  /** Counts what's described and photographed, or, from "Snap a meal", the photo just taken. */
+  const count = async (snapped?: PickedImage[]) => {
     // Nothing goes to the AI before the person allows it; "Not now" keeps what they typed.
     if (!(await ai.ensure())) return;
     setCounting(true);
     setProblem(null);
     try {
-      const images = await Promise.all(photos.map((p) => toUploadJpeg(p, 1024)));
+      const images = await Promise.all((snapped ?? photos).map((p) => toUploadJpeg(p, 1024)));
       const res = await estimateFood(describe, images);
       if (res.ok) {
         addItems(res.estimate.items, res.estimate.title);
@@ -165,6 +166,19 @@ export default function QuickAddScreen() {
       setCounting(false);
     }
   };
+
+  // "Snap a meal" from the + button: straight to the camera, then counted. Cancelling leaves the screen open.
+  const snapped = useRef(false);
+  useEffect(() => {
+    if (params.photo !== '1' || editId || snapped.current) return;
+    snapped.current = true;
+    takePhoto().then((p) => {
+      if (!p) return;
+      setPhotos([p]);
+      void count([p]);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const addPhoto = () =>
     Alert.alert('Add a photo of your food', undefined, [
@@ -269,7 +283,7 @@ export default function QuickAddScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={!canCount}
-              onPress={count}
+              onPress={() => count()}
               style={[styles.countBtn, !canCount && { opacity: 0.35 }]}
             >
               {counting ? (

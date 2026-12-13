@@ -328,15 +328,16 @@ export default function ProfileScreen() {
           note="How to use Save to Dinner Shelf in the Share menu"
           onPress={() => router.push('/onboarding/share?edit=1')}
         />
-        <View style={[styles.row, { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }]}>
-          <View style={{ flex: 1, gap: 1 }}>
+        {/* The selector gets the full width under its label, so "As written" fits whole. */}
+        <View style={{ paddingVertical: 12, gap: 10, borderBottomWidth: 1, borderBottomColor: color.line }}>
+          <View style={{ gap: 1 }}>
             <Text style={type.bodyMedium}>Units</Text>
             <Text style={type.small}>Amounts and oven temperatures</Text>
           </View>
-          <View style={{ width: 200 }}>
+          <View>
             <Segmented<'as_written' | 'metric' | 'us'>
               label="Units"
-              height={32}
+              height={36}
               options={[
                 ['as_written', 'As written'],
                 ['metric', 'Metric'],

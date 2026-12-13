@@ -35,12 +35,11 @@ services:
   # The landing page: plain files, with analytics, store links and the landing checkout passed to
   # the server (see site.Caddyfile).
   site:
-    image: caddy:2
+    build:
+      context: ..
+      dockerfile: deploy/site.Dockerfile
     container_name: dinnershelf-site
     restart: unless-stopped
-    volumes:
-      - ./site.Caddyfile:/etc/caddy/Caddyfile:ro
-      - ../apps/web/public:/srv/site:ro
     networks: [default, dokploy-network]
     depends_on: [server]
     labels:

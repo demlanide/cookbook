@@ -59,7 +59,91 @@
       ],
       [
         "expo-widgets",
-        {}
+        {
+          "widgets": [
+            {
+              "name": "CaloriesWidget",
+              "displayName": "Calories left",
+              "description": "Calories left today. + adds what you ate.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular",
+                  "accessoryInline"
+                ]
+              },
+              "android": null
+            },
+            {
+              "name": "WaterWidget",
+              "displayName": "Water",
+              "description": "Glasses today. + 250 ml logs a glass right here.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular"
+                ]
+              },
+              "android": null
+            },
+            {
+              "name": "TonightWidget",
+              "displayName": "Tonight",
+              "description": "Tonight’s dinner, opening into cook mode.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryRectangular"
+                ]
+              },
+              "android": null
+            },
+            {
+              "name": "LogMealWidget",
+              "displayName": "Log a meal",
+              "description": "Snap a photo, describe it or paste a recipe link.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall"
+                ]
+              },
+              "android": null
+            },
+            {
+              "name": "TodayWidget",
+              "displayName": "Today",
+              "description": "Calories left and the day’s four meals.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ]
+              },
+              "android": null
+            },
+            {
+              "name": "RecentWidget",
+              "displayName": "Recently saved",
+              "description": "The last recipes you saved.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium"
+                ]
+              },
+              "android": null
+            },
+            {
+              "name": "GroceriesWidget",
+              "displayName": "Groceries",
+              "description": "Your shopping list. Tick items off right here.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemLarge"
+                ]
+              },
+              "android": null
+            }
+          ]
+        }
       ],
       "expo-secure-store",
       "expo-apple-authentication",

@@ -13,6 +13,7 @@ import { AndroidShareIntake } from '@/components/android-share-intake';
 import { ShareBridge } from '@/components/share-bridge';
 import { ImportRunner } from '@/components/import-runner';
 import { SyncRunner } from '@/components/sync-runner';
+import { WidgetRunner } from '@/components/widget-runner';
 import { migrate } from '@/db/migrate';
 import { useAfterLaunch } from '@/lib/after-launch';
 import { carryOverDatabase, DATABASE_NAME } from '@/lib/carry-over';
@@ -40,6 +41,7 @@ function BackgroundWork() {
     <>
       <SyncRunner />
       <ImportRunner />
+      <WidgetRunner />
     </>
   );
 }

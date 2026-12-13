@@ -22,6 +22,10 @@
 	handle /checkout/* {
 		reverse_proxy server:8787
 	}
+	# The founding offer's live status (open, seats left) for the /start/ pages.
+	handle /offer/* {
+		reverse_proxy server:8787
+	}
 	handle {
 		root * /srv/site
 		@images path /img/*

@@ -19,6 +19,7 @@ import { swapIngredients, type SwapInput, type SwapResult } from './import/swap'
 import { recordImport } from './discover';
 import { canImport, countImport, getPlan, usageSubject } from './plan';
 import { LinkImports } from './link-imports';
+import { metaCapi, type CapiSend } from './meta-capi';
 import { flushPlayReports, playSender, type PlaySend } from './play-reports';
 import { bearer } from './routes/account';
 import { accountRoutes } from './routes/account';
@@ -86,6 +87,8 @@ export type AppDeps = {
   fetchCover?: FetchCover;
   /** Reports Android purchases to Google Play; by default from PLAY_SERVICE_ACCOUNT_JSON. */
   playSend?: PlaySend | null;
+  /** Sends purchases to Meta's Conversions API; by default from META_PIXEL_ID and META_CAPI_TOKEN. */
+  metaCapi?: CapiSend | null;
 };
 
 /** The HTTP app, separate from the listener so tests can call it directly. */
@@ -109,6 +112,10 @@ export function createApp(deps: AppDeps = {}) {
     priceId: config.stripePriceId,
     monthlyPriceId: config.stripeMonthlyPriceId,
     landingCouponId: config.stripeLandingCouponId,
+    foundingCouponId: config.stripeFoundingCouponId,
+    lifetimePriceId: config.stripeLifetimePriceId,
+    offerEndsAt: config.offerEndsAt,
+    lifetimeSeats: config.lifetimeSeats,
     siteUrl: config.siteUrl,
     webhookSecret: config.stripeWebhookSecret,
     publicUrl: config.publicUrl,
@@ -135,10 +142,14 @@ export function createApp(deps: AppDeps = {}) {
     }),
   );
   app.route('/', syncRoutes({ db, dataDir }));
-  app.route('/', billingRoutes({ db, stripe, config: billing, onPlayReport: reportToPlay }));
+  const sendPurchase =
+    deps.metaCapi !== undefined
+      ? deps.metaCapi
+      : metaCapi({ pixelId: config.metaPixelId, token: config.metaCapiToken });
+  app.route('/', billingRoutes({ db, stripe, config: billing, onPlayReport: reportToPlay, sendPurchase }));
   app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
-  app.route('/', landingRoutes({ db }));
+  app.route('/', landingRoutes({ db, offer: billing }));
   app.route('/', appEventRoutes({ db }));
   app.route('/', adminApp({ db, dataDir, importDeps, stripe, fetchCover: deps.fetchCover }));
 

@@ -10,8 +10,9 @@ import { addDays, dayKey, RANGES, type Range } from './landing-stats';
 /** Dinner Shelf Premium: $39.99 a year, or $8.99 a month. */
 export const YEAR_CENTS = 3999;
 export const MONTH_CENTS = 899;
-/** What one subscriber brings in a year, by how they're billed (older rows have no interval: yearly). */
-const yearlyCents = (s: { interval?: string | null }) => (s.interval === 'month' ? MONTH_CENTS * 12 : YEAR_CENTS);
+/** What one subscriber brings in a year, by how they're billed (no interval: yearly, an older row). Lifetime: none. */
+const yearlyCents = (s: { interval?: string | null }) =>
+  s.interval === 'lifetime' ? 0 : s.interval === 'month' ? MONTH_CENTS * 12 : YEAR_CENTS;
 /** Stripe's card fee when the net isn't known yet: 2.9% + 30¢. */
 export const stripeFee = (cents: number) => Math.round(cents * 0.029 + 30);
 
@@ -238,7 +239,10 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
   const money = db
     .prepare(`SELECT kind, status, amount_cents, net_cents FROM transactions WHERE at >= ? AND kind != 'trial_start'`)
     .all(fromIso) as Pick<Transaction, 'kind' | 'status' | 'amount_cents' | 'net_cents'>[];
-  const charges = money.filter((m) => m.status === 'paid' && m.kind !== 'refund');
+  // A refunded Lifetime payment was still charged; its refund is the separate "refund" row.
+  const charges = money.filter(
+    (m) => m.kind !== 'refund' && (m.status === 'paid' || (m.kind === 'lifetime' && m.status === 'refunded')),
+  );
   const grossCents = charges.reduce((s, m) => s + m.amount_cents, 0);
   const feeCents = charges.reduce(
     (s, m) => s + (m.net_cents !== null ? m.amount_cents - m.net_cents : stripeFee(m.amount_cents)),

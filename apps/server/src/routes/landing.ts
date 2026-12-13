@@ -1,9 +1,12 @@
+import { randomInt } from 'node:crypto';
+
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 
 import { startLandingJobs } from '../admin/landing-stats';
 import { nowIso, type Db } from '../db';
+import { ARMS, offerOpen, type OfferConfig } from '../offer';
 
 /** Crawlers, link previews and scripts: their visits aren't people. */
 const BOT =
@@ -18,7 +21,16 @@ export function deviceOf(ua: string): 'mobile' | 'tablet' | 'desktop' {
 const id = z.string().regex(/^[A-Za-z0-9_-]{6,64}$/);
 const short = (n: number) => z.string().max(n).optional();
 const Event = z.object({
-  name: z.enum(['page_view', 'section_view', 'store_click', 'faq_open', 'offer_view', 'offer_checkout']),
+  name: z.enum([
+    'page_view',
+    'section_view',
+    'store_click',
+    'faq_open',
+    'offer_view',
+    'offer_checkout',
+    'start_view',
+    'start_checkout',
+  ]),
   visitor_id: id.optional(),
   session_id: id.optional(),
   path: short(200),
@@ -26,6 +38,8 @@ const Event = z.object({
   utm_source: short(100),
   utm_medium: short(100),
   utm_campaign: short(100),
+  utm_content: short(100),
+  arm: z.enum(ARMS).optional(),
   section: z
     .string()
     .regex(/^[a-z_]{2,30}$/)
@@ -37,7 +51,8 @@ const Event = z.object({
     .optional(),
   question_id: short(80),
 });
-type Event = z.infer<typeof Event>;
+/** An event to store: one from the page, or start_assign, which only /go/start writes. */
+type Event = Omit<z.infer<typeof Event>, 'name'> & { name: z.infer<typeof Event>['name'] | 'start_assign' };
 
 const PLACEMENT = /^[a-z_]{2,20}$/;
 
@@ -49,8 +64,8 @@ function country(c: Context): string | null {
 function insert(db: Db, c: Context, e: Event) {
   db.prepare(
     `INSERT INTO landing_events (at, name, visitor_id, session_id, path, referrer, utm_source, utm_medium, utm_campaign,
-       device, country, section, store, placement, question_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       utm_content, arm, device, country, section, store, placement, question_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     nowIso(),
     e.name,
@@ -61,6 +76,8 @@ function insert(db: Db, c: Context, e: Event) {
     e.utm_source || null,
     e.utm_medium || null,
     e.utm_campaign || null,
+    e.utm_content || null,
+    e.arm ?? null,
     deviceOf(c.req.header('user-agent') ?? ''),
     country(c),
     e.section ?? null,
@@ -86,10 +103,12 @@ export function storeUrl(
 
 /**
  * The landing page's analytics, on the site's own domain (Caddy sends /e and /go/* here):
- * POST /e takes page_view, section_view, store_click, faq_open and the offer's offer_view and offer_checkout; GET /go/ios|android?p=hero
- * counts the store click and redirects to the store, so clicks count even with an ad blocker.
+ * POST /e takes page_view, section_view, store_click, faq_open, the offer's offer_view and offer_checkout and the
+ * founding offer's start_view and start_checkout; GET /go/ios|android?p=hero counts the store click and redirects
+ * to the store, so clicks count even with an ad blocker. GET /go/start sends an ad's visitor to one of the
+ * founding offer's pages, picked at random.
  */
-export function landingRoutes({ db }: { db: Db }) {
+export function landingRoutes({ db, offer = {} }: { db: Db; offer?: OfferConfig }) {
   startLandingJobs(db);
   const r = new Hono();
 
@@ -109,6 +128,31 @@ export function landingRoutes({ db }: { db: Db }) {
       for (const p of events) insert(db, c, p.data!);
     })();
     return c.body(null, 204);
+  });
+
+  /** ?arm= picks the page (for testing); the rest of the query (UTMs, fbclid) goes along. */
+  r.get('/go/start', (c) => {
+    c.header('cache-control', 'no-store');
+    const query = new URL(c.req.url).searchParams;
+    const asked = query.get('arm');
+    query.delete('arm');
+    const qs = query.toString() ? `?${query}` : '';
+    if (!offerOpen(offer)) return c.redirect(`/${qs}`, 302);
+    const arm = ARMS.find((a) => a === asked) ?? ARMS[randomInt(ARMS.length)];
+    if (!BOT.test(c.req.header('user-agent') ?? '')) {
+      const utm = (k: string) => query.get(k)?.slice(0, 100) || undefined;
+      insert(db, c, {
+        name: 'start_assign',
+        arm,
+        path: `/start/${arm}/`,
+        utm_source: utm('utm_source'),
+        utm_medium: utm('utm_medium'),
+        utm_campaign: utm('utm_campaign'),
+        utm_content: utm('utm_content'),
+        referrer: c.req.header('referer')?.slice(0, 500),
+      });
+    }
+    return c.redirect(`/start/${arm}/${qs}`, 302);
   });
 
   r.get('/go/:store', (c) => {

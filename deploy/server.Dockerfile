@@ -35,6 +35,13 @@ COPY packages/shared packages/shared
 COPY apps/server apps/server
 # The link to packages/shared lives in the server's own node_modules.
 COPY --from=deps /app/apps/server/node_modules apps/server/node_modules
+# The commit this image was built from: HEAD, or the branch it points at.
+COPY .git/HEAD /tmp/git/HEAD
+COPY .git/refs /tmp/git/refs
+RUN ref=$(sed -n 's/^ref: //p' /tmp/git/HEAD); \
+  if [ -n "$ref" ]; then cat "/tmp/git/$ref" 2>/dev/null; else cat /tmp/git/HEAD; fi | head -c 40 > /tmp/commit; \
+  [ -s /tmp/commit ] || echo unknown > /tmp/commit
+RUN mv /tmp/commit /app/COMMIT && rm -rf /tmp/git
 ENV NODE_ENV=production PORT=8787 DS_WHISPER_MODEL=/models/ggml-base.bin DS_DB=/data/dinnershelf.db DS_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8787

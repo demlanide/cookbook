@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -91,6 +92,15 @@ export type AppDeps = {
   metaCapi?: CapiSend | null;
 };
 
+/** The commit the running image was built from (deploy writes /app/COMMIT); GitHub waits for it. */
+const COMMIT = (() => {
+  try {
+    return readFileSync(path.join(process.cwd(), '..', '..', 'COMMIT'), 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
+})();
+
 /** The HTTP app, separate from the listener so tests can call it directly. */
 export function createApp(deps: AppDeps = {}) {
   const app = new Hono();
@@ -99,7 +109,7 @@ export function createApp(deps: AppDeps = {}) {
   const db = deps.db ?? openDb(':memory:');
   backfillLinks(db);
 
-  app.get('/health', (c) => c.json({ ok: true }));
+  app.get('/health', (c) => c.json({ ok: true, commit: COMMIT }));
   const mail = deps.sendEmail ?? sendEmail;
   const dataDir = deps.dataDir ?? path.join(tmpdir(), `dinnershelf-test-${process.pid}`);
   const stripe =
@@ -238,12 +248,11 @@ export function createApp(deps: AppDeps = {}) {
     const open = linkImports.openFor(subject);
     const left = plan.importLimit === null || plan.importsUsed + open < plan.importLimit;
     // Answers that need no reading are done at once; a known recipe is too, without the queue.
-    const known =
-      !left
-        ? limitReached(plan)
-        : keptFor(db, body.data.url)?.status === 'removed' || knownImport(db, body.data.url, () => '')
-          ? await readLink(body.data.url, subject, origin(c))
-          : undefined;
+    const known = !left
+      ? limitReached(plan)
+      : keptFor(db, body.data.url)?.status === 'removed' || knownImport(db, body.data.url, () => '')
+        ? await readLink(body.data.url, subject, origin(c))
+        : undefined;
     return c.json({ ok: true, job: linkImports.add(subject, body.data.url, origin(c), known) });
   });
 

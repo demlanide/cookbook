@@ -1,0 +1,47 @@
+# Dokploy deploys the server and the landing page on every push to dev that touches them (same
+# paths as here). This run waits until production reports the pushed commit, so the commit gets a
+# green check once it's live, or a red one if it isn't live within 20 minutes. It deploys nothing.
+name: Production deploy
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'apps/server/**'
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'deploy/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+
+# A newer push replaces this one's deploy, so this run would never see its commit live.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Live on dinnershelf.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Wait for the API and the site to run ${{ github.sha }}
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          deadline=$(( $(date +%s) + 20 * 60 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            api=$(curl -fsS --max-time 10 https://api.dinnershelf.com/health | jq -r '.commit // empty' || true)
+            site=$(curl -fsS --max-time 10 https://dinnershelf.com/version.txt | tr -d '[:space:]' || true)
+            echo "api=${api:-?} site=${site:-?}"
+            if [ "$api" = "$SHA" ] && [ "$site" = "$SHA" ]; then
+              echo "Live: $SHA"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Production isn't running $SHA after 20 minutes. Check the deployment log in Dokploy."
+          exit 1

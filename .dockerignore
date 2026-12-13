@@ -5,4 +5,7 @@ apps/server/data
 apps/server/models
 apps/server/.env
 deploy/.env
-.git
+# Only what names the checked-out commit (for /health and /version.txt).
+.git/*
+!.git/HEAD
+!.git/refs

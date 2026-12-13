@@ -6,6 +6,7 @@ describe('server', () => {
   it('answers the health check', async () => {
     const res = await createApp().request('/health');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    // commit is the deployed image's commit, null outside a deploy.
+    expect(await res.json()).toEqual({ ok: true, commit: null });
   });
 });

@@ -1,11 +1,10 @@
 import { router, type Href } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Camera, Link, Pencil, Plus } from '@/components/icons';
-import { Display, Italic, Sheet } from '@/components/ui';
-import { color, font, type } from '@/theme';
+import { color, font } from '@/theme';
 
 const LABELS: Record<string, string> = {
   index: 'Library',
@@ -18,6 +17,8 @@ const ADD = 56;
 const BAR = 60;
 const PAD = 6;
 const GAP = 4;
+/** The open menu: three rows over the + that turned into ×. */
+const MENU_H = 20 + 32 + 8 + 3 * 64 + ADD + 8;
 
 /**
  * Floating pill nav from the design: four equal segments, the current one filled black. Floating
@@ -26,12 +27,27 @@ const GAP = 4;
  */
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const bottom = Math.max(insets.bottom - 6, 12);
+  const fabBottom = bottom + BAR + 12;
+  const menuW = Math.min(useWindowDimensions().width - 40, 320);
+  // "+" grows into the menu from its own corner and shrinks back into it. While it moves, a
+  // backdrop catches taps; the chosen screen opens once it has folded away.
   const [open, setOpen] = useState(false);
-  // Screens open once the sheet has gone: iOS can't present a modal over a closing one.
-  const next = useRef<Href | null>(null);
-  const go = (href: Href) => {
-    next.current = href;
+  const [shown, setShown] = useState(false);
+  const morph = useRef(new Animated.Value(0)).current;
+  const openMenu = () => {
+    setOpen(true);
+    setShown(true);
+    Animated.spring(morph, { toValue: 1, useNativeDriver: false, damping: 20, stiffness: 240, mass: 0.9 }).start();
+  };
+  const closeMenu = (then?: Href) => {
     setOpen(false);
+    Animated.spring(morph, { toValue: 0, useNativeDriver: false, damping: 22, stiffness: 300, mass: 0.8 }).start(
+      ({ finished }) => {
+        if (!finished) return;
+        setShown(false);
+        if (then) router.push(then);
+      },
+    );
   };
 
   // The black pill slides to the chosen tab; labels fade between grey and white as it passes.
@@ -94,49 +110,78 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           );
         })}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add: log food or save a recipe"
-        onPress={() => setOpen(true)}
-        style={[styles.add, { bottom: bottom + BAR + 12 }]}
+      {shown && (
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.backdrop,
+            { opacity: morph.interpolate({ inputRange: [0, 1], outputRange: [0, 0.28] }) },
+          ]}
+        >
+          <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={() => closeMenu()} />
+        </Animated.View>
+      )}
+      <Animated.View
+        style={[
+          styles.morph,
+          {
+            bottom: fabBottom,
+            width: morph.interpolate({ inputRange: [0, 1], outputRange: [ADD, menuW] }),
+            height: morph.interpolate({ inputRange: [0, 1], outputRange: [ADD, MENU_H] }),
+          },
+        ]}
       >
-        <Plus size={22} color={color.onInk} />
-      </Pressable>
-
-      <Sheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        afterClose={() => {
-          const href = next.current;
-          next.current = null;
-          if (href) router.push(href);
-        }}
-        label="Add"
-      >
-        <Display size={26}>
-          What are you <Italic>adding?</Italic>
-        </Display>
-        <View>
-          <Action
-            icon={<Pencil size={18} />}
-            title="Log what you ate"
-            note="Describe it and we count the calories"
-            onPress={() => go('/meals/quick')}
-          />
-          <Action
-            icon={<Camera size={18} />}
-            title="Snap a meal"
-            note="A photo of your plate, counted for you"
-            onPress={() => go({ pathname: '/meals/quick', params: { photo: '1' } })}
-          />
-          <Action
-            icon={<Link size={18} />}
-            title="Save a recipe"
-            note="A link, screenshots or your own"
-            onPress={() => go('/import')}
-          />
-        </View>
-      </Sheet>
+        {shown && (
+          // Laid out at full size from the corner, so the growing card uncovers it rather than squashing it.
+          <Animated.View
+            pointerEvents={open ? 'auto' : 'none'}
+            style={[
+              styles.menu,
+              {
+                width: menuW,
+                height: MENU_H,
+                opacity: morph.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, 0, 1] }),
+              },
+            ]}
+          >
+            <Text style={styles.menuTitle}>
+              What are you <Text style={{ fontFamily: font.displayItalic }}>adding?</Text>
+            </Text>
+            <Action
+              icon={<Pencil size={18} color={color.onInk} />}
+              title="Log what you ate"
+              note="Describe it and we count it"
+              onPress={() => closeMenu('/meals/quick')}
+            />
+            <Action
+              icon={<Camera size={18} color={color.onInk} />}
+              title="Snap a meal"
+              note="A photo of your plate, counted"
+              onPress={() => closeMenu({ pathname: '/meals/quick', params: { photo: '1' } })}
+            />
+            <Action
+              icon={<Link size={18} color={color.onInk} />}
+              title="Save a recipe"
+              note="A link, screenshots or your own"
+              onPress={() => closeMenu('/import')}
+            />
+          </Animated.View>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={open ? 'Close' : 'Add: log food or save a recipe'}
+          onPress={() => (open ? closeMenu() : openMenu())}
+          style={styles.addBtn}
+        >
+          <Animated.View
+            style={{
+              transform: [{ rotate: morph.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] }) }],
+            }}
+          >
+            <Plus size={22} color={color.onInk} />
+          </Animated.View>
+        </Pressable>
+      </Animated.View>
     </>
   );
 }
@@ -156,8 +201,8 @@ function Action({
     <Pressable accessibilityRole="button" accessibilityHint={note} onPress={onPress} style={styles.action}>
       <View style={styles.actionIcon}>{icon}</View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={type.bodyMedium}>{title}</Text>
-        <Text style={type.small}>{note}</Text>
+        <Text style={styles.actionTitle}>{title}</Text>
+        <Text style={styles.actionNote}>{note}</Text>
       </View>
     </Pressable>
   );
@@ -195,35 +240,39 @@ const styles = StyleSheet.create({
     backgroundColor: color.ink,
   },
   label: { fontSize: 12, letterSpacing: 0.5 },
-  add: {
+  backdrop: { backgroundColor: color.ink },
+  morph: {
     position: 'absolute',
     right: 20,
-    width: ADD,
-    height: ADD,
     borderRadius: ADD / 2,
     backgroundColor: color.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
     shadowColor: color.ink,
     shadowOpacity: 0.18,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: color.borderSoft,
-  },
-  actionIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: color.surface,
+  menu: { position: 'absolute', right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 20 },
+  menuTitle: { fontFamily: font.display, fontSize: 24, lineHeight: 32, color: color.onInk, marginBottom: 8 },
+  addBtn: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: ADD,
+    height: ADD,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 64 },
+  actionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionTitle: { fontFamily: font.medium, fontSize: 15, color: color.onInk },
+  actionNote: { fontFamily: font.body, fontSize: 12, color: 'rgba(255,255,255,0.6)' },
 });

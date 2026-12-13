@@ -1,7 +1,7 @@
 import { router, type Href } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Camera, Link, Pencil, Plus } from '@/components/icons';
 import { Display, Italic, Sheet } from '@/components/ui';
@@ -16,6 +16,8 @@ const LABELS: Record<string, string> = {
 
 const ADD = 56;
 const BAR = 60;
+const PAD = 6;
+const GAP = 4;
 
 /**
  * Floating pill nav from the design: four equal segments, the current one filled black. Floating
@@ -32,20 +34,62 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
     setOpen(false);
   };
 
+  // The black pill slides to the chosen tab; labels fade between grey and white as it passes.
+  const count = state.routes.length;
+  const [inner, setInner] = useState(0);
+  const tabW = inner > 0 ? (inner - GAP * (count - 1)) / count : 0;
+  const pos = useRef(new Animated.Value(state.index)).current;
+  useEffect(() => {
+    Animated.spring(pos, {
+      toValue: state.index,
+      useNativeDriver: false,
+      damping: 18,
+      stiffness: 220,
+      mass: 0.8,
+    }).start();
+  }, [pos, state.index]);
+
   return (
     <>
-      <View accessibilityRole="tablist" style={[styles.bar, { bottom }]}>
+      <View
+        accessibilityRole="tablist"
+        style={[styles.bar, { bottom }]}
+        onLayout={(e) => setInner(e.nativeEvent.layout.width - PAD * 2 - 2)}
+      >
+        {tabW > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.pill,
+              {
+                width: tabW,
+                transform: [{ translateX: Animated.multiply(pos, tabW + GAP) }],
+              },
+            ]}
+          />
+        )}
         {state.routes.map((route, i) => {
           const focused = state.index === i;
+          const near = { inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' as const };
           return (
             <Pressable
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               onPress={() => !focused && navigateToTab(route.key)}
-              style={[styles.tab, focused && styles.tabOn]}
+              style={styles.tab}
             >
-              <Text style={[styles.label, focused && styles.labelOn]}>{LABELS[route.name] ?? route.name}</Text>
+              <Animated.Text
+                style={[
+                  styles.label,
+                  {
+                    color: pos.interpolate({ ...near, outputRange: [color.muted, color.onInk, color.muted] }),
+                    fontFamily: focused ? font.semibold : font.medium,
+                  },
+                ]}
+              >
+                {LABELS[route.name] ?? route.name}
+              </Animated.Text>
             </Pressable>
           );
         })}
@@ -128,8 +172,8 @@ const styles = StyleSheet.create({
     left: 20,
     right: 20,
     height: BAR,
-    padding: 6,
-    gap: 4,
+    padding: PAD,
+    gap: GAP,
     borderRadius: 30,
     backgroundColor: color.bg,
     borderWidth: 1,
@@ -142,9 +186,15 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   tab: { flex: 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  tabOn: { backgroundColor: color.ink },
-  label: { fontFamily: font.medium, fontSize: 12, letterSpacing: 0.5, color: color.muted },
-  labelOn: { fontFamily: font.semibold, color: color.onInk },
+  pill: {
+    position: 'absolute',
+    top: PAD,
+    left: PAD,
+    bottom: PAD,
+    borderRadius: 24,
+    backgroundColor: color.ink,
+  },
+  label: { fontSize: 12, letterSpacing: 0.5 },
   add: {
     position: 'absolute',
     right: 20,

@@ -19,10 +19,10 @@ import { useAiConsent, useAiConsentAllowed } from '@/components/ai-consent';
 import { AppleButton } from '@/components/apple-button';
 import { useHealthConsent } from '@/components/health-consent';
 import { GoogleButton } from '@/components/google-button';
-import { ChevronLeft, ChevronRight, Person } from '@/components/icons';
+import { ChevronRight, Person } from '@/components/icons';
+import { SystemButton } from '@/components/system-button';
 import {
   Chip,
-  CircleButton,
   Display,
   Eyebrow,
   Italic,
@@ -130,9 +130,7 @@ export default function ProfileScreen() {
       }}
     >
       <View style={styles.header}>
-        <CircleButton onPress={() => router.back()} accessibilityLabel="Back to library">
-          <ChevronLeft />
-        </CircleButton>
+        <SystemButton kind="back" label="Back to library" onPress={() => router.back()} />
         <Eyebrow>Profile</Eyebrow>
         <View style={{ width: 44 }} />
       </View>

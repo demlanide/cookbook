@@ -1,5 +1,3 @@
-import { Button as SwiftButton, Host } from '@expo/ui/swift-ui';
-import { buttonBorderShape, buttonStyle, controlSize, labelStyle } from '@expo/ui/swift-ui/modifiers';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
@@ -8,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
 import { GoogleButton } from '@/components/google-button';
-import { Check, Close } from '@/components/icons';
-import { CircleButton, Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
+import { SystemButton } from '@/components/system-button';
+import { Check } from '@/components/icons';
+import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
@@ -211,27 +210,7 @@ export default function PaywallScreen() {
         {inline && footer}
       </ScrollView>
       <View style={styles.close}>
-        {Platform.OS === 'ios' ? (
-          // The system close button (iOS 26): the same × as Apple's own sheets.
-          <Host matchContents>
-            <SwiftButton
-              role="close"
-              systemImage="xmark"
-              label="Close"
-              onPress={() => router.back()}
-              modifiers={[
-                buttonStyle('glass'),
-                buttonBorderShape('circle'),
-                labelStyle('iconOnly'),
-                controlSize('large'),
-              ]}
-            />
-          </Host>
-        ) : (
-          <CircleButton onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
-            <Close size={14} />
-          </CircleButton>
-        )}
+        <SystemButton kind="close" label="Close" onPress={() => router.back()} />
       </View>
       {!inline && footer}
     </View>

@@ -9,9 +9,10 @@ import {
   parseRange,
   type Device,
   type LandingReport,
+  type OfferFunnel,
 } from '../landing-stats';
 import { render, type AdminDeps } from '../page';
-import { C, Card, num, PageHeader, Segments, Stat } from '../ui';
+import { C, Card, money, num, PageHeader, pct, Segments, Stat } from '../ui';
 
 const STORE_LABEL = { ios: 'App Store', android: 'Google Play', other: 'Other CTA' } as const;
 const STORE_COLOR = { ios: '#2a78d6', android: '#eb6834', other: '#8f8f88' } as const;
@@ -32,6 +33,8 @@ const PLACEMENT_LABEL: Record<string, string> = {
   cta: 'Get the app',
   footer: 'Footer',
 };
+
+const ARM_LABEL: Record<string, string> = { year: 'Year', lifetime: 'Lifetime', founding: 'Founding (all plans)' };
 
 const p1 = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(1)}%`);
 const p0 = (x: number) => `${Math.round(x * 100)}%`;
@@ -128,6 +131,16 @@ export function landingRoutes({ db }: AdminDeps) {
             <Buttons rep={rep} />
           </Card>
         </div>
+        {rep.offer.arms.some((a) => a.assigned || a.views || a.purchases) ? (
+          <div class="row">
+            <Card title="Founding offer by page" aside="Conversion = purchases ÷ page views" style="flex: 1 1 520px">
+              <OfferTable rows={rep.offer.arms} label="Page" name={(k) => ARM_LABEL[k] ?? k} />
+            </Card>
+            <Card title="Founding offer by ad" aside="utm_content of the ad" style="flex: 1 1 520px">
+              <OfferTable rows={rep.offer.ads} label="Ad" name={(k) => k || '(none)'} />
+            </Card>
+          </div>
+        ) : null}
         {rep.faq.length > 0 ? (
           <Card title="FAQ opened" aside="Which questions people read">
             <table class="t">
@@ -349,6 +362,38 @@ function Buttons({ rep }: { rep: LandingReport }) {
                 ></span>
               </span>
             </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function OfferTable({ rows, label, name }: { rows: OfferFunnel[]; label: string; name: (key: string) => string }) {
+  if (rows.length === 0) return <div class="empty">No visits yet.</div>;
+  return (
+    <table class="t">
+      <thead>
+        <tr>
+          <th>{label}</th>
+          <th class="num">Ad clicks</th>
+          <th class="num">Views</th>
+          <th class="num">Checkouts</th>
+          <th class="num">Purchases</th>
+          <th class="num">Conversion</th>
+          <th class="num">Revenue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td>{name(r.key)}</td>
+            <td class="num">{num(r.assigned)}</td>
+            <td class="num">{num(r.views)}</td>
+            <td class="num">{num(r.checkouts)}</td>
+            <td class="num">{num(r.purchases)}</td>
+            <td class="num">{pct(r.purchases, r.views)}</td>
+            <td class="num">{money(r.revenueCents)}</td>
           </tr>
         ))}
       </tbody>

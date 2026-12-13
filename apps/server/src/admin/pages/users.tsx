@@ -30,6 +30,7 @@ const KIND_LABEL: Record<string, string> = {
   subscription: 'Subscription',
   renewal: 'Renewal',
   refund: 'Refund',
+  lifetime: 'Lifetime',
 };
 const PER_PAGE = 50;
 

@@ -49,9 +49,9 @@ footer{border-top:1px solid #E0E0DC}
 </header>
 <main>
   <h1>Cookie Policy</h1>
-  <p class="updated">Last updated November 6, 2026</p>
+  <p class="updated">Last updated December 13, 2026</p>
 <p>Published at dinnershelf.com/cookies. Applies to the website only; the app is covered by the <a href="/privacy">Privacy Policy</a>.</p>
-<p>dinnershelf.com sets no cookies. Instead, it keeps a few small items in your browser's storage (localStorage and sessionStorage). Apart from your choice on the storage notice, they are kept only if you choose OK. We do not use advertising, third-party analytics or cross-site tracking.</p>
+<p>dinnershelf.com sets no cookies of its own. Instead, it keeps a few small items in your browser's storage (localStorage and sessionStorage). Apart from your choice on the storage notice, they are kept only if you choose OK. We do not use third-party analytics or cross-site tracking, with one exception: on our offer pages (addresses that start with dinnershelf.com/start/), if you choose OK, we load the Meta pixel to measure our ads, and it sets two cookies of Meta's. See <a href="#meta">Meta pixel on our offer pages</a>.</p>
 
 <h2>What we use</h2>
 <div class="table"><table>
@@ -64,13 +64,16 @@ footer{border-top:1px solid #E0E0DC}
 <tr><td>ds_sid</td><td>sessionStorage, only after OK</td><td>A random visit ID</td><td>Until you close the tab</td></tr>
 <tr><td>ds_offer</td><td>localStorage, only after OK</td><td>Whether the first-month offer was shown or used, so it doesn't show again</td><td>Until you choose No thanks or clear your browser storage</td></tr>
 <tr><td>ds_offer_email</td><td>sessionStorage, only after OK</td><td>The email you typed into the offer</td><td>Until you close the tab</td></tr>
+<tr><td>ds_start</td><td>sessionStorage, offer pages only, only after OK</td><td>The campaign tags of the ad you came from (UTM tags and Facebook click ID) and the email you typed, so they are still there if you come back from checkout without paying</td><td>Until you close the tab or choose No thanks</td></tr>
+<tr><td>_fbp</td><td>Cookie set by the Meta pixel, offer pages only, only after OK</td><td>A random browser ID Meta uses to measure which ads lead to visits and purchases</td><td>3 months, renewed on each visit to an offer page</td></tr>
+<tr><td>_fbc</td><td>Cookie set by the Meta pixel, offer pages only, only after OK</td><td>The click ID of the Meta ad you arrived from, if you came from one</td><td>3 months</td></tr>
 </tbody>
 </table></div>
 
 <h2>What we record about visits</h2>
 <p>Our own server records visits to dinnershelf.com:</p>
 <ul>
-<li>page views, which sections were seen, store-button clicks, FAQ opens, offer views and checkout starts;</li>
+<li>page views, which sections were seen, store-button clicks, FAQ opens, offer views and checkout starts; on the offer pages also which offer page you saw, the plan you chose and the ad's campaign tags (including utm_content);</li>
 <li>with each, the device type (phone, tablet or desktop, worked out from your browser's user agent, which we do not store), the referrer and UTM tags, and the country if our CDN supplies it.</li>
 </ul>
 <p>We do not store IP addresses. Raw events are deleted after 13 months; we keep only daily totals.</p>
@@ -80,10 +83,22 @@ footer{border-top:1px solid #E0E0DC}
 <ul>
 <li>Before you choose, nothing is stored in your browser. Your visit is still counted, with the IDs kept only in memory.</li>
 <li><strong>OK</strong> keeps the IDs in your browser.</li>
-<li><strong>No thanks</strong> deletes them and stops visit counting.</li>
+<li><strong>No thanks</strong> deletes them and stops visit counting. On the offer pages it also keeps the Meta pixel off.</li>
+<li>If you never answer, the Meta pixel is never loaded.</li>
 <li><strong>Cookie settings</strong> in the site footer reopens the notice, so you can change your choice at any time.</li>
 </ul>
-<p>You can also clear this storage in your browser settings.</p>
+<p>You can also clear this storage and these cookies in your browser settings.</p>
+
+<h2 id="meta">Meta pixel on our offer pages</h2>
+<p>Our offer pages (dinnershelf.com/start/year, /start/lifetime and /start/founding, where you can buy Premium at the founding member price) use the Meta pixel, a script from Meta Platforms, Inc., to measure how our ads on Facebook and Instagram perform. It is not used on any other page of dinnershelf.com or in the app.</p>
+<ul>
+<li><strong>Only after OK.</strong> The pixel is loaded only after you choose OK on the storage notice. Before you choose, or if you choose No thanks, nothing is loaded from Meta and your browser makes no request to facebook.com or facebook.net. If your browser sends a Global Privacy Control signal, we treat it as No thanks for the pixel.</li>
+<li><strong>What it sets.</strong> The _fbp and _fbc cookies listed above.</li>
+<li><strong>What Meta receives.</strong> That you viewed an offer page and which one; that you started checkout, with the plan, price and currency; and, after you pay, that a purchase was made, with the plan, price and currency. Like any web request, these also carry your IP address, your browser's user agent and the page address. We do not give the pixel your email, and it never receives your recipes, food logs, calorie goals or other health-related information.</li>
+<li><strong>Purchases reported from our server.</strong> If you pay after choosing OK, our server also reports that purchase to Meta through Meta's Conversions API, with your email address in hashed form (SHA-256, so the address itself is not sent), the plan, price and currency, the offer page's address, the same event ID the pixel used (so Meta counts the purchase once) and the values of the _fbp and _fbc cookies. If you did not choose OK, we do not report your purchase to Meta.</li>
+<li><strong>How Meta uses it.</strong> To measure and improve our ads. Meta may combine it with other information it holds about you and use it under its own <a href="https://www.facebook.com/privacy/policy/">Privacy Policy</a>.</li>
+</ul>
+<p><strong>To refuse or withdraw.</strong> Choose No thanks on the storage notice. To change an earlier OK, open <strong>Cookie settings</strong> in the footer of any page and choose No thanks: the pixel is no longer loaded, nothing more is sent to Meta, and on an offer page the _fbp and _fbc cookies are deleted (anywhere else, you can delete them in your browser settings). Withdrawing does not undo what was already sent. You can also manage how Meta uses information from other websites for ads in your Meta account, under Accounts Center, Ad preferences.</p>
 
 <h2>Third parties</h2>
 <p><strong>Google Fonts.</strong> dinnershelf.com loads its fonts from Google, so Google sees your IP address when a page loads. Google's own privacy policy applies to that request.</p>

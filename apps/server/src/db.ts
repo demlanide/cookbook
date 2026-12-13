@@ -473,6 +473,30 @@ const MIGRATIONS: string[] = [
   CREATE INDEX play_reports_pending ON play_reports (created_at) WHERE status = 'pending';
   CREATE INDEX play_reports_invoice ON play_reports (invoice_id);
   `,
+  `
+  -- The founding offer's /start pages: which arm a visitor saw, and the ad (utm_content).
+  ALTER TABLE landing_events ADD COLUMN arm TEXT;
+  ALTER TABLE landing_events ADD COLUMN utm_content TEXT;
+  -- Checkouts paid from the /start pages, one per Stripe Checkout Session, for the per-arm funnel.
+  -- payment_ref is the payment intent (Lifetime) or the first invoice (Year, Month), to match refunds.
+  CREATE TABLE offer_purchases (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    at TEXT NOT NULL,
+    user_id TEXT,
+    arm TEXT NOT NULL,
+    plan TEXT NOT NULL,
+    utm_source TEXT,
+    utm_medium TEXT,
+    utm_campaign TEXT,
+    utm_content TEXT,
+    amount_cents INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    payment_ref TEXT,
+    refunded INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX offer_purchases_at ON offer_purchases (at);
+  CREATE INDEX offer_purchases_ref ON offer_purchases (payment_ref);
+  `,
 ];
 
 export function openDb(file: string): Db {

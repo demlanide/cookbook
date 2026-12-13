@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Db } from '../db';
+import { createApp } from '../app';
+import { openDb, type Db } from '../db';
 import { deviceOf, storeUrl } from '../routes/landing';
 
 import { adminSetup } from './admin.test';
@@ -244,5 +245,132 @@ describe('admin landing screen', () => {
     expect(await csv.text()).toContain(`${today},1,1`);
 
     expect((await app.request('/admin/v1/analytics/landing')).status).toBe(401);
+  });
+});
+
+describe('founding offer pages (/go/start and the /start events)', () => {
+  const offerApp = (offerEndsAt = '2999-01-01T00:00:00Z') => {
+    const db = openDb(':memory:');
+    return { db, app: createApp({ db, billing: { offerEndsAt }, fetchCover: async () => null }) };
+  };
+  const go = (app: ReturnType<typeof offerApp>['app'], query = '', ua = IPHONE) =>
+    app.request(`/go/start${query}`, { headers: { 'user-agent': ua } });
+
+  it('sends each ad click to one of the three pages, evenly at random, and counts it', async () => {
+    const { app, db } = offerApp();
+    const seen: Record<string, number> = { year: 0, lifetime: 0, founding: 0 };
+    for (let i = 0; i < 900; i++) {
+      const res = await go(app);
+      expect(res.status).toBe(302);
+      const arm = /^\/start\/(\w+)\/$/.exec(res.headers.get('location') ?? '')?.[1] ?? 'none';
+      seen[arm] = (seen[arm] ?? 0) + 1;
+    }
+    expect(Object.keys(seen)).toEqual(['year', 'lifetime', 'founding']);
+    for (const n of Object.values(seen)) expect(n).toBeGreaterThan(240);
+    for (const n of Object.values(seen)) expect(n).toBeLessThan(360);
+    const counted = db
+      .prepare(`SELECT arm, count(*) AS n FROM landing_events WHERE name = 'start_assign' GROUP BY arm`)
+      .all() as { arm: string; n: number }[];
+    expect(Object.fromEntries(counted.map((r) => [r.arm, r.n]))).toEqual(seen);
+  });
+
+  it('carries the query through, honours ?arm=, and leaves bots out of the numbers', async () => {
+    const { app, db } = offerApp();
+    const res = await go(app, '?utm_source=meta&utm_campaign=founding&utm_content=ad_7&arm=lifetime&fbclid=IwAR1_x-Y');
+    expect(res.headers.get('location')).toBe(
+      '/start/lifetime/?utm_source=meta&utm_campaign=founding&utm_content=ad_7&fbclid=IwAR1_x-Y',
+    );
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect((await go(app, '?arm=founding')).headers.get('location')).toBe('/start/founding/');
+    expect((await go(app, '?arm=nope')).headers.get('location')).toMatch(/^\/start\/(year|lifetime|founding)\/$/);
+    await go(app, '?arm=year', 'facebookexternalhit/1.1');
+    expect(
+      db.prepare(`SELECT arm, utm_source, utm_campaign, utm_content, device FROM landing_events ORDER BY id`).all(),
+    ).toEqual([
+      { arm: 'lifetime', utm_source: 'meta', utm_campaign: 'founding', utm_content: 'ad_7', device: 'mobile' },
+      { arm: 'founding', utm_source: null, utm_campaign: null, utm_content: null, device: 'mobile' },
+      expect.objectContaining({ utm_source: null }),
+    ]);
+  });
+
+  it('sends people to the home page once the offer has ended', async () => {
+    const { app, db } = offerApp('2020-01-01T00:00:00Z');
+    expect((await go(app, '?utm_source=meta&arm=year')).headers.get('location')).toBe('/?utm_source=meta');
+    expect((await go(app)).headers.get('location')).toBe('/');
+    expect(events(db)).toHaveLength(0);
+  });
+
+  it('takes start_view and start_checkout with the arm and the ad', async () => {
+    const { app, db } = adminSetup();
+    const base = { visitor_id: 'visitor123', session_id: 'session123', path: '/start/year/', arm: 'year' };
+    expect(
+      (
+        await beacon(app, [
+          { name: 'start_view', ...base, utm_source: 'meta', utm_content: 'ad_7' },
+          { name: 'start_checkout', ...base, utm_content: 'ad_7', placement: 'lifetime' },
+        ])
+      ).status,
+    ).toBe(204);
+    expect((await beacon(app, { name: 'start_view', ...base, arm: 'monthly' })).status).toBe(400);
+    expect((await beacon(app, { name: 'start_assign', ...base })).status).toBe(400);
+    expect(db.prepare('SELECT name, arm, utm_content FROM landing_events ORDER BY id').all()).toEqual([
+      { name: 'start_view', arm: 'year', utm_content: 'ad_7' },
+      { name: 'start_checkout', arm: 'year', utm_content: 'ad_7' },
+    ]);
+  });
+});
+
+describe('founding offer funnel', () => {
+  function offerData(db: Db, at: string) {
+    const ev = db.prepare(
+      `INSERT INTO landing_events (at, name, session_id, arm, utm_content) VALUES (?, ?, ?, ?, ?)`,
+    );
+    for (const [arm, ad] of [
+      ['year', 'ad_a'],
+      ['year', 'ad_a'],
+      ['lifetime', 'ad_b'],
+    ])
+      ev.run(at, 'start_assign', null, arm, ad);
+    ev.run(at, 'start_view', 's1', 'year', 'ad_a');
+    ev.run(at, 'start_view', 's1', 'year', 'ad_a'); // the same session again
+    ev.run(at, 'start_view', 's2', 'year', 'ad_a');
+    ev.run(at, 'start_view', 's3', 'lifetime', 'ad_b');
+    ev.run(at, 'start_view', 's4', 'founding', null);
+    ev.run(at, 'start_checkout', 's1', 'year', 'ad_a');
+    ev.run(at, 'start_checkout', 's3', 'lifetime', 'ad_b');
+    const buy = db.prepare(
+      `INSERT INTO offer_purchases (session_id, at, arm, plan, utm_content, amount_cents, currency, refunded)
+       VALUES (?, ?, ?, ?, ?, ?, 'usd', ?)`,
+    );
+    buy.run('cs_1', at, 'year', 'year', 'ad_a', 1999, 0);
+    buy.run('cs_2', at, 'lifetime', 'lifetime', 'ad_b', 5900, 0);
+    buy.run('cs_3', at, 'lifetime', 'lifetime', 'ad_b', 5900, 1); // refunded
+  }
+
+  it('reports views, checkouts, purchases and revenue by page and by ad', () => {
+    const { db } = adminSetup();
+    const today = dayKey(new Date());
+    offerData(db, `${today}T10:00:00.000Z`);
+    const { offer } = landingReport(db, '7d', 'all', today);
+    expect(offer.arms).toEqual([
+      { key: 'year', assigned: 2, views: 2, checkouts: 1, purchases: 1, revenueCents: 1999 },
+      { key: 'lifetime', assigned: 1, views: 1, checkouts: 1, purchases: 1, revenueCents: 5900 },
+      { key: 'founding', assigned: 0, views: 1, checkouts: 0, purchases: 0, revenueCents: 0 },
+    ]);
+    expect(offer.ads).toEqual([
+      { key: 'ad_a', assigned: 2, views: 2, checkouts: 1, purchases: 1, revenueCents: 1999 },
+      { key: 'ad_b', assigned: 1, views: 1, checkouts: 1, purchases: 1, revenueCents: 5900 },
+      { key: '', assigned: 0, views: 1, checkouts: 0, purchases: 0, revenueCents: 0 },
+    ]);
+  });
+
+  it('shows the funnel on the landing screen', async () => {
+    const { db, as } = adminSetup();
+    offerData(db, `${dayKey(new Date())}T10:00:00.000Z`);
+    const html = await (await (await as('correct horse battery')).get('/admin/landing?range=7d')).text();
+    expect(html).toContain('Founding offer by page');
+    expect(html).toContain('Founding offer by ad');
+    expect(html).toContain('$59.00');
+    expect(html).toContain('ad_b');
   });
 });

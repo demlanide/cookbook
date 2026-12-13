@@ -31,6 +31,17 @@ export const config = {
   stripeMonthlyPriceId: process.env.STRIPE_PRICE_MONTHLY_ID ?? null,
   /** The landing page's offer: a Stripe coupon for 50% off, once (the first month). */
   stripeLandingCouponId: process.env.STRIPE_LANDING_COUPON_ID ?? null,
+  /** Founding offer: the one-time Lifetime price ($59). */
+  stripeLifetimePriceId: process.env.STRIPE_PRICE_LIFETIME_ID || null,
+  /** Founding offer: 50% off the first year, a Stripe coupon with duration "once". */
+  stripeFoundingCouponId: process.env.STRIPE_FOUNDING_COUPON_ID || null,
+  /** When the founding offer closes (ISO time); Year and Lifetime checkouts are refused after it. */
+  offerEndsAt: process.env.DS_OFFER_ENDS_AT || '2027-01-05T07:59:00Z',
+  /** How many Lifetime seats the founding offer sells. */
+  lifetimeSeats: Number(process.env.DS_LIFETIME_SEATS || 500),
+  /** Meta Conversions API: the pixel (dataset) and its access token (secret). Off unless both are set. */
+  metaPixelId: process.env.META_PIXEL_ID || null,
+  metaCapiToken: process.env.META_CAPI_TOKEN || null,
   /**
    * Google Play Developer API service account (JSON, or the JSON base64-encoded), to report Android
    * purchases made through Play's external content links. Secret. Unset: nothing is reported.

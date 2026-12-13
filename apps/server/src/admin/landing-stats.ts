@@ -6,6 +6,7 @@
  * User-Agent filter and visitors who bounced before anything rendered.
  */
 import type { Db } from '../db';
+import { ARMS } from '../offer';
 
 /** Landing sections in page order, as the page reports them in section_view. */
 export const SECTIONS: { id: string; label: string }[] = [
@@ -223,7 +224,54 @@ export type LandingReport = {
     share: number;
   }[];
   faq: { question: string; opens: number }[];
+  /** The founding offer's /start pages, by arm and by ad (utm_content). */
+  offer: { arms: OfferFunnel[]; ads: OfferFunnel[] };
 };
+
+export type OfferFunnel = {
+  /** The arm, or the ad's utm_content ('' when there was none). */
+  key: string;
+  /** Visitors /go/start sent to the page (ad clicks). */
+  assigned: number;
+  /** Sessions that viewed the page, and that went on to Checkout. */
+  views: number;
+  checkouts: number;
+  /** Paid Checkouts and what they charged, refunded ones left out. */
+  purchases: number;
+  revenueCents: number;
+};
+
+/** The /start funnel between two ISO times, by arm or by utm_content; straight from the raw events. */
+export function offerFunnel(db: Db, from: string, to: string, by: 'arm' | 'utm_content'): OfferFunnel[] {
+  const rows = new Map<string, OfferFunnel>();
+  const row = (key: string) => {
+    if (!rows.has(key)) rows.set(key, { key, assigned: 0, views: 0, checkouts: 0, purchases: 0, revenueCents: 0 });
+    return rows.get(key)!;
+  };
+  if (by === 'arm') for (const a of ARMS) row(a);
+  const events = db
+    .prepare(
+      `SELECT coalesce(${by}, '') AS k, name, count(DISTINCT coalesce(session_id, visitor_id, 'e' || id)) AS n
+       FROM landing_events WHERE name IN ('start_assign', 'start_view', 'start_checkout') AND at >= ? AND at < ?
+       GROUP BY k, name`,
+    )
+    .all(from, to) as { k: string; name: string; n: number }[];
+  for (const e of events) {
+    const r = row(e.k);
+    if (e.name === 'start_assign') r.assigned = e.n;
+    else if (e.name === 'start_view') r.views = e.n;
+    else r.checkouts = e.n;
+  }
+  const buys = db
+    .prepare(
+      `SELECT coalesce(${by}, '') AS k, count(*) AS n, sum(amount_cents) AS cents FROM offer_purchases
+       WHERE refunded = 0 AND at >= ? AND at < ? GROUP BY k`,
+    )
+    .all(from, to) as { k: string; n: number; cents: number }[];
+  for (const b of buys) Object.assign(row(b.k), { purchases: b.n, revenueCents: b.cents });
+  const list = [...rows.values()];
+  return by === 'arm' ? list : list.sort((a, b) => b.views - a.views || b.purchases - a.purchases);
+}
 
 /** Everything A1 shows, for the last `range` days up to and including `today`. */
 export function landingReport(db: Db, range: Range, device: Device = 'all', today = dayKey(new Date())): LandingReport {
@@ -324,6 +372,9 @@ export function landingReport(db: Db, range: Range, device: Device = 'all', toda
     .map(([question, opens]) => ({ question, opens }))
     .sort((a, b) => b.opens - a.opens);
 
+  const span = [`${from}T00:00:00.000Z`, `${addDays(today, 1)}T00:00:00.000Z`] as const;
+  const offer = { arms: offerFunnel(db, ...span, 'arm'), ads: offerFunnel(db, ...span, 'utm_content') };
+
   return {
     range,
     from,
@@ -343,5 +394,6 @@ export function landingReport(db: Db, range: Range, device: Device = 'all', toda
     biggestDrop,
     buttons,
     faq,
+    offer,
   };
 }

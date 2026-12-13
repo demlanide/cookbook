@@ -1,9 +1,14 @@
 import { router, type Href } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Camera, Link, Pencil, Plus } from '@/components/icons';
+import { dayKey } from '@dinnershelf/shared';
+
+import { Camera, Drop, Link, Pencil, Plus } from '@/components/icons';
+import { getSettings, setWater } from '@/db/settings';
+import { useDbQuery } from '@/db/use-db-query';
 import { color, font } from '@/theme';
 
 const LABELS: Record<string, string> = {
@@ -17,8 +22,8 @@ const ADD = 56;
 const BAR = 60;
 const PAD = 6;
 const GAP = 4;
-/** The open menu: three rows over the + that turned into ×. */
-const MENU_H = 20 + 32 + 8 + 3 * 64 + ADD + 8;
+/** The open menu: four rows over the + that turned into ×. */
+const MENU_H = 20 + 32 + 8 + 4 * 64 + ADD + 8;
 
 /**
  * Floating pill nav from the design: four equal segments, the current one filled black. Floating
@@ -38,6 +43,21 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
     setOpen(true);
     setShown(true);
     Animated.spring(morph, { toValue: 1, useNativeDriver: false, damping: 20, stiffness: 240, mass: 0.9 }).start();
+  };
+  // A glass of water is logged right here: the row shows the new count, then the menu folds away.
+  const db = useSQLiteContext();
+  const settings = useDbQuery(getSettings, []);
+  const today = dayKey(new Date());
+  const glasses = settings?.water[today] ?? 0;
+  const [poured, setPoured] = useState(false);
+  const addWater = async () => {
+    if (poured) return;
+    setPoured(true);
+    await setWater(db, today, glasses + 1);
+    setTimeout(() => {
+      closeMenu();
+      setTimeout(() => setPoured(false), 300);
+    }, 650);
   };
   const closeMenu = (then?: Href) => {
     setOpen(false);
@@ -158,6 +178,12 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
               title="Snap a meal"
               note="A photo of your plate, counted"
               onPress={() => closeMenu({ pathname: '/meals/quick', params: { photo: '1' } })}
+            />
+            <Action
+              icon={<Drop size={18} color={color.onInk} />}
+              title={poured ? 'Glass added' : 'A glass of water'}
+              note={`${glasses} of ${settings?.waterGoal ?? 8} today${poured ? '' : ' · + 250 ml'}`}
+              onPress={addWater}
             />
             <Action
               icon={<Link size={18} color={color.onInk} />}

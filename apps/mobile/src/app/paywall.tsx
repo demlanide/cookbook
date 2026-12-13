@@ -36,9 +36,9 @@ export default function PaywallScreen() {
   const signedIn = !!settings?.account;
   // Android sells Premium only where Google Play's external links program allows it (US).
   const canBuy = useCanBuy();
-  // Signed out, three sign-in buttons don't fit under the plans on a short screen: they scroll.
   const compact = useCompact();
-  const inline = compact && !signedIn;
+  // Signed out, the sign-in buttons follow the plans in the scroll: pinned, they'd cover them.
+  const inline = !signedIn;
   const android = Platform.OS === 'android';
 
   const afterPurchase = async () => {
@@ -127,12 +127,6 @@ export default function PaywallScreen() {
 
   return (
     <View style={styles.screen}>
-      {!compact && (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.art}>
-          <View style={[styles.arch, { width: 70, height: 110, backgroundColor: '#8E9A7E' }]} />
-          <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
-        </View>
-      )}
       <ScrollView
         contentContainerStyle={{
           paddingTop: 8,
@@ -141,6 +135,13 @@ export default function PaywallScreen() {
           gap: 20,
         }}
       >
+        {/* In the scroll, so the arches leave with the title instead of sitting over the perks. */}
+        {!compact && (
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.art}>
+            <View style={[styles.arch, { width: 70, height: 110, backgroundColor: '#8E9A7E' }]} />
+            <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
+          </View>
+        )}
         <CircleButton onPress={() => router.back()} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
           <Close size={14} />
         </CircleButton>
@@ -263,7 +264,8 @@ const styles = StyleSheet.create({
   },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.ink },
   screen: { flex: 1, backgroundColor: color.bg },
-  art: { position: 'absolute', top: 40, right: -30, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
+  // Measured from the scroll's padded content: level with the title, off the right edge.
+  art: { position: 'absolute', top: 32, right: -54, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   arch: { borderTopLeftRadius: 45, borderTopRightRadius: 45, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
   perk: {
     flexDirection: 'row',

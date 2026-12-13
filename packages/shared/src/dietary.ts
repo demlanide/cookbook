@@ -102,8 +102,16 @@ function clean(text: string): string {
   return text.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, "'");
 }
 
+/**
+ * "Flour (egg mix)", "Kala namak (divided, hollandaise)": a note naming which part of the recipe the
+ * ingredient goes into isn't what it is. Notes that describe the ingredient itself ("bacon fat",
+ * "chicken or vegetable") stay and are checked.
+ */
+const PART_NOTE =
+  /\(\s*(divided,?\s*)?(for (the )?)?[a-z' -]*\b(mix|sauce|dressing|marinade|topping|filling|glaze|crust|batter|dough|base|garnish|frosting|icing|hollandaise|custard|meringue|mayo|aioli|wash|layer|streusel|crumble|syrup|brine)\s*\)/g;
+
 function matches(rule: Rule, text: string): boolean {
-  let t = clean(text);
+  let t = clean(text).replace(PART_NOTE, ' ');
   if (rule.safe) t = t.replace(rule.safe, ' ');
   return rule.hit.test(t);
 }

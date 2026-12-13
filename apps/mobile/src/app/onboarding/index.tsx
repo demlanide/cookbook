@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
@@ -25,7 +25,9 @@ export default function WelcomeScreen() {
   const db = useSQLiteContext();
   // On a short screen the arches shrink and the text scrolls, so the buttons never cover it.
   const compact = useCompact();
-  const k = compact ? 0.5 : 1;
+  // Full-size arches only on the tallest phones; the rest shrink them so all three points show.
+  const { height } = useWindowDimensions();
+  const k = compact ? 0.5 : height >= 920 ? 1 : 0.72;
   const signIn = (how: typeof signInWithApple) => async () => {
     try {
       if (await how(db)) router.push('/onboarding/diet');

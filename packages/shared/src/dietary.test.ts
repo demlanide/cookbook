@@ -9,7 +9,14 @@ const ids = (names: string[], diet: 'vegan' | 'vegetarian' | 'pescatarian') =>
 
 describe('diet rules', () => {
   it('know meat by its cut, not just the animal', () => {
-    for (const name of ['Cote de boeuf', 'Chuck roast, cut into cubes', 'Ribeye steaks', 'Lamb shank', 'Beef tallow', 'Chicken thighs'])
+    for (const name of [
+      'Cote de boeuf',
+      'Chuck roast, cut into cubes',
+      'Ribeye steaks',
+      'Lamb shank',
+      'Beef tallow',
+      'Chicken thighs',
+    ])
       expect(ids([name], 'vegetarian')).toEqual(['vegetarian']);
   });
 
@@ -19,12 +26,24 @@ describe('diet rules', () => {
   });
 
   it('let plant foods through', () => {
-    expect(ids(['Red lentils', 'Butternut squash', 'Cauliflower steaks', 'Coconut milk', 'Solero tomatoes'], 'vegan')).toEqual([]);
+    expect(
+      ids(['Red lentils', 'Butternut squash', 'Cauliflower steaks', 'Coconut milk', 'Solero tomatoes'], 'vegan'),
+    ).toEqual([]);
     expect(ids(['Cauliflower wings', 'Goat cheese', "Goat's milk yogurt"], 'vegetarian')).toEqual([]);
   });
 
   it('leave fish to pescatarians', () => {
     expect(ids(['Monkfish fillet'], 'pescatarian')).toEqual([]);
     expect(ids(['Chuck roast'], 'pescatarian')).toEqual(['pescatarian']);
+  });
+
+  it('read a note naming the part of the recipe as just that, not as the ingredient', () => {
+    expect(ids(['Flour (egg mix)', 'Turmeric (hollandaise)', 'Kala namak (divided, hollandaise)'], 'vegan')).toEqual(
+      [],
+    );
+    expect(ids(['Water (for the sauce)', 'Sugar (topping)'], 'vegan')).toEqual([]);
+    expect(ids(['Butter (for the sauce)'], 'vegan')).toEqual(['vegan']);
+    expect(ids(['Oil (bacon fat)'], 'vegetarian')).toEqual(['vegetarian']);
+    expect(ids(['Stock (chicken or vegetable)'], 'vegetarian')).toEqual(['vegetarian']);
   });
 });

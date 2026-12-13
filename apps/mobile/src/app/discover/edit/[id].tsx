@@ -48,6 +48,8 @@ function EditView({ edit }: { edit: EditDetail }) {
   const [savingAll, setSavingAll] = useState(false);
   const [allSheet, setAllSheet] = useState(false);
   const unsaved = edit.recipes.filter((r) => !savedId(r));
+  // Edits stay whole, but what clashes with the cook's diet or allergies sinks to the end, in its own order.
+  const recipes = [...edit.recipes].sort((a, b) => Number(!!a.conflicts?.length) - Number(!!b.conflicts?.length));
 
   /** Saves every recipe of the Edit not yet in the library. Returns the library ids. */
   const saveAll = async (collectionIds: string[]) => {
@@ -85,7 +87,7 @@ function EditView({ edit }: { edit: EditDetail }) {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
         <View style={[styles.hero, { paddingTop: insets.top + 60 }]}>
-          {edit.recipes.slice(0, 3).map((r, i) => (
+          {recipes.slice(0, 3).map((r, i) => (
             <DiscoverArt key={r.id} card={r} style={[styles.arch, { marginTop: [30, 0, 50][i] }]} />
           ))}
           <View style={[styles.heroBar, { top: insets.top + 8 }]}>
@@ -124,7 +126,7 @@ function EditView({ edit }: { edit: EditDetail }) {
             />
           </View>
           <View>
-            {edit.recipes.map((r, i) => {
+            {recipes.map((r, i) => {
               const saved = !!savedId(r);
               // Edits stay whole; what clashes with the cook's diet or allergies is dimmed and says why.
               const clash = r.conflicts?.length ? r.conflicts.join(' · ') : null;

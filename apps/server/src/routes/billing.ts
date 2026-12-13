@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { normalizeEmail } from '../auth';
 import { nowIso, type Db } from '../db';
+import type { Ga4Send } from '../ga4';
 import type { CapiSend } from '../meta-capi';
 import {
   ARMS,
@@ -117,6 +118,7 @@ export function billingRoutes({
   config,
   onPlayReport,
   sendPurchase,
+  sendGa4Purchase,
 }: {
   db: Db;
   stripe: StripeLike | null;
@@ -125,18 +127,34 @@ export function billingRoutes({
   onPlayReport?: () => void;
   /** Meta Conversions API, for purchases from the /start pages; null when it isn't set up. */
   sendPurchase?: CapiSend | null;
+  /** GA4 Measurement Protocol, for the same purchases; null when it isn't set up. */
+  sendGa4Purchase?: Ga4Send | null;
 }) {
   const r = new Hono<Env>();
   const ready = () => stripe && config.priceId;
   const site = () => (config.siteUrl ?? config.publicUrl).replace(/\/$/, '');
 
-  /** A paid Checkout from the /start pages: Lifetime is granted, the purchase counted and sent to Meta. */
+  /** A paid Checkout from the /start pages: Lifetime is granted, the purchase counted and sent to Meta and GA4. */
   const checkoutPaid = (s: Stripe.Checkout.Session, eventTime: number) => {
     if (s.payment_status !== 'paid' || s.metadata?.source !== 'start') return;
     if (s.mode === 'payment' && s.metadata.plan === 'lifetime') grantLifetime(db, s, lifetimeSeats(config));
     if (!recordOfferPurchase(db, s)) return;
     const m = s.metadata;
-    if (!sendPurchase || m.consent !== 'true' || !m.email || !m.event_id) return;
+    if (m.consent !== 'true' || !m.event_id) return;
+    if (sendGa4Purchase && (s.amount_total ?? 0) > 0) {
+      void sendGa4Purchase({
+        eventId: m.event_id,
+        eventTime,
+        valueCents: s.amount_total!,
+        currency: s.currency ?? 'usd',
+        plan: m.plan,
+        arm: m.arm,
+        ad: m.utm_content,
+        clientId: m.ga_cid,
+        sessionId: m.ga_sid,
+      });
+    }
+    if (!sendPurchase || !m.email) return;
     void sendPurchase({
       eventId: m.event_id,
       eventTime,
@@ -249,8 +267,8 @@ export function billingRoutes({
     const { user, customer } = buyer;
 
     const metadata: Record<string, string> = { email, source: 'start', arm, plan, event_id: body.event_id };
-    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbp', 'fbc'] as const) {
-      if (body[k]) metadata[k] = body[k];
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbp', 'fbc', 'ga_cid', 'ga_sid'] as const) {
+      if (body[k] && (body.consent || !k.startsWith('ga_'))) metadata[k] = body[k];
     }
     metadata.consent = body.consent ? 'true' : 'false';
     if (user) metadata.userId = user.id;
@@ -432,6 +450,8 @@ const StartCheckout = z.object({
     .catch(() => randomUUID()),
   fbp: fbCookie,
   fbc: fbCookie,
+  ga_cid: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/).optional().catch(undefined),
+  ga_sid: z.string().regex(/^\d{1,20}$/).optional().catch(undefined),
   consent: z.boolean().catch(false),
 });
 

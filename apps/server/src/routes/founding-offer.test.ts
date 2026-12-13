@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../app';
 import { openDb } from '../db';
+import { fallbackClientId, ga4Mp, ga4Payload } from '../ga4';
 import { capiEvent, metaCapi } from '../meta-capi';
 import { getPlan, saveSubscription } from '../plan';
 import type { BillingConfig, StripeLike } from './billing';
@@ -64,7 +65,9 @@ const lifetimeSession = (over: Record<string, unknown> = {}) => ({
 function setup({
   billing = {},
   capiFetch = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response('{}', { status: 200 })),
-}: { billing?: Partial<BillingConfig>; capiFetch?: ReturnType<typeof vi.fn> } = {}) {
+  gaFetch = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(null, { status: 204 })),
+  ga4 = true,
+}: { billing?: Partial<BillingConfig>; capiFetch?: ReturnType<typeof vi.fn>; gaFetch?: ReturnType<typeof vi.fn>; ga4?: boolean } = {}) {
   const db = openDb(':memory:');
   const stripe = {
     customers: { create: vi.fn(async () => ({ id: 'cus_1' })) },
@@ -84,6 +87,7 @@ function setup({
     stripe,
     sendEmail: async () => {},
     metaCapi: metaCapi({ pixelId: 'px_1', token: 'tok_secret', fetch: capiFetch as unknown as typeof fetch }),
+    ga4: ga4 ? ga4Mp({ measurementId: 'G-TEST1', apiSecret: 'ga_secret', fetch: gaFetch as unknown as typeof fetch }) : null,
     billing: {
       priceId: 'price_year',
       monthlyPriceId: 'price_month',
@@ -123,7 +127,7 @@ function setup({
       lifetimeLeft: number;
       lifetimeSeats: number;
     };
-  return { app, db, stripe, start, webhook, completed, userId, premium, status, capiFetch };
+  return { app, db, stripe, start, webhook, completed, userId, premium, status, capiFetch, gaFetch };
 }
 
 const body = (over: Record<string, unknown> = {}) => ({
@@ -235,6 +239,25 @@ describe('founding offer checkout (/checkout/start)', () => {
     expect(params.metadata!.utm_content).toHaveLength(100);
     expect(params.metadata!.event_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(params.metadata!.consent).toBe('false');
+  });
+
+  it('keeps the GA client and session ids only with consent, and drops malformed ones', async () => {
+    const { start, stripe } = setup();
+    const metaOf = (i: number) => stripe.checkout.sessions.create.mock.calls[i][0].metadata!;
+    await start(body({ ga_cid: '1234567890.1700000000', ga_sid: '1700000123' }));
+    expect(metaOf(0)).toMatchObject({ ga_cid: '1234567890.1700000000', ga_sid: '1700000123' });
+    expect(stripe.checkout.sessions.create.mock.calls[0][0].subscription_data!.metadata).toMatchObject({
+      ga_cid: '1234567890.1700000000',
+    });
+    expect(Object.keys(metaOf(0)).length).toBeLessThanOrEqual(50);
+    await start(body({ ga_cid: '1234567890.1700000000', ga_sid: '1700000123', consent: false }));
+    expect(metaOf(1)).not.toHaveProperty('ga_cid');
+    expect(metaOf(1)).not.toHaveProperty('ga_sid');
+    await start(body({ ga_cid: '<script>', ga_sid: '12ab', plan: 'lifetime', arm: 'lifetime' }));
+    expect(metaOf(2)).not.toHaveProperty('ga_cid');
+    expect(metaOf(2)).not.toHaveProperty('ga_sid');
+    await start(body({ ga_cid: 'x'.repeat(65) }));
+    expect(metaOf(3)).not.toHaveProperty('ga_cid');
   });
 
   it('refuses Year and Lifetime once the offer has ended', async () => {
@@ -514,5 +537,124 @@ describe('Meta Conversions API', () => {
     await expect(
       thrown({ eventId: 'e', eventTime: 1, sourceUrl: 'x', email: 'a@b.co', valueCents: 1, currency: 'usd' }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('GA4 Measurement Protocol', () => {
+  type Sent = ReturnType<typeof ga4Payload>;
+  const sent = (f: ReturnType<typeof vi.fn>, i = 0) => JSON.parse(f.mock.calls[i][1].body as string) as Sent;
+  const withGa = (over: Record<string, string> = {}) =>
+    startMeta({ ga_cid: '1234567890.1700000000', ga_sid: '1700000123', ...over });
+
+  it('sends one purchase with the browser’s transaction id, once, when the buyer consented', async () => {
+    const { completed, gaFetch } = setup();
+    await completed(lifetimeSession({ metadata: withGa() }));
+    await completed(lifetimeSession({ metadata: withGa() }), 'evt_c2');
+    await vi.waitFor(() => expect(gaFetch).toHaveBeenCalledTimes(1));
+    expect(gaFetch.mock.calls[0][0]).toBe(
+      'https://www.google-analytics.com/mp/collect?measurement_id=G-TEST1&api_secret=ga_secret',
+    );
+    expect(gaFetch.mock.calls[0][1]).toMatchObject({ method: 'POST', headers: { 'content-type': 'application/json' } });
+    expect(sent(gaFetch)).toEqual({
+      client_id: '1234567890.1700000000',
+      timestamp_micros: expect.any(Number),
+      non_personalized_ads: true,
+      consent: { ad_user_data: 'DENIED', ad_personalization: 'DENIED' },
+      events: [
+        {
+          name: 'purchase',
+          params: {
+            transaction_id: 'evt-abc123',
+            value: 59,
+            currency: 'USD',
+            items: [{ item_id: 'lifetime', item_name: 'Premium Lifetime', price: 59, quantity: 1 }],
+            arm: 'lifetime',
+            ad: 'ad_7',
+            session_id: '1700000123',
+            engagement_time_msec: 1,
+          },
+        },
+      ],
+    });
+    const body = JSON.stringify(sent(gaFetch));
+    expect(body).not.toContain('new@cook.co');
+    expect(body).not.toContain(createHash('sha256').update('new@cook.co').digest('hex'));
+  });
+
+  it('sends the first Year payment at what was charged, with a client id made from the event id when GA gave none', async () => {
+    const { completed, gaFetch } = setup();
+    await completed({
+      id: 'cs_y',
+      object: 'checkout.session',
+      mode: 'subscription',
+      payment_status: 'paid',
+      subscription: 'sub_y',
+      invoice: 'in_y',
+      amount_total: 1999,
+      currency: 'usd',
+      metadata: startMeta({ arm: 'founding', plan: 'year', event_id: 'evt-year-1' }),
+    });
+    await vi.waitFor(() => expect(gaFetch).toHaveBeenCalledTimes(1));
+    const payload = sent(gaFetch);
+    expect(payload.client_id).toBe(fallbackClientId('evt-year-1'));
+    expect(payload.client_id).toMatch(/^\d+\.\d+$/);
+    expect(payload.events[0].params).toMatchObject({
+      transaction_id: 'evt-year-1',
+      value: 19.99,
+      currency: 'USD',
+      items: [{ item_id: 'year', item_name: 'Premium first year', price: 19.99, quantity: 1 }],
+      arm: 'founding',
+      ad: 'ad_7',
+    });
+    expect(payload.events[0].params).not.toHaveProperty('session_id');
+  });
+
+  it('sends nothing without consent, for an unpaid or zero Checkout, or for other Checkouts', async () => {
+    const { completed, gaFetch, capiFetch, premium } = setup();
+    await completed(lifetimeSession({ metadata: withGa({ consent: 'false' }) }));
+    await completed(lifetimeSession({ id: 'cs_2', payment_intent: 'pi_2', payment_status: 'unpaid' }), 'evt_2');
+    await completed(
+      lifetimeSession({ id: 'cs_4', payment_intent: 'pi_4', amount_total: 0, metadata: withGa({ email: 'zero@cook.co' }) }),
+      'evt_4',
+    );
+    await completed(
+      { id: 'cs_3', object: 'checkout.session', mode: 'subscription', subscription: 'sub_y', payment_status: 'paid', metadata: {} },
+      'evt_3',
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    expect(premium()).toBe(true);
+    expect(gaFetch).not.toHaveBeenCalled();
+    expect(capiFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('is off unless both the measurement id and the secret are set, and Meta still gets its purchase', async () => {
+    expect(ga4Mp({ measurementId: 'G-TEST1', apiSecret: null })).toBeNull();
+    expect(ga4Mp({ measurementId: '', apiSecret: 'ga_secret' })).toBeNull();
+    expect(ga4Mp({ measurementId: undefined, apiSecret: undefined })).toBeNull();
+    const { completed, capiFetch, gaFetch, premium } = setup({ ga4: false });
+    await completed(lifetimeSession({ metadata: withGa() }));
+    await vi.waitFor(() => expect(capiFetch).toHaveBeenCalledTimes(1));
+    expect(premium()).toBe(true);
+    expect(gaFetch).not.toHaveBeenCalled();
+  });
+
+  it('logs failures in one line without the secret, and never throws', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const gaFetch = vi.fn(async () => new Response('bad', { status: 500 }));
+    const { completed, premium } = setup({ gaFetch });
+    expect((await completed(lifetimeSession())).status).toBe(200);
+    expect(premium()).toBe(true);
+    await vi.waitFor(() => expect(errors).toHaveBeenCalledWith('ga4 purchase failed', 500));
+    expect(JSON.stringify(errors.mock.calls)).not.toContain('ga_secret');
+
+    const thrown = ga4Mp({
+      measurementId: 'G-TEST1',
+      apiSecret: 'ga_secret',
+      fetch: (async () => {
+        throw new Error('network down');
+      }) as unknown as typeof fetch,
+    })!;
+    await expect(thrown({ eventId: 'e', eventTime: 1, valueCents: 1, currency: 'usd' })).resolves.toBeUndefined();
+    expect(errors).toHaveBeenCalledWith('ga4 purchase failed', 'network down');
   });
 });

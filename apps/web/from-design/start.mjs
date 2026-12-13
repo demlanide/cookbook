@@ -4,7 +4,8 @@
 //
 // One template, three arms. Each page is written to public/start/<arm>/index.html. The storage notice
 // and the visit analytics are lifted from shell.html, so the homepage and these pages stay in step;
-// only the notice's sentence changes here, because these pages also load the Meta pixel after OK.
+// only the notice's sentence changes here, because these pages also load the Meta pixel and Google
+// Analytics after OK.
 // The page reads GET /offer/status, starts checkout with POST /checkout/start and shows the
 // "You're in" state when Stripe sends the buyer back with ?checkout=success.
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -15,14 +16,15 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.join(here, '..');
 
 const PIXEL_ID = '1643199827578255';
+const GA_ID = 'G-G4H9L6M08T';
 const ENDS_AT = '2027-01-05T07:59:00Z';
 const SEATS = 500;
 const SUPPORT = 'support@dinnershelf.com';
 
 const PLANS = {
-  lifetime: { value: 59, price: '$59', today: '$59 today, paid once. It never renews.' },
-  year: { value: 19.99, price: '$19.99', was: '$39.99', today: '$19.99 today, then $39.99 a year. Cancel anytime.' },
-  month: { value: 4.49, price: '$4.49', was: '$8.99', today: '$4.49 today, then $8.99 a month. Cancel anytime.' },
+  lifetime: { value: 59, name: 'Premium Lifetime', price: '$59', today: '$59 today, paid once. It never renews.' },
+  year: { value: 19.99, name: 'Premium first year', price: '$19.99', was: '$39.99', today: '$19.99 today, then $39.99 a year. Cancel anytime.' },
+  month: { value: 4.49, name: 'Premium first month', price: '$4.49', was: '$8.99', today: '$4.49 today, then $8.99 a month. Cancel anytime.' },
 };
 
 const ARMS = {
@@ -65,7 +67,7 @@ function fromShell() {
     css,
     notice: notice.replace(
       text,
-      '<p>We keep a little data in your browser to count visits. If you choose OK, this page also loads the Meta pixel for ad measurement, which sets Meta cookies. <a href="/cookies">Cookie Policy</a></p>',
+      '<p>We keep a little data in your browser to count visits. If you choose OK, this page also loads the Meta pixel and Google Analytics to measure our ads, which set Meta and Google cookies. <a href="/cookies">Cookie Policy</a></p>',
     ),
     consentJs: take(/<script>\s*\/\/ Storage notice\.[\s\S]*?<\/script>/, 'storage notice script'),
     analyticsJs: take(/<script>\s*\/\/ Visit analytics[\s\S]*?<\/script>/, 'visit analytics script'),
@@ -153,8 +155,9 @@ function page(arm, shell) {
   const config = {
     arm,
     pick: ARMS[arm].pick,
-    plans: Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, { value: v.value, today: v.today }])),
+    plans: Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, { value: v.value, name: v.name, today: v.today }])),
     pixel: PIXEL_ID,
+    ga: GA_ID,
     endsAt: ENDS_AT,
     seats: SEATS,
     support: SUPPORT,
@@ -613,7 +616,8 @@ ${shell.consentJs}
 ${shell.analyticsJs}
 <script>
 // The offer: live seats and status, checkout, the return from Stripe and, only after OK on the
-// storage notice, the Meta pixel. Before OK or after No thanks nothing goes to Meta.
+// storage notice, the Meta pixel and Google Analytics. Before OK or after No thanks nothing goes to
+// Meta or Google Analytics.
 (() => {
   const C = ${JSON.stringify(config)};
   const $ = (s) => document.querySelector(s);
@@ -649,6 +653,7 @@ ${shell.analyticsJs}
     if (!purchase || !pixel || revoked) return;
     const plan = C.plans[q.get('plan')] ? q.get('plan') : null;
     fb('track', 'Purchase', plan ? { value: C.plans[plan].value, currency: 'USD', content_name: plan, content_type: 'product' } : { currency: 'USD' }, { eventID: purchase });
+    gaEvent('purchase', { transaction_id: purchase, currency: 'USD', ...(plan ? { value: C.plans[plan].value, items: [gaItem(plan)] } : {}) });
     purchase = null;
     const u = new URLSearchParams(location.search);
     u.delete('eid');
@@ -666,7 +671,6 @@ ${shell.analyticsJs}
     window.fbq('init', C.pixel);
     fb('track', 'PageView');
     if (view === 'offer') fb('track', 'ViewContent', { content_name: C.arm, content_type: 'product' });
-    firePurchase();
   };
   const stopPixel = () => {
     if (pixel && !revoked && window.fbq) window.fbq('consent', 'revoke');
@@ -676,8 +680,52 @@ ${shell.analyticsJs}
       for (const d of ['', host, '.' + host.replace(/^www\\./, '')])
         document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
   };
+
+  // Google Analytics 4, with Google signals and ad personalization off. A return from Stripe keeps the
+  // ad's session: the stripe.com referrer is ignored.
+  let ga = false;
+  let gaOff = false;
+  const gaIds = {};
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  const gaItem = (plan) => ({ item_id: plan, item_name: C.plans[plan].name, price: C.plans[plan].value, quantity: 1 });
+  const gaEvent = (name, params) => {
+    if (ga && !gaOff) gtag('event', name, { arm: C.arm, ...(memo.utm_content ? { ad: memo.utm_content } : {}), ...params });
+  };
+  const gaGet = (field, key) => new Promise((done) => {
+    const t = setTimeout(done, 800);
+    gtag('get', C.ga, field, (v) => { if (v) gaIds[key] = String(v); clearTimeout(t); done(); });
+  });
+  const startGa = () => {
+    if (adConsent() !== 'yes') return;
+    if (ga) {
+      if (gaOff) { gaOff = false; window['ga-disable-' + C.ga] = false; gtag('consent', 'update', { analytics_storage: 'granted' }); }
+      return;
+    }
+    ga = true;
+    gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
+    gtag('config', C.ga, { allow_google_signals: false, allow_ad_personalization_signals: false, ...(back ? { ignore_referrer: true } : {}) });
+    gaGet('client_id', 'cid');
+    gaGet('session_id', 'sid');
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + C.ga;
+    document.head.appendChild(s);
+    if (view === 'offer') gaEvent('view_item', { currency: 'USD', value: C.plans[C.pick].value, items: [gaItem(C.pick)] });
+  };
+  const stopGa = () => {
+    if (ga && !gaOff) { window['ga-disable-' + C.ga] = true; gtag('consent', 'update', { analytics_storage: 'denied' }); }
+    gaOff = ga;
+    const host = location.hostname;
+    for (const name of ['_ga', '_ga_' + C.ga.slice(2)])
+      for (const d of ['', host, '.' + host.replace(/^www\\./, '')])
+        document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
+  };
+  const startAds = () => { startPixel(); startGa(); firePurchase(); };
+
   addEventListener('ds-consent', (e) => {
-    if (e.detail === 'yes') { keep(); startPixel(); } else { forget(); stopPixel(); }
+    if (e.detail === 'yes') { keep(); startAds(); } else { forget(); stopPixel(); stopGa(); }
   });
 
   // After payment.
@@ -693,7 +741,7 @@ ${shell.analyticsJs}
     }[q.get('plan')];
     if (what) $('[data-done-plan]').textContent = what;
     document.title = "You're in · Dinner Shelf";
-    startPixel();
+    startAds();
     return;
   }
 
@@ -820,6 +868,12 @@ ${shell.analyticsJs}
     busy(true);
     window.dsSend && window.dsSend('start_checkout', { arm: C.arm, plan, ...tags() });
     fb('track', 'InitiateCheckout', { value: C.plans[plan].value, currency: 'USD', content_name: plan, content_type: 'product', num_items: 1 }, { eventID: event_id });
+    gaEvent('begin_checkout', { currency: 'USD', value: C.plans[plan].value, items: [gaItem(plan)] });
+    if (c === 'yes' && ga && !gaOff) {
+      if (!gaIds.cid) await gaGet('client_id', 'cid');
+      if (gaIds.cid) body.ga_cid = gaIds.cid;
+      if (gaIds.sid) body.ga_sid = gaIds.sid;
+    }
     try {
       const res = await fetch('/checkout/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
@@ -840,7 +894,7 @@ ${shell.analyticsJs}
   });
 
   window.dsSend && window.dsSend('start_view', { arm: C.arm, ...tags() });
-  startPixel();
+  startAds();
 })();
 </script>
 </body>

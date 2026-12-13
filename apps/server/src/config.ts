@@ -42,6 +42,9 @@ export const config = {
   /** Meta Conversions API: the pixel (dataset) and its access token (secret). Off unless both are set. */
   metaPixelId: process.env.META_PIXEL_ID || null,
   metaCapiToken: process.env.META_CAPI_TOKEN || null,
+  /** GA4 Measurement Protocol: the web stream's measurement id and its API secret (secret). Off unless both are set. */
+  ga4MeasurementId: process.env.GA4_MEASUREMENT_ID || null,
+  ga4ApiSecret: process.env.GA4_API_SECRET || null,
   /**
    * Google Play Developer API service account (JSON, or the JSON base64-encoded), to report Android
    * purchases made through Play's external content links. Secret. Unset: nothing is reported.

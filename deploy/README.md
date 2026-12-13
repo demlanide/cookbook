@@ -1,5 +1,11 @@
 # Running the Dinner Shelf server on Hetzner
 
+> **How it deploys now.** The server runs under Dokploy (project **dinnershelf**, compose service
+> `dinnershelf`, http://2.29.100.23:3000). Every push to **dev** that touches `apps/server`, `apps/web`,
+> `packages`, `deploy` or the root `package.json`/`pnpm-lock.yaml` rebuilds and restarts it; app-only
+> commits don't. Settings that used to be in `deploy/.env` live in the service's **Environment** tab.
+> The database stays in the `dinnershelf_dinnershelf-data` volume. The steps below are for a fresh server.
+
 One small VPS runs the API (Node, yt-dlp, ffmpeg, whisper.cpp, SQLite) behind Caddy, which gets HTTPS certificates by itself.
 
 ## 1. The server (once)

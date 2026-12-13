@@ -14,11 +14,12 @@ const LABELS: Record<string, string> = {
   groceries: 'Groceries',
 };
 
-const ADD = 60;
+const ADD = 56;
+const BAR = 60;
 
 /**
- * Floating pill nav from the design: four equal segments, the current one filled black. Beside it,
- * "+" holds the app's two main jobs (log what you ate, save a recipe), reachable from every tab
+ * Floating pill nav from the design: four equal segments, the current one filled black. Floating
+ * above its right end, "+" holds the app's two main jobs (log what you ate, save a recipe), reachable from every tab
  * the moment the app opens, with nothing to load first.
  */
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
@@ -53,7 +54,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         accessibilityRole="button"
         accessibilityLabel="Add: log food or save a recipe"
         onPress={() => setOpen(true)}
-        style={[styles.add, { bottom }]}
+        style={[styles.add, { bottom: bottom + BAR + 12 }]}
       >
         <Plus size={22} color={color.onInk} />
       </Pressable>
@@ -118,15 +119,15 @@ function Action({
   );
 }
 
-/** Space to leave under scroll content so the last row clears the floating bar. */
-export const TAB_BAR_CLEARANCE = 120;
+/** Space to leave under scroll content so the last row clears the floating bar and the + above it. */
+export const TAB_BAR_CLEARANCE = 190;
 
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
     left: 20,
-    right: 20 + ADD + 8,
-    height: 60,
+    right: 20,
+    height: BAR,
     padding: 6,
     gap: 4,
     borderRadius: 30,

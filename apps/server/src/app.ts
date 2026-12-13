@@ -20,6 +20,7 @@ import { swapIngredients, type SwapInput, type SwapResult } from './import/swap'
 import { recordImport } from './discover';
 import { canImport, countImport, getPlan, usageSubject } from './plan';
 import { LinkImports } from './link-imports';
+import { ga4Mp, type Ga4Send } from './ga4';
 import { metaCapi, type CapiSend } from './meta-capi';
 import { flushPlayReports, playSender, type PlaySend } from './play-reports';
 import { bearer } from './routes/account';
@@ -90,6 +91,8 @@ export type AppDeps = {
   playSend?: PlaySend | null;
   /** Sends purchases to Meta's Conversions API; by default from META_PIXEL_ID and META_CAPI_TOKEN. */
   metaCapi?: CapiSend | null;
+  /** Sends purchases to GA4's Measurement Protocol; by default from GA4_MEASUREMENT_ID and GA4_API_SECRET. */
+  ga4?: Ga4Send | null;
 };
 
 /** The commit the running image was built from (deploy writes /app/COMMIT); GitHub waits for it. */
@@ -156,7 +159,9 @@ export function createApp(deps: AppDeps = {}) {
     deps.metaCapi !== undefined
       ? deps.metaCapi
       : metaCapi({ pixelId: config.metaPixelId, token: config.metaCapiToken });
-  app.route('/', billingRoutes({ db, stripe, config: billing, onPlayReport: reportToPlay, sendPurchase }));
+  const sendGa4Purchase =
+    deps.ga4 !== undefined ? deps.ga4 : ga4Mp({ measurementId: config.ga4MeasurementId, apiSecret: config.ga4ApiSecret });
+  app.route('/', billingRoutes({ db, stripe, config: billing, onPlayReport: reportToPlay, sendPurchase, sendGa4Purchase }));
   app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
   app.route('/', landingRoutes({ db, offer: billing }));

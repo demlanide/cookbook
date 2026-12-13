@@ -287,9 +287,36 @@ export function Segmented<T extends string>({
   label: string;
   height?: number;
 }) {
+  // Like the tab bar: the black pill slides to the chosen option and the labels fade as it passes.
+  const index = Math.max(0, options.findIndex(([key]) => key === value));
+  const [inner, setInner] = useState(0);
+  const segW = inner > 0 ? (inner - SEG_GAP * (options.length - 1)) / options.length : 0;
+  const pos = useRef(new Animated.Value(index)).current;
+  useEffect(() => {
+    Animated.spring(pos, { toValue: index, useNativeDriver: false, damping: 18, stiffness: 220, mass: 0.8 }).start();
+  }, [pos, index]);
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.segmented}>
-      {options.map(([key, text]) => {
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={styles.segmented}
+      onLayout={(e) => setInner(e.nativeEvent.layout.width - SEG_PAD * 2 - 2)}
+    >
+      {segW > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.segmentPill,
+            {
+              width: segW,
+              height,
+              borderRadius: height / 2,
+              transform: [{ translateX: Animated.multiply(pos, segW + SEG_GAP) }],
+            },
+          ]}
+        />
+      )}
+      {options.map(([key, text], i) => {
         const on = key === value;
         return (
           <Pressable
@@ -297,17 +324,32 @@ export function Segmented<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => onChange(key)}
-            style={[styles.segment, { height, borderRadius: height / 2 }, on && { backgroundColor: color.ink }]}
+            style={[styles.segment, { height, borderRadius: height / 2 }]}
           >
-            <Text style={[styles.segmentLabel, on && { color: color.onInk }]} numberOfLines={1}>
+            <Animated.Text
+              style={[
+                styles.segmentLabel,
+                {
+                  color: pos.interpolate({
+                    inputRange: [i - 1, i, i + 1],
+                    outputRange: [color.muted, color.onInk, color.muted],
+                    extrapolate: 'clamp',
+                  }),
+                },
+              ]}
+              numberOfLines={1}
+            >
               {text}
-            </Text>
+            </Animated.Text>
           </Pressable>
         );
       })}
     </View>
   );
 }
+
+const SEG_PAD = 4;
+const SEG_GAP = 4;
 
 /** − value + with round 40pt buttons. */
 export function Stepper({
@@ -375,13 +417,14 @@ const styles = StyleSheet.create({
   chipLabel: { fontFamily: font.medium, color: color.ink },
   segmented: {
     flexDirection: 'row',
-    gap: 4,
-    padding: 4,
+    gap: SEG_GAP,
+    padding: SEG_PAD,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: color.borderSoft,
   },
   segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  segmentPill: { position: 'absolute', top: SEG_PAD, left: SEG_PAD, backgroundColor: color.ink },
   segmentLabel: { fontFamily: font.medium, fontSize: 13, color: color.muted },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

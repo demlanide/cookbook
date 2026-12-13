@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { dayKey, slotForTime, type MealSlot, type Nutrition, type Recipe } from '@dinnershelf/shared';
+import { dayKey, slotForTime, type FoodItem, type MealSlot, type Nutrition, type Recipe } from '@dinnershelf/shared';
 
 import { resolveImageUri } from '@/lib/images';
 
@@ -30,6 +30,8 @@ export type MealEntry = {
   carbs: number | null;
   fat: number | null;
   logged: boolean;
+  /** A quick add's foods; null for recipes and for quick adds saved before foods were kept. */
+  items: FoodItem[] | null;
   tone: string | null;
   imageUri: string | null;
 };
@@ -49,6 +51,7 @@ type Row = {
   cook_id: string | null;
   cook_day: string | null;
   later_meals: number;
+  items: string | null;
   r_title: string | null;
   r_nutrition: string | null;
   tone: string | null;
@@ -76,9 +79,32 @@ function toEntry(row: Row): MealEntry {
     carbs: live ? live.carbs : row.carbs,
     fat: live ? live.fat : row.fat,
     logged,
+    items: parseItems(row.items),
     tone: row.tone,
     imageUri: resolveImageUri(row.image_uri),
   };
+}
+
+function parseItems(json: string | null): FoodItem[] | null {
+  if (!json) return null;
+  try {
+    const items = JSON.parse(json) as FoodItem[];
+    return Array.isArray(items) ? items : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One meal, or null when it's gone (removed here or on another device). */
+export async function getMeal(db: SQLiteDatabase, id: string): Promise<MealEntry | null> {
+  const row = await db.getFirstAsync<Row>(
+    `SELECT m.*, r.title AS r_title, r.nutrition AS r_nutrition, r.tone, r.image_uri, c.day AS cook_day,
+       (SELECT count(*) FROM meal_entries l WHERE l.cook_id = m.id) AS later_meals
+     FROM meal_entries m LEFT JOIN recipes r ON r.id = m.recipe_id LEFT JOIN meal_entries c ON c.id = m.cook_id
+     WHERE m.id = ?`,
+    id,
+  );
+  return row ? toEntry(row) : null;
 }
 
 /** Meals from `from` to `to`, both "YYYY-MM-DD" and inclusive, in the order they were added. */
@@ -150,13 +176,16 @@ export async function quickAdd(
     protein: number | null;
     carbs: number | null;
     fat: number | null;
+    /** The foods it was made of, kept so the meal can be opened again. */
+    items?: FoodItem[];
   },
 ) {
   const at = now();
+  const id = randomUUID();
   await db.runAsync(
-    `INSERT INTO meal_entries (id, day, slot, recipe_id, title, servings, kcal, protein, carbs, fat, logged_at, created_at)
-     VALUES (?, ?, ?, NULL, ?, 1, ?, ?, ?, ?, ?, ?)`,
-    randomUUID(),
+    `INSERT INTO meal_entries (id, day, slot, recipe_id, title, servings, kcal, protein, carbs, fat, items, logged_at, created_at)
+     VALUES (?, ?, ?, NULL, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
     opts.day,
     opts.slot,
     opts.title,
@@ -164,8 +193,38 @@ export async function quickAdd(
     opts.protein,
     opts.carbs,
     opts.fat,
+    opts.items?.length ? JSON.stringify(opts.items) : null,
     at,
     at,
+  );
+  return id;
+}
+
+/** Changes a quick add opened again: its meal, name, foods and totals. */
+export async function updateQuickAdd(
+  db: SQLiteDatabase,
+  id: string,
+  opts: {
+    slot: MealSlot;
+    title: string;
+    kcal: number;
+    protein: number | null;
+    carbs: number | null;
+    fat: number | null;
+    items: FoodItem[];
+  },
+) {
+  await db.runAsync(
+    `UPDATE meal_entries SET slot = ?, title = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, items = ?
+     WHERE id = ? AND recipe_id IS NULL`,
+    opts.slot,
+    opts.title,
+    opts.kcal,
+    opts.protein,
+    opts.carbs,
+    opts.fat,
+    JSON.stringify(opts.items),
+    id,
   );
 }
 

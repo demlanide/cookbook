@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -32,7 +33,7 @@ import { Camera, Close, Plus } from '@/components/icons';
 import { CalorieNote } from '@/components/calorie-note';
 import { LimitSheet } from '@/components/limit-sheet';
 import { Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/components/ui';
-import { listMeals, quickAdd, recentQuickAdds } from '@/db/meals';
+import { getMeal, listMeals, quickAdd, recentQuickAdds, removeMeal, updateQuickAdd } from '@/db/meals';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { estimateFood } from '@/lib/api';
@@ -49,13 +50,15 @@ const withKey = (i: FoodItem): Item => ({ ...i, key: String(nextKey++) });
 /**
  * Log what isn't a saved recipe, the way calorie trackers do: a meal is a list of foods.
  * Describe or photograph what you ate and we count it; recent foods and your own numbers
- * go on the same list. Every item can be opened and corrected.
+ * go on the same list. Every item can be opened and corrected. With `id`, an earlier quick
+ * add opens again to see what it was made of and change it.
  */
 export default function QuickAddScreen() {
-  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot }>();
+  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot; id?: string }>();
+  const editId = params.id ?? null;
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
-  const [day] = useState(() => params.day ?? dayKey(new Date()));
+  const [newDay] = useState(() => params.day ?? dayKey(new Date()));
   const [slot, setSlot] = useState<MealSlot>(() => params.slot ?? slotForTime(new Date()));
   const [describe, setDescribe] = useState('');
   const [photos, setPhotos] = useState<PickedImage[]>([]);
@@ -67,23 +70,72 @@ export default function QuickAddScreen() {
   const [editing, setEditing] = useState<Item | 'new' | null>(null);
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  // The footer steps aside while typing: in a sheet the keyboard would cover half of it.
+  const [keyboard, setKeyboard] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setKeyboard(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  // An earlier meal: its foods, or one line with its totals when it was saved before foods were kept.
+  const [loadedDay, setLoadedDay] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editId) return;
+    getMeal(db, editId).then((m) => {
+      if (!m) return router.back();
+      setLoadedDay(m.day);
+      setSlot(m.slot);
+      titleEdited.current = true;
+      setTitle(m.title);
+      setItems(
+        (m.items?.length
+          ? m.items
+          : [
+              {
+                name: m.title,
+                portion: '',
+                kcal: Math.round(m.kcal ?? 0),
+                protein: Math.round(m.protein ?? 0),
+                carbs: Math.round(m.carbs ?? 0),
+                fat: Math.round(m.fat ?? 0),
+              },
+            ]
+        ).map(withKey),
+      );
+    });
+  }, [db, editId]);
   const ai = useAiConsent();
+  const day = loadedDay ?? newDay;
   const recent = useDbQuery(recentQuickAdds, []) ?? [];
   const meals = useDbQuery((d) => listMeals(d, day, day), [day]);
   const settings = useDbQuery(getSettings, []);
 
   const isToday = day === dayKey(new Date());
-  const eaten = (meals ?? []).filter((m) => m.logged).reduce((s, m) => s + (m.kcal ?? 0), 0);
+  // Opened again, this meal is already in the day's total: count the others, then this one as it is now.
+  const eaten = (meals ?? []).filter((m) => m.logged && m.id !== editId).reduce((s, m) => s + (m.kcal ?? 0), 0);
   const total = foodTotals(items);
   const name = title.trim() || autoTitle(items);
   const canCount = (describe.trim().length > 0 || photos.length > 0) && !counting;
   const canAdd = items.length > 0 && !saving;
 
-  /** Adds foods to the meal; the meal's name follows them until someone types their own. */
+  /**
+   * Adds foods to the meal. The first count names it (AI's name, or the food's); later counts keep
+   * that name, unless it was only the list of foods, which then grows. Typing a name stops all this.
+   * Built on the latest list, so a count that comes back late doesn't drop changes made meanwhile.
+   */
   const addItems = (added: FoodItem[], suggested?: string) => {
-    const next = [...items, ...added.map(withKey)];
-    setItems(next);
-    if (!titleEdited.current) setTitle(items.length === 0 && suggested ? suggested : autoTitle(next));
+    setItems((prev) => {
+      const next = [...prev, ...added.map(withKey)];
+      if (!titleEdited.current) {
+        setTitle((t) =>
+          prev.length === 0 ? (suggested ?? autoTitle(next)) : t === autoTitle(prev) ? autoTitle(next) : t,
+        );
+      }
+      return next;
+    });
   };
 
   const count = async () => {
@@ -124,15 +176,18 @@ export default function QuickAddScreen() {
   const save = async () => {
     setSaving(true);
     try {
-      await quickAdd(db, {
-        day,
+      const foods = items.map(({ key: _key, ...it }) => it);
+      const meal = {
         slot,
         title: name,
         kcal: total.kcal,
         protein: total.protein,
         carbs: total.carbs,
         fat: total.fat,
-      });
+        items: foods,
+      };
+      if (editId) await updateQuickAdd(db, editId, meal);
+      else await quickAdd(db, { ...meal, day });
       router.back();
     } finally {
       setSaving(false);
@@ -154,7 +209,15 @@ export default function QuickAddScreen() {
         </View>
 
         <Display size={36}>
-          Quick <Italic>add</Italic>
+          {editId ? (
+            <>
+              Your <Italic>meal</Italic>
+            </>
+          ) : (
+            <>
+              Quick <Italic>add</Italic>
+            </>
+          )}
         </Display>
 
         <Segmented label="Meal" options={MEAL_SLOTS.map((s) => [s, SLOT_LABEL[s]])} value={slot} onChange={setSlot} />
@@ -271,6 +334,8 @@ export default function QuickAddScreen() {
             </View>
             <CalorieNote where="quick" />
           </View>
+        ) : editId ? (
+          <ActivityIndicator style={{ marginTop: 20 }} />
         ) : (
           <View style={{ gap: 10 }}>
             {recent.length > 0 && (
@@ -314,7 +379,9 @@ export default function QuickAddScreen() {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+      <View
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }, keyboard && styles.footerHidden]}
+      >
         {settings?.tracking && (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={[type.small, { fontSize: 13 }]}>{isToday ? 'Today' : 'That day'} after adding</Text>
@@ -327,15 +394,38 @@ export default function QuickAddScreen() {
         <PrimaryButton
           label={
             saving
-              ? 'Adding…'
-              : items.length
-                ? `Add to ${SLOT_LABEL[slot]} · ${fmt(total.kcal)} kcal`
-                : `Add to ${SLOT_LABEL[slot]}`
+              ? editId
+                ? 'Saving…'
+                : 'Adding…'
+              : editId
+                ? `Save · ${fmt(total.kcal)} kcal`
+                : items.length
+                  ? `Add to ${SLOT_LABEL[slot]} · ${fmt(total.kcal)} kcal`
+                  : `Add to ${SLOT_LABEL[slot]}`
           }
           onPress={save}
           disabled={!canAdd}
           style={!canAdd && { opacity: 0.35 }}
         />
+        {editId && (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={6}
+            style={{ alignSelf: 'center' }}
+            onPress={() =>
+              Alert.alert('Remove this meal?', 'It comes off the day and its calories with it.', [
+                { text: 'Keep it', style: 'cancel' },
+                {
+                  text: 'Remove',
+                  style: 'destructive',
+                  onPress: () => removeMeal(db, editId).then(() => router.back()),
+                },
+              ])
+            }
+          >
+            <Text style={[type.link, { color: color.accent }]}>Remove from Meals</Text>
+          </Pressable>
+        )}
       </View>
 
       <LimitSheet
@@ -565,4 +655,5 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   footer: { paddingHorizontal: space.gutter, paddingTop: 10, gap: 10 },
+  footerHidden: { display: 'none' },
 });

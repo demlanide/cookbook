@@ -264,7 +264,11 @@ export default function MealsScreen() {
                 key={m.id}
                 meal={m}
                 onToggle={() => setMealLogged(db, m, !m.logged)}
-                onOpen={() => (m.recipeId ? router.push(`/recipe/${m.recipeId}`) : setActions(m))}
+                onOpen={() =>
+                  m.recipeId
+                    ? router.push(`/recipe/${m.recipeId}`)
+                    : router.push({ pathname: '/meals/quick', params: { id: m.id } })
+                }
                 onMore={() => setActions(m)}
               />
             ));
@@ -353,6 +357,15 @@ export default function MealsScreen() {
                   onPress={() => {
                     const id = actions.recipeId!;
                     closeActions(() => router.push(`/recipe/${id}`));
+                  }}
+                />
+              )}
+              {!actions.recipeId && (
+                <SheetRow
+                  label="See what's in it"
+                  onPress={() => {
+                    const id = actions.id;
+                    closeActions(() => router.push({ pathname: '/meals/quick', params: { id } }));
                   }}
                 />
               )}

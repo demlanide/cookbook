@@ -444,6 +444,11 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  `
+  -- What a quick add was made of (the foods AI counted or the cook typed), as JSON, so the meal
+  -- can be opened later to see or change them. Null for recipes and older quick adds.
+  ALTER TABLE meal_entries ADD COLUMN items TEXT;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

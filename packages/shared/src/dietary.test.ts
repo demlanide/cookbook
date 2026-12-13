@@ -69,4 +69,11 @@ describe('diet rules', () => {
     expect(ids(['Honey'], 'vegan')).toEqual(['vegan']);
     expect(ids(['2 eggs'], 'vegan')).toEqual(['vegan']);
   });
+
+  it('know store-bought cookies and pretzels carry gluten', () => {
+    const gf = (n: string) => findConflicts(ing(n), { diets: [], allergies: ['gluten'] }).length;
+    expect(gf('Oreo cookies, crushed')).toBe(1);
+    expect(gf('Mini pretzels')).toBe(1);
+    expect(gf('Gluten-free Oreos')).toBe(0);
+  });
 });

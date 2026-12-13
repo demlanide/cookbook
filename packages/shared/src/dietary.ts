@@ -49,7 +49,7 @@ const ALLERGEN_RULES: Record<Allergen, Rule> = {
     safe: /\b(peanuts?|nutmeg|butternut|coconuts?|doughnuts?|donuts?|water chestnuts?|nut[- ]free)\b/g,
   },
   gluten: {
-    hit: /\b(wheat|flour|breads?|breadcrumbs?|panko|pasta|spaghetti|penne|fusilli|linguine|fettuccine|rigatoni|macaroni|lasagnas?|lasagne|orzo|couscous|bulgur|barley|rye|spelt|farro|semolina|seitan|noodles?|ramen|udon|soy sauce|teriyaki|hoisin|tortillas?|pitas?|naan|baguettes?|brioche|croutons?|crackers?|pastry|beer|malt|buns?|bagels?|wraps?|gnocchi|dumplings?)\b/,
+    hit: /\b(wheat|flour|breads?|breadcrumbs?|panko|pasta|spaghetti|penne|fusilli|linguine|fettuccine|rigatoni|macaroni|lasagnas?|lasagne|orzo|couscous|bulgur|barley|rye|spelt|farro|semolina|seitan|noodles?|ramen|udon|soy sauce|teriyaki|hoisin|tortillas?|pitas?|naan|baguettes?|brioche|croutons?|crackers?|pastry|beer|malt|buns?|bagels?|wraps?|gnocchi|dumplings?|oreos?|biscuits?|graham|pretzels?)\b/,
     safe: /\b(rice|almond|coconut|corn|chickpea|gram|buckwheat|oat|tapioca|cassava|potato|gluten[- ]free|gf)\s+(flour|noodles?|pasta|tortillas?|breads?|wraps?)\b|\b(cornflour|corn ?starch|glass noodles?|soba|tamari|rice paper)\b|\bgluten[- ]free\b.*/g,
   },
   dairy: {

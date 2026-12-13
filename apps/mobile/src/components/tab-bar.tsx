@@ -22,8 +22,10 @@ const ADD = 56;
 const BAR = 60;
 const PAD = 6;
 const GAP = 4;
-/** The open menu: four rows over the + that turned into ×. */
-const MENU_H = 20 + 32 + 8 + 4 * 64 + ADD + 8;
+/** The open menu: title and four rows; the + that turned into × sits beside the last one. */
+const MENU_H = 20 + 32 + 8 + 4 * 64 + 10;
+/** How far the × rises when open, to sit level with the last row. */
+const X_LIFT = 10 + 32 - ADD / 2;
 
 /**
  * Floating pill nav from the design: four equal segments, the current one filled black. Floating
@@ -201,10 +203,16 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         >
           <Animated.View
             style={{
-              transform: [{ rotate: morph.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] }) }],
+              transform: [{ translateY: morph.interpolate({ inputRange: [0, 1], outputRange: [0, -X_LIFT] }) }],
             }}
           >
-            <Plus size={22} color={color.onInk} />
+            <Animated.View
+              style={{
+                transform: [{ rotate: morph.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] }) }],
+              }}
+            >
+              <Plus size={22} color={color.onInk} />
+            </Animated.View>
           </Animated.View>
         </Pressable>
       </Animated.View>
@@ -290,7 +298,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 64 },
+  // Room on the right for the × in the corner.
+  action: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 64, paddingRight: ADD - 12 },
   actionIcon: {
     width: 40,
     height: 40,

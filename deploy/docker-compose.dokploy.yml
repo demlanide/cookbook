@@ -13,6 +13,7 @@ services:
     environment:
       DS_PUBLIC_URL: https://api.dinnershelf.com
       DS_SITE_URL: https://dinnershelf.com
+      DS_APP_STORE_URL: https://apps.apple.com/us/app/dinner-shelf-recipe-saver/id6831851047
     volumes:
       - dinnershelf-data:/data
     networks: [default, dokploy-network]

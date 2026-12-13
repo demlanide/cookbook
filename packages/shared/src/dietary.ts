@@ -54,11 +54,12 @@ const ALLERGEN_RULES: Record<Allergen, Rule> = {
   },
   dairy: {
     hit: /\b(milk|butter|buttermilk|cheeses?|cheddar|parmesan|parmigiano|pecorino|mozzarella|feta|ricotta|mascarpone|halloumi|gruyere|brie|camembert|gouda|burrata|paneer|cream|creme fraiche|yogh?urt|ghee|whey|kefir|custard|labneh|queso)\b/,
-    safe: /\b(coconut|almond|oat|soy|soya|rice|cashew|hemp|macadamia|pea|plant[- ]based|vegan|dairy[- ]free|nut)\s+(milk|cream|yogh?urt|butter|cheese)\b|\b(peanut|almond|cashew|nut|apple|cocoa|shea|seed|sunflower)\s+butter\b|\bbutternut\b|\bbutter (beans?|lettuce)\b|\bcream of tartar\b|\bdairy[- ]free\b.*/g,
+    // "Vegan heavy cream or whipping cream", "coconut whipped cream", "vegan/allergy-free butter".
+    safe: /\b(coconut|almond|oat|soy|soya|rice|cashew|hemp|macadamia|pea|plant[- ]based|vegan|dairy[- ]free|non[- ]dairy|allergy[- ]free|nut)(\/[a-z-]+)?\s+([a-z]+\s+){0,2}(milk|cream|yogh?urt|butter|cheeses?|parmesan|mozzarella|ricotta|feta)\b(\s+or\s+([a-z]+\s+){0,2}(milk|cream|yogh?urt|butter|cheeses?))?|\b(peanut|almond|cashew|nut|apple|cocoa|shea|seed|sunflower)\s+butter\b|\bbutternut\b|\bbutter (beans?|lettuce)\b|\bcream of tartar\b|\bdairy[- ]free\b.*/g,
   },
   eggs: {
     hit: /\b(eggs?|yolks?|egg whites?|mayo|mayonnaise|aioli|meringue|custard|hollandaise|brioche)\b/,
-    safe: /\b(eggplants?|egg[- ]free|vegan (mayo|mayonnaise))\b/g,
+    safe: /\b(eggplants?|egg[- ]free|egg (replacer|substitute)s?|(flax|chia|vegan|just) eggs?|vegan (mayo|mayonnaise))\b/g,
   },
   shellfish: SHELLFISH,
   soy: { hit: /\b(soy|soya|soybeans?|tofu|edamame|miso|tempeh|tamari|natto|shoyu|teriyaki|hoisin)\b/ },
@@ -107,11 +108,13 @@ function clean(text: string): string {
  * ingredient goes into isn't what it is. Notes that describe the ingredient itself ("bacon fat",
  * "chicken or vegetable") stay and are checked.
  */
+const PART_NOTE_ALT = /\(\s*(optional,?\s*)?(or|for)\b[^)]*\)/g;
 const PART_NOTE =
   /\(\s*(divided,?\s*)?(for (the )?)?[a-z' -]*\b(mix|sauce|dressing|marinade|topping|filling|glaze|crust|batter|dough|base|garnish|frosting|icing|hollandaise|custard|meringue|mayo|aioli|wash|layer|streusel|crumble|syrup|brine)\s*\)/g;
 
 function matches(rule: Rule, text: string): boolean {
-  let t = clean(text).replace(PART_NOTE, ' ');
+  // A swap or a use in brackets ("or honey", "for garnish") isn't the ingredient itself.
+  let t = clean(text).replace(PART_NOTE_ALT, ' ').replace(PART_NOTE, ' ');
   if (rule.safe) t = t.replace(rule.safe, ' ');
   return rule.hit.test(t);
 }

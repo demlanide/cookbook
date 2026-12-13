@@ -46,4 +46,27 @@ describe('diet rules', () => {
     expect(ids(['Oil (bacon fat)'], 'vegetarian')).toEqual(['vegetarian']);
     expect(ids(['Stock (chicken or vegetable)'], 'vegetarian')).toEqual(['vegetarian']);
   });
+
+  it('let plant-based stand-ins and swaps in brackets through', () => {
+    expect(
+      ids(
+        [
+          'Vegan cream cheese, softened',
+          'Vegan Parmesan cheese (for garnish)',
+          'Unsweetened vegan heavy cream or whipping cream',
+          'Coconut whipped cream (optional, for serving)',
+          'Vegan/allergy-free butter, cold and cubed',
+          'Unsweetened non-dairy milk, as needed',
+          "Bob's Red Mill egg replacer, prepared",
+          'Maple syrup (or honey or agave nectar)',
+          'Nutritional yeast flakes (for the walnut parmesan)',
+        ],
+        'vegan',
+      ),
+    ).toEqual([]);
+    expect(ids(['Heavy cream'], 'vegan')).toEqual(['vegan']);
+    expect(ids(['Butter (or vegan butter)'], 'vegan')).toEqual(['vegan']);
+    expect(ids(['Honey'], 'vegan')).toEqual(['vegan']);
+    expect(ids(['2 eggs'], 'vegan')).toEqual(['vegan']);
+  });
 });

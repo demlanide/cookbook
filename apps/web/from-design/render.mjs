@@ -225,10 +225,12 @@ let body = [
   one('price'),
   one('journal'),
   one('faq'),
-  one('cta').replace(
-    '<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">',
-    '<div class="cta-stores" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">',
-  ),
+  one('cta')
+    .replace(
+      '<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">',
+      '<div class="cta-stores" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">',
+    )
+    .replace('iOS [MIN VERSION] or Android [MIN VERSION]', 'iOS 16.4 or Android 7.0'),
   `</main>`,
   one('foot')
     .replace(

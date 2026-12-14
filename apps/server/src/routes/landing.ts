@@ -9,7 +9,7 @@ import { nowIso, type Db } from '../db';
 import { ARMS, offerOpen, type OfferConfig } from '../offer';
 
 /** Crawlers, link previews and scripts: their visits aren't people. */
-const BOT =
+export const BOT =
   /bot|crawl|spider|slurp|headless|lighthouse|pingdom|preview|facebookexternalhit|embedly|curl|wget|python|httpclient|go-http|okhttp|java\//i;
 
 export function deviceOf(ua: string): 'mobile' | 'tablet' | 'desktop' {
@@ -30,6 +30,9 @@ const Event = z.object({
     'offer_checkout',
     'start_view',
     'start_checkout',
+    'tester_open',
+    'tester_submit',
+    'tester_verified',
   ]),
   visitor_id: id.optional(),
   session_id: id.optional(),
@@ -56,7 +59,7 @@ type Event = Omit<z.infer<typeof Event>, 'name'> & { name: z.infer<typeof Event>
 
 const PLACEMENT = /^[a-z_]{2,20}$/;
 
-function country(c: Context): string | null {
+export function country(c: Context): string | null {
   const v = c.req.header('cf-ipcountry') ?? c.req.header('x-country');
   return v && /^[A-Za-z]{2}$/.test(v) ? v.toUpperCase() : null;
 }
@@ -104,7 +107,8 @@ export function storeUrl(
 /**
  * The landing page's analytics, on the site's own domain (Caddy sends /e and /go/* here):
  * POST /e takes page_view, section_view, store_click, faq_open, the offer's offer_view and offer_checkout and the
- * founding offer's start_view and start_checkout; GET /go/ios|android?p=hero counts the store click and redirects
+ * founding offer's start_view and start_checkout, and the Android tester dialog's tester_open, tester_submit and
+ * tester_verified; GET /go/ios|android?p=hero counts the store click and redirects
  * to the store, so clicks count even with an ad blocker. GET /go/start sends an ad's visitor to one of the
  * founding offer's pages, picked at random.
  */

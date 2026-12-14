@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Dinner Shelf</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&amp;family=Jost:wght@400;500;600&amp;display=swap" rel="stylesheet">
+
+<style>
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#FFFFFF;color:#111111;font-family:Jost,system-ui,sans-serif;font-size:17px;line-height:1.65}
+a{color:#111111;text-underline-offset:3px}a:hover{color:#9C4126}
+:focus-visible{outline:2px solid #9C4126;outline-offset:3px}
+img{max-width:100%;height:auto}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(20px,5vw,48px);box-sizing:border-box}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:22px;padding-bottom:22px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#111111}
+.brand img{width:54px;height:34px;display:block}
+.brand span{font-family:'Bodoni Moda',serif;font-size:25px}
+.brand i{font-style:italic}
+.nav{display:flex;align-items:center;gap:clamp(14px,2.6vw,30px);font-size:15px;font-weight:500}
+.nav a{text-decoration:none}
+.nav .cta{height:44px;padding:0 20px;border-radius:22px;background:#111111;color:#FFFFFF;display:flex;align-items:center}
+.nav .cta:hover{background:#2B2B29;color:#FFFFFF}
+.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#666660}
+.crumbs li+li::before{content:"/";margin-right:8px;color:#C9C9C4}
+.crumbs a{color:#666660}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,5vw,72px);align-items:center;padding:clamp(24px,4vw,48px) 0 clamp(40px,6vw,80px)}
+.hero.solo{grid-template-columns:minmax(0,1fr);max-width:820px;padding-bottom:clamp(28px,4vw,44px)}
+.kicker{margin:0 0 22px;font-size:13px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:#3A3A37}
+h1{font-family:'Bodoni Moda',serif;font-weight:500;font-size:clamp(38px,5.4vw,66px);line-height:1.03;letter-spacing:-.025em;margin:0;text-wrap:balance}
+.lede{margin:24px 0 0;max-width:580px;font-size:19px;line-height:1.6;color:#3A3A37}
+.stores{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.store{height:52px;padding:0 18px 0 14px;box-sizing:border-box;border-radius:14px;background:#111111;color:#FFFFFF;text-decoration:none;display:inline-flex;align-items:center;gap:10px}
+.store:hover{color:#FFFFFF;background:#2B2B29}
+.store>span{display:flex;flex-direction:column;line-height:1.1}
+.store small{font-size:11px;opacity:.75}
+.store b{font-size:16px;font-weight:600}
+.hero figure{margin:0}
+.hero img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:28px}
+.prose{max-width:720px;margin:0 auto}
+.prose h2{font-family:'Bodoni Moda',serif;font-weight:500;font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.015em;margin:clamp(44px,6vw,64px) 0 16px;text-wrap:balance}
+.prose p{margin:0 0 16px;color:#3A3A37}
+.prose ul,.prose ol{margin:0 0 16px;padding-left:22px;color:#3A3A37}
+.prose li{margin-bottom:10px;padding-left:4px}
+.prose li::marker{color:#9C4126}
+.prose b{color:#111111;font-weight:600}
+.prose figure{margin:8px 0 24px}
+.prose figure img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:24px}
+.qa-list{border-top:1px solid #E0E0DC}
+details.qa{border-bottom:1px solid #E0E0DC}
+details.qa summary{list-style:none;cursor:pointer;padding:20px 44px 20px 0;position:relative}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa h3{margin:0;font-size:18px;font-weight:500;line-height:1.4;color:#111111}
+details.qa summary::after{content:"+";position:absolute;right:6px;top:14px;font-size:28px;font-weight:300;line-height:1.2;color:#9C4126}
+details.qa[open] summary::after{content:"\2212"}
+details.qa p{margin:0 0 22px}
+.related{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.related a{display:block;padding:22px;border:1px solid #E0E0DC;border-radius:20px;text-decoration:none;color:#111111}
+.related a:hover{border-color:#111111;color:#111111}
+.related b{display:block;font-family:'Bodoni Moda',serif;font-weight:500;font-size:22px;line-height:1.15;margin-bottom:8px}
+.related span{font-size:15px;line-height:1.5;color:#3A3A37}
+.home-link{margin-top:18px!important;font-size:15px}
+.band{margin:clamp(56px,8vw,96px) 0 0;padding:clamp(44px,6vw,72px) clamp(24px,5vw,64px);border-radius:32px;background:#111111;color:#FFFFFF;text-align:center}
+.band h2{margin:0;font-family:'Bodoni Moda',serif;font-weight:500;font-size:clamp(34px,4.6vw,56px);line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
+.band p{max-width:560px;margin:16px auto 0;color:rgba(255,255,255,.78)}
+.band .stores{justify-content:center}
+.band .store{background:#FFFFFF;color:#111111}
+.band .store:hover{background:#EDEDEA;color:#111111}
+.band .req{display:block;margin-top:18px;font-size:13px;color:rgba(255,255,255,.6)}
+.wake{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:8px 0 16px;padding:18px 20px;border:1px solid #E0E0DC;border-radius:18px}
+.wake button{height:44px;padding:0 20px;border:0;border-radius:22px;background:#111111;color:#FFFFFF;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.wake button[aria-pressed="true"]{background:#9C4126}
+.wake p{margin:0!important;font-size:15px}
+@media (max-width:800px){.nav a:not(.cta){display:none}.hero{grid-template-columns:minmax(0,1fr)}.hero img{aspect-ratio:3/2}}
+@media (max-width:640px){.foot-cols{gap:32px 20px !important}.foot-col{flex-basis:140px !important}.brand span{font-size:22px}.brand img{width:44px;height:28px}.nav .cta{height:40px;padding:0 16px}}
+
+.consent{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;width:min(640px,calc(100vw - 32px));box-sizing:border-box;padding:12px 12px 12px 20px;border-radius:24px;border:1px solid #E0E0DC;background:#FFFFFF;color:#111111;box-shadow:0 12px 40px rgba(17,17,17,.12);font-family:Jost,system-ui,sans-serif;display:flex;align-items:center;gap:16px}
+.consent p{margin:0;flex:1;font-size:13px;line-height:1.45;color:#3A3A37}
+.consent p a{color:#111111;text-underline-offset:3px;white-space:nowrap}
+.consent-actions{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+.consent-ok{height:44px;padding:0 22px;border:0;border-radius:22px;background:#111111;color:#FFFFFF;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.consent-no{min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:14px;color:#666660;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (max-width: 640px){.consent{flex-direction:column;align-items:stretch;gap:10px;padding:16px 16px 12px}.consent-actions{justify-content:space-between}.consent-ok{flex:1}}
+dialog.offer{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;margin:auto;padding:0;border:0;border-radius:32px;background:#FFFFFF;color:#111111;font-family:Jost,system-ui,sans-serif;box-shadow:0 30px 80px rgba(17,17,17,.25);overflow:auto}
+dialog.offer::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(2px)}
+dialog.offer[open]{animation:dsOfferIn .28s ease-out}
+@keyframes dsOfferIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){dialog.offer[open]{animation:none}}
+.offer-art{position:relative;height:120px;background:#F4EFE8;display:flex;align-items:flex-end;justify-content:center;gap:10px;overflow:hidden}
+.offer-art span{display:block;border-radius:48px 48px 10px 10px}
+.offer-body{padding:28px 32px 30px;display:flex;flex-direction:column;gap:16px}
+.offer-eyebrow{font-size:12px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:#9C4126}
+.offer h2{margin:0;font-family:'Bodoni Moda',serif;font-weight:500;font-size:40px;line-height:1.02;letter-spacing:-.02em}
+.offer-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.offer-price b{font-family:'Bodoni Moda',serif;font-weight:500;font-size:48px;line-height:1}
+.offer-price s{font-size:18px;color:#8A8A84}
+.offer-price span{font-size:14px;color:#666660}
+.offer label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#666660}
+.offer input{height:54px;padding:0 20px;border-radius:27px;border:1px solid #D8D7D2;font:inherit;font-size:16px;color:#111111;outline:0;box-sizing:border-box;width:100%}
+.offer input:focus{border-color:#111111}
+.offer-go{height:56px;border:0;border-radius:28px;background:#111111;color:#FFFFFF;font:inherit;font-size:16px;font-weight:500;cursor:pointer}
+.offer-go[disabled]{opacity:.6;cursor:default}
+.offer-err{margin:0;padding:10px 14px;border-radius:14px;background:#F8E9E4;color:#9C4126;font-size:14px}
+.offer-fine{margin:0;font-size:12px;line-height:1.5;color:#666660;text-align:center}
+.offer-skip{align-self:center;border:0;background:none;font:inherit;font-size:14px;color:#666660;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.offer-x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:20px;border:0;background:#FFFFFF;color:#111111;font-size:22px;line-height:1;cursor:pointer;z-index:1}
+.offer-stores{display:flex;gap:10px;flex-wrap:wrap}
+.offer-stores a{flex:1 1 150px;height:54px;border-radius:27px;background:#111111;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center}
+.offer-stores a + a{background:#FFFFFF;color:#111111;border:1.5px solid #111111;box-sizing:border-box}
+dialog.tester h2{font-size:36px}
+.tester-lede{margin:0;font-size:16px;line-height:1.5;color:#3A3A37}
+.offer input.tester-code{font-size:24px;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+.tester-links{display:flex;justify-content:center;gap:8px 24px;flex-wrap:wrap}
+.tester-links .offer-skip[disabled]{opacity:.55;cursor:default;text-decoration:none}
+.tester-note{margin:0;padding:10px 14px;border-radius:14px;background:#EEF2EA;color:#2F6B3F;font-size:14px}
+@media (max-width: 640px){dialog.tester h2{font-size:30px}}
+@media (max-width: 640px){.offer-body{padding:24px 22px 24px}.offer h2{font-size:34px}.offer-price b{font-size:42px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" aria-label="Dinner Shelf home"><img src="/logo.svg" width="54" height="34" alt=""><span><i>Dinner</i> Shelf</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/#planner">Week planner</a>
+      <a href="/#tracker">AI food log</a>
+      <a href="/#pricing">Pricing</a>
+      <a class="cta" href="#download" data-p="lost_header">Get the app</a>
+    </nav>
+  </header>
+</div>
+<main class="wrap">
+  <section class="hero solo" data-section="not_found">
+    <div>
+      <p class="kicker">Page not found</p>
+      <h1>This page is not on the shelf</h1>
+      <p class="lede">The link may be old, or the address has a typo. Here is where to go instead.</p>
+    </div>
+  </section>
+  <section class="prose" aria-labelledby="go-title">
+    <h2 id="go-title" class="vh">Pages to try</h2>
+    <div class="related">
+      <a href="/"><b>Dinner Shelf</b><span>The recipe saver and AI calorie tracker, from the start.</span></a>
+      <a href="/digital-recipe-book-app/"><b>Digital recipe book</b><span>Scan cookbooks, type family recipes and keep them all in one place.</span></a>
+      <a href="/recipe-calorie-calculator/"><b>Recipe calorie calculator</b><span>Calories and macros per serving for any recipe, free in your browser.</span></a>
+      <a href="/save-tiktok-instagram-recipes/"><b>Save TikTok &amp; Instagram recipes</b><span>Turn saved videos into written recipes you can find again.</span></a>
+      <a href="/recipe-organizer-app/"><b>Recipe organizer app</b><span>A simple system for organizing recipes, and an app that keeps it.</span></a>
+      <a href="/grocery-list-from-recipes/"><b>Grocery list from recipes</b><span>Plan the week and get one grocery list, sorted by aisle.</span></a>
+      <a href="/ai-calorie-tracker/"><b>AI calorie tracker</b><span>Log any meal from a photo or a few words.</span></a>
+      <a href="/cook-mode-app/"><b>Cook mode</b><span>One step at a time, with timers and the screen on.</span></a>
+    </div>
+    <p class="home-link">Still stuck? Write to <a href="mailto:support@dinnershelf.com">support@dinnershelf.com</a>.</p>
+  </section>
+  <section class="band" id="download" data-section="lost_cta" aria-labelledby="download-title">
+    <h2 id="download-title">Cook more. Scroll less.</h2>
+    <p>Save recipes, plan your week and log every meal, cooked or not. Dinner Shelf is on iPhone now, with your first week of Premium free. Android is in testing: join as a tester and your first month is free.</p>
+    <div class="stores">
+        <a class="store" href="/go/ios?p=lost_cta" aria-label="Download on the App Store"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"></path></svg><span><small>Download on the</small><b>App Store</b></span></a>
+        <a class="store" href="/go/android?p=lost_cta" aria-label="Be an Android tester on Google Play"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"></path></svg><span><small>Be a tester on</small><b>Google Play</b></span></a>
+      </div>
+    <span class="req">Requires iOS 16.4 or later. Android testers need Android 7.0 or later.</span>
+  </section>
+</main>
+<footer id="footer" style="max-width: 1200px; margin: 0 auto; padding: clamp(56px, 7vw, 88px) clamp(20px, 5vw, 48px) 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px">
+    <div class="foot-cols" style="display: flex; flex-wrap: wrap; gap: 40px 48px">
+      <div style="flex: 1.4 1 260px; display: flex; flex-direction: column; gap: 16px">
+        <span style="font-family: 'Bodoni Moda', serif; font-size: 30px"><span style="font-style: italic">Dinner</span> Shelf</span>
+        <p style="margin: 0; max-width: 300px; font-size: 15px; line-height: 1.55; color: #3A3A37">The recipe saver and AI calorie tracker for everything you cook, and everything you don&#39;t.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="/go/ios?p=guide_footer" aria-label="Download on the App Store" style="height: 48px; padding: 0 16px 0 12px; box-sizing: border-box; border-radius: 14px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Download on the</span><span style="font-size: 15px; font-weight: 600">App Store</span></span></a><a href="/go/android?p=guide_footer" aria-label="Be an Android tester on Google Play" style="height: 48px; padding: 0 16px 0 12px; box-sizing: border-box; border-radius: 14px; background: #111111; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"></path></svg><span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; opacity: 0.75">Be a tester on</span><span style="font-size: 15px; font-weight: 600">Google Play</span></span></a></div>
+      </div>
+      
+        <nav aria-label="Product" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Product</span>
+          
+            <a href="/#how" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">How it works</a>
+          
+            <a href="/#planner" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Week planner</a>
+          
+            <a href="/#tracker" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">AI food log</a>
+          
+            <a href="/#two-in-one" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">2 in 1</a>
+          
+            <a href="/#features" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Grocery list</a>
+          
+            <a href="/#pricing" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Pricing</a>
+          
+            <a href="/#download" data-p="footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">App Store</a>
+          
+            <a href="/#download" data-p="footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Google Play</a>
+          
+        </nav>
+      
+        <nav aria-label="Guides" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Guides</span>
+          
+            <a href="/digital-recipe-book-app/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Digital recipe book</a>
+          
+            <a href="/recipe-calorie-calculator/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Recipe calorie calculator</a>
+          
+            <a href="/save-tiktok-instagram-recipes/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Save TikTok &amp; Instagram recipes</a>
+          
+            <a href="/recipe-organizer-app/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Recipe organizer app</a>
+          
+            <a href="/grocery-list-from-recipes/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Grocery list from recipes</a>
+          
+            <a href="/ai-calorie-tracker/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">AI calorie tracker</a>
+          
+            <a href="/cook-mode-app/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Cook mode</a>
+          
+        </nav>
+      
+        <nav aria-label="Company" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Company</span>
+          
+            <a href="/#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">About</a>
+          
+            <a href="/#journal" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Journal</a>
+          
+            <a href="/creators/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">For creators</a>
+          
+            <a href="/#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Press kit</a>
+          
+            <a href="/#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Contact</a>
+          
+        </nav>
+      
+        <nav aria-label="Help" class="foot-col" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #111111">Help</span>
+          
+            <a href="/#faq" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">FAQ</a>
+          
+            <a href="/#footer" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Support</a>
+          
+            <a href="/privacy/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Privacy policy</a>
+          
+            <a href="/health-data/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Consumer health data</a>
+          
+            <a href="/terms/" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Terms of use</a>
+          
+            <a href="#cookie-settings" style="font-size: 15px; line-height: 1.4; color: #3A3A37; text-decoration: none">Cookie settings</a>
+          
+        </nav>
+      
+    </div>
+    <div style="padding-top: 24px; border-top: 1px solid #EDEDEA; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; color: #666660">
+      <span>© 2026 Dinner Shelf · dinnershelf.com</span>
+      <span style="display: flex; flex-wrap: wrap; gap: 20px">
+        <a href="/#footer" style="color: #666660; text-decoration: none">TikTok</a>
+        <a href="/#footer" style="color: #666660; text-decoration: none">Instagram</a>
+        <a href="/#footer" style="color: #666660; text-decoration: none">Pinterest</a>
+        <a href="/#footer" style="color: #666660; text-decoration: none">YouTube</a>
+      </span>
+    </div>
+  </footer>
+<div class="consent" id="consent" role="region" aria-label="Browser storage" hidden>
+  <p>We keep a little data in your browser to count visits and remember your offer. No ads, no tracking across sites. <a href="/cookies/">Cookie Policy</a></p>
+  <div class="consent-actions">
+    <button type="button" class="consent-no" data-consent-no>No thanks</button>
+    <button type="button" class="consent-ok" data-consent-yes>OK</button>
+  </div>
+</div>
+<dialog class="offer tester" id="tester" aria-labelledby="tester-title">
+  <button type="button" class="offer-x" data-tester-close aria-label="Close">×</button>
+  <div class="offer-art" aria-hidden="true">
+    <span style="width:64px;height:84px;background:#D8B79A"></span>
+    <span style="width:84px;height:118px;background:#8E9A7E"></span>
+    <span style="width:64px;height:96px;background:#C98F6B"></span>
+  </div>
+  <form class="offer-body" data-tester-step="email" novalidate>
+    <span class="offer-eyebrow">Android testers</span>
+    <h2 id="tester-title">Be first on Android, <i>first month free</i></h2>
+    <p class="tester-lede">The Android app is in testing on Google Play. Join the testers and your first month of Premium is free.</p>
+    <label>The Google account email on your Android phone<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@gmail.com" required></label>
+    <p class="offer-err" data-tester-err role="alert" hidden></p>
+    <button type="submit" class="offer-go">Send my code</button>
+    <p class="offer-fine">We’ll email you a 6-digit code to make sure the address is yours. We only use it for your tester invite.</p>
+  </form>
+  <form class="offer-body" data-tester-step="code" aria-labelledby="tester-code-title" novalidate hidden>
+    <span class="offer-eyebrow">Android testers</span>
+    <h2 id="tester-code-title">Check your <i>email</i></h2>
+    <p class="tester-lede">We sent a 6-digit code to <b data-tester-email>your email</b>. It works for 10 minutes.</p>
+    <label>6-digit code<input class="tester-code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required></label>
+    <p class="offer-err" data-tester-err role="alert" hidden></p>
+    <p class="tester-note" data-tester-note role="status" hidden></p>
+    <button type="submit" class="offer-go">Verify</button>
+    <div class="tester-links">
+      <button type="button" class="offer-skip" data-tester-resend>Send a new code</button>
+      <button type="button" class="offer-skip" data-tester-back>Change email</button>
+    </div>
+  </form>
+  <div class="offer-body" data-tester-step="done" hidden>
+    <span class="offer-eyebrow">Android testers</span>
+    <h2 id="tester-done-title">You’re <i>in</i></h2>
+    <p class="tester-lede"><span data-tester-already hidden>This email is already on the tester list. </span>We’ll email your Google Play invite to <b data-tester-email>your email</b> personally. Your first month of Premium is free.</p>
+    <button type="button" class="offer-go" data-tester-close>Done</button>
+  </div>
+</dialog>
+<script>
+// Storage notice. Until the visitor chooses, nothing is written to the browser: visits are counted
+// with ids kept in memory only. OK keeps the visitor and offer ids; No thanks deletes them and
+// turns visit counting off. The choice itself (ds_consent) is the one thing always stored.
+(() => {
+  let consent = null;
+  try { consent = localStorage.getItem('ds_consent'); } catch {}
+  window.dsConsent = () => consent;
+  const bar = document.getElementById('consent');
+  if (!bar) return;
+  const choose = (value) => {
+    const was = consent;
+    consent = value;
+    try { localStorage.setItem('ds_consent', value); } catch {}
+    if (value === 'no') {
+      for (const [area, key] of [['localStorage', 'ds_vid'], ['sessionStorage', 'ds_sid'], ['localStorage', 'ds_offer'], ['sessionStorage', 'ds_offer_email']]) {
+        try { window[area].removeItem(key); } catch {}
+      }
+    }
+    bar.hidden = true;
+    if (value !== was) dispatchEvent(new CustomEvent('ds-consent', { detail: value }));
+  };
+  bar.querySelector('[data-consent-yes]').addEventListener('click', () => choose('yes'));
+  bar.querySelector('[data-consent-no]').addEventListener('click', () => choose('no'));
+  // "Cookie settings" in the footer brings the notice back to change the choice.
+  for (const a of document.querySelectorAll('a[href="#cookie-settings"]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      bar.hidden = false;
+      bar.querySelector(consent === 'no' ? '[data-consent-no]' : '[data-consent-yes]').focus();
+    });
+  }
+  if (consent !== 'yes' && consent !== 'no') bar.hidden = false;
+})();
+</script>
+<script>
+// Visit analytics for the admin's landing screen: no cookies, no third parties. A random visitor id
+// (this browser) and session id (this tab) go to our own server with sendBeacon. They're kept in the
+// browser only after OK on the storage notice; before that they live in memory, and after No thanks
+// nothing is sent at all.
+(() => {
+  if (navigator.webdriver || !navigator.sendBeacon) return;
+  const consent = () => (window.dsConsent ? window.dsConsent() : null);
+  if (consent() === 'no') return;
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '');
+  const keep = (store, key) => {
+    try {
+      let v = store.getItem(key);
+      if (!v) store.setItem(key, (v = rid()));
+      return v;
+    } catch {
+      return rid();
+    }
+  };
+  const visitor = consent() === 'yes' ? keep(localStorage, 'ds_vid') : rid();
+  const session = consent() === 'yes' ? keep(sessionStorage, 'ds_sid') : rid();
+  const q = new URLSearchParams(location.search);
+  const base = {
+    visitor_id: visitor,
+    session_id: session,
+    path: location.pathname,
+    referrer: document.referrer && !document.referrer.startsWith(location.origin) ? document.referrer.slice(0, 500) : undefined,
+    utm_source: q.get('utm_source') || undefined,
+    utm_medium: q.get('utm_medium') || undefined,
+    utm_campaign: q.get('utm_campaign') || undefined,
+  };
+  let queue = [];
+  const flush = () => {
+    if (!queue.length) return;
+    navigator.sendBeacon('/e', new Blob([JSON.stringify(queue.splice(0, 20))], { type: 'text/plain' }));
+    if (queue.length) flush();
+  };
+  let off = false;
+  addEventListener('ds-consent', (e) => {
+    if (e.detail === 'yes') {
+      // Keep the ids this visit already used.
+      try { localStorage.setItem('ds_vid', visitor); } catch {}
+      try { sessionStorage.setItem('ds_sid', session); } catch {}
+    } else {
+      off = true;
+      queue = [];
+    }
+  });
+  const send = (name, extra) => {
+    if (off) return;
+    queue.push({ name, ...base, ...extra });
+    clearTimeout(send.t);
+    send.t = setTimeout(flush, 800);
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
+
+  window.dsSend = send;
+  send('page_view');
+
+  // A section counts as seen once half of it has been on screen for a second.
+  const seen = new Set();
+  const timers = new Map();
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const id = e.target.dataset.section;
+        if (seen.has(id)) continue;
+        // Tall sections can never be 50% visible: then half the screen filled counts.
+        const enough = e.intersectionRatio >= 0.5 || e.intersectionRect.height >= innerHeight * 0.5;
+        if (e.isIntersecting && enough) {
+          if (!timers.has(id))
+            timers.set(id, setTimeout(() => {
+              seen.add(id);
+              io.unobserve(e.target);
+              send('section_view', { section: id });
+            }, 1000));
+        } else {
+          clearTimeout(timers.get(id));
+          timers.delete(id);
+        }
+      }
+    },
+    { threshold: [0, 0.25, 0.5, 0.75, 1] },
+  );
+  for (const el of document.querySelectorAll('[data-section]')) io.observe(el);
+
+  // Store buttons go through /go/…, which counts the click; it learns the visit from s and v.
+  // Buttons that only scroll to the download block are counted here.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a');
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (off) return;
+    if (href.startsWith('/go/')) {
+      const u = new URL(href, location.origin);
+      u.searchParams.set('s', session);
+      u.searchParams.set('v', visitor);
+      a.setAttribute('href', u.pathname + u.search);
+      flush();
+    } else if (a.dataset.p) send('store_click', { store: 'other', placement: a.dataset.p });
+  }, true);
+
+  // FAQ: which questions get opened. Clicks on the summary, since browsers also fire "toggle"
+  // for the question that starts open.
+  document.querySelectorAll('details.faq').forEach((d, i) =>
+    d.querySelector('summary')?.addEventListener('click', () => !d.open && send('faq_open', { question_id: 'q' + (i + 1) })),
+  );
+})();
+</script>
+<script>
+// Android testers: the app is in testing on Google Play, so its buttons open a sign-up here instead
+// of the store. The address is checked with an emailed code; the team then sends the Play invite and
+// the free month by hand. Without the dialog the links go to /go/android as before.
+(() => {
+  const dialog = document.getElementById('tester');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+  const steps = {};
+  for (const el of dialog.querySelectorAll('[data-tester-step]')) steps[el.dataset.testerStep] = el;
+  const TITLE = { email: 'tester-title', code: 'tester-code-title', done: 'tester-done-title' };
+  const emailForm = steps.email;
+  const codeForm = steps.code;
+  const note = codeForm.querySelector('[data-tester-note]');
+  const resend = codeForm.querySelector('[data-tester-resend]');
+  const q = new URLSearchParams(location.search);
+  const utm = {};
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) if (q.get(k)) utm[k] = q.get(k).slice(0, 100);
+  let step = 'email';
+  let email = '';
+  let from = { placement: 'unknown' };
+  let wait = 0;
+  let timer = null;
+
+  const track = (name) => window.dsSend && window.dsSend(name, { placement: from.placement });
+  const errOf = (form) => form.querySelector('[data-tester-err]');
+  const showErr = (form, text) => {
+    const err = errOf(form);
+    err.textContent = text;
+    err.hidden = !text;
+  };
+  const show = (name) => {
+    step = name;
+    for (const [k, el] of Object.entries(steps)) el.hidden = k !== name;
+    dialog.setAttribute('aria-labelledby', TITLE[name]);
+    for (const b of dialog.querySelectorAll('[data-tester-email]')) b.textContent = email;
+    const focus = name === 'email' ? emailForm.email : name === 'code' ? codeForm.code : steps.done.querySelector('.offer-go');
+    if (dialog.open) focus.focus();
+  };
+  const busy = (form, on, label) => {
+    const b = form.querySelector('.offer-go');
+    b.disabled = on;
+    b.textContent = label;
+  };
+  const cooldown = (s) => {
+    wait = s;
+    clearInterval(timer);
+    const tick = () => {
+      resend.disabled = wait > 0;
+      resend.textContent = wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code';
+      if (wait-- <= 0) clearInterval(timer);
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  };
+  const call = async (path, body) => {
+    let res;
+    try {
+      res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    } catch {
+      throw new Error('No connection. Try again in a moment.');
+    }
+    const data = await res.json().catch(() => null);
+    if (!data || !data.ok) throw new Error((data && data.message) || 'Something went wrong. Try again in a moment.');
+    return data;
+  };
+  const request = () => call('/testers/request', { email, ...from, ...utm });
+
+  let opener = null;
+  const open = (a) => {
+    const u = new URL(a.getAttribute('href'), location.origin);
+    const p = u.searchParams.get('p') || '';
+    from = { placement: /^[a-z_]{2,20}$/.test(p) ? p : 'unknown' };
+    if (u.searchParams.get('v')) from.visitor_id = u.searchParams.get('v');
+    if (u.searchParams.get('s')) from.session_id = u.searchParams.get('s');
+    // The click still counts as a Google Play click, as when the link went to the store.
+    fetch(u.pathname + u.search, { redirect: 'manual', keepalive: true }).catch(() => {});
+    // One dialog at a time: the welcome offer (its Google Play link) and the phone menu give way.
+    const offer = document.getElementById('offer');
+    if (offer && offer.open) offer.close();
+    const menu = document.querySelector('[data-menu]');
+    if (menu && !menu.hidden) menu.querySelector('button[data-menu-close]')?.click();
+    opener = document.activeElement;
+    dialog.showModal();
+    show(step);
+    track('tester_open');
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="/go/android"]');
+    if (!a) return;
+    e.preventDefault();
+    open(a);
+  }, true);
+
+  const close = () => dialog.close();
+  dialog.addEventListener('close', () => opener && opener.focus && opener.focus());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  for (const b of dialog.querySelectorAll('[data-tester-close]')) b.addEventListener('click', close);
+
+  emailForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const value = emailForm.email.value.trim();
+    showErr(emailForm, '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      showErr(emailForm, 'Enter the email of the Google account on your Android phone.');
+      emailForm.email.focus();
+      return;
+    }
+    email = value;
+    busy(emailForm, true, 'Sending…');
+    try {
+      const res = await request();
+      email = res.email || email;
+      if (res.already) {
+        steps.done.querySelector('[data-tester-already]').hidden = false;
+        show('done');
+        return;
+      }
+      track('tester_submit');
+      codeForm.code.value = '';
+      showErr(codeForm, '');
+      note.hidden = true;
+      cooldown(30);
+      show('code');
+    } catch (x) {
+      showErr(emailForm, x.message);
+      emailForm.email.focus();
+    } finally {
+      busy(emailForm, false, 'Send my code');
+    }
+  });
+
+  codeForm.code.addEventListener('input', () => {
+    const digits = codeForm.code.value.replace(/\D/g, '').slice(0, 6);
+    if (digits !== codeForm.code.value) codeForm.code.value = digits;
+    if (digits.length === 6 && codeForm.requestSubmit) codeForm.requestSubmit();
+  });
+  codeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = codeForm.code.value.replace(/\D/g, '');
+    showErr(codeForm, '');
+    note.hidden = true;
+    if (code.length !== 6) {
+      showErr(codeForm, 'Enter the 6 digits from the email.');
+      codeForm.code.focus();
+      return;
+    }
+    if (codeForm.querySelector('.offer-go').disabled) return;
+    busy(codeForm, true, 'Checking…');
+    try {
+      const res = await call('/testers/verify', { email, code });
+      steps.done.querySelector('[data-tester-already]').hidden = !res.already;
+      if (!res.already) track('tester_verified');
+      show('done');
+    } catch (x) {
+      showErr(codeForm, x.message);
+      codeForm.code.select();
+    } finally {
+      busy(codeForm, false, 'Verify');
+    }
+  });
+
+  resend.addEventListener('click', async () => {
+    if (wait > 0) return;
+    showErr(codeForm, '');
+    note.hidden = true;
+    resend.disabled = true;
+    try {
+      await request();
+      note.textContent = 'We sent a new code. Use the one in the latest email.';
+      note.hidden = false;
+      cooldown(30);
+    } catch (x) {
+      showErr(codeForm, x.message);
+      resend.disabled = false;
+    }
+    codeForm.code.focus();
+  });
+  codeForm.querySelector('[data-tester-back]').addEventListener('click', () => {
+    showErr(emailForm, '');
+    show('email');
+    emailForm.email.select();
+  });
+})();
+</script>
+</body>
+</html>

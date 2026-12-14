@@ -4,20 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="facebook-domain-verification" content="hqxgb3ofyq9npb3g28kiehv7kxg50v" />
-<title>Dinner Shelf: save any recipe, log any meal</title>
-<meta name="description" content="Turn TikToks, Reels and links into clean recipes with calories, plan your week, and log anything you eat from a photo or a few words. Recipe saver and AI calorie tracker in one app.">
+<title>Dinner Shelf: Recipe Saver App for TikTok &amp; Instagram</title>
+<meta name="description" content="Save recipes from TikTok, Instagram, YouTube and any site into clean recipes with calories. Plan meals, build grocery lists and log food. Free on iPhone.">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://dinnershelf.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dinner Shelf">
-<meta property="og:title" content="Dinner Shelf: save any recipe, log any meal">
-<meta property="og:description" content="Recipe saver and AI calorie tracker in one app. Save recipes from TikTok, Instagram and any site, plan your week, log every meal.">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Dinner Shelf: Recipe Saver App for TikTok &amp; Instagram">
+<meta property="og:description" content="Save recipes from TikTok, Instagram, YouTube and any site into clean recipes with calories. Plan meals, build grocery lists and log food.">
 <meta property="og:url" content="https://dinnershelf.com/">
-<meta property="og:image" content="https://dinnershelf.com/img/salmon.jpg">
+<meta property="og:image" content="https://dinnershelf.com/img/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dinner Shelf, the recipe saver app and AI calorie tracker for iPhone">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dinner Shelf: Recipe Saver App for TikTok &amp; Instagram">
+<meta name="twitter:description" content="Save recipes from TikTok, Instagram, YouTube and any site into clean recipes with calories. Plan meals, build grocery lists and log food.">
+<meta name="twitter:image" content="https://dinnershelf.com/img/og.jpg">
+<meta name="twitter:image:alt" content="Dinner Shelf, the recipe saver app and AI calorie tracker for iPhone">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&amp;family=Jost:wght@400;500;600&amp;display=swap" rel="stylesheet">
@@ -51,6 +62,13 @@ details.faq[open] .faq-icon{transform:rotate(45deg)}
   .m-only header > a > span:last-child{font-size:22px !important}
   .m-only header a[href="#download"]{padding:0 14px !important}
   .m-only header a{white-space:nowrap}
+  /* One h1 for both first screens: the desktop copy shows only its heading, above the phone copy. */
+  .hero-d section{padding:12px 20px 0 !important}
+  .hero-d section > div:first-child{gap:0 !important}
+  .hero-d section > div:first-child > :not(h1),.hero-d section > div:not(:first-child){display:none !important}
+  .hero-d h1{font-size:44px !important}
+  .hero-d .kicker{margin-bottom:18px !important}
+  .hero-m section{padding-top:18px !important}
 }
 @media (max-width: 420px){
   .m-only header{padding-left:16px !important;padding-right:16px !important}
@@ -92,6 +110,14 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 .offer-stores{display:flex;gap:10px;flex-wrap:wrap}
 .offer-stores a{flex:1 1 150px;height:54px;border-radius:27px;background:#111111;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center}
 .offer-stores a + a{background:#FFFFFF;color:#111111;border:1.5px solid #111111;box-sizing:border-box}
+/* Android testers: the offer's card, in three steps (email, code, done). */
+dialog.tester h2{font-size:36px}
+.tester-lede{margin:0;font-size:16px;line-height:1.5;color:#3A3A37}
+.offer input.tester-code{font-size:24px;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+.tester-links{display:flex;justify-content:center;gap:8px 24px;flex-wrap:wrap}
+.tester-links .offer-skip[disabled]{opacity:.55;cursor:default;text-decoration:none}
+.tester-note{margin:0;padding:10px 14px;border-radius:14px;background:#EEF2EA;color:#2F6B3F;font-size:14px}
+@media (max-width: 640px){dialog.tester h2{font-size:30px}}
 /* Storage notice: a small card at the bottom that doesn't block the page. */
 .consent{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;width:min(640px,calc(100vw - 32px));box-sizing:border-box;padding:12px 12px 12px 20px;border-radius:24px;border:1px solid #E0E0DC;background:#FFFFFF;color:#111111;box-shadow:0 12px 40px rgba(17,17,17,.12);font-family:Jost,system-ui,sans-serif;display:flex;align-items:center;gap:16px}
 .consent p{margin:0;flex:1;font-size:13px;line-height:1.45;color:#3A3A37}
@@ -118,7 +144,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 .ds-progress{position:fixed;left:0;top:0;height:3px;width:100%;background:#9C4126;transform-origin:0 50%;transform:scaleX(0);z-index:60;pointer-events:none}
 @media (prefers-reduced-motion: reduce){.ds-progress{display:none}}
 </style>
-<!--FAQ-JSONLD-->
+<!--JSONLD-->
 <script>
 // Scroll animations only when the visitor hasn't asked for less motion; a safety net shows the
 // page anyway if the reveal script doesn't run.
@@ -135,7 +161,7 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
 <!--BODY-->
 </div>
 <div class="consent" id="consent" role="region" aria-label="Browser storage" hidden>
-  <p>We keep a little data in your browser to count visits and remember your offer. No ads, no tracking across sites. <a href="/cookies">Cookie Policy</a></p>
+  <p>We keep a little data in your browser to count visits and remember your offer. No ads, no tracking across sites. <a href="/cookies/">Cookie Policy</a></p>
   <div class="consent-actions">
     <button type="button" class="consent-no" data-consent-no>No thanks</button>
     <button type="button" class="consent-ok" data-consent-yes>OK</button>
@@ -512,12 +538,233 @@ dialog.offer[open]{animation:dsOfferIn .28s ease-out}
       setTimeout(() => {
         const menu = document.querySelector('[data-menu]');
         if (menu && !menu.hidden) return;
+        if (document.querySelector('dialog[open]')) return;
         open();
         track('offer_view');
       }, 700);
     }, { threshold: 0.3 });
     io.observe(target);
   }
+})();
+</script>
+<dialog class="offer tester" id="tester" aria-labelledby="tester-title">
+  <button type="button" class="offer-x" data-tester-close aria-label="Close">×</button>
+  <div class="offer-art" aria-hidden="true">
+    <span style="width:64px;height:84px;background:#D8B79A"></span>
+    <span style="width:84px;height:118px;background:#8E9A7E"></span>
+    <span style="width:64px;height:96px;background:#C98F6B"></span>
+  </div>
+  <form class="offer-body" data-tester-step="email" novalidate>
+    <span class="offer-eyebrow">Android testers</span>
+    <h2 id="tester-title">Be first on Android, <i>first month free</i></h2>
+    <p class="tester-lede">The Android app is in testing on Google Play. Join the testers and your first month of Premium is free.</p>
+    <label>The Google account email on your Android phone<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@gmail.com" required></label>
+    <p class="offer-err" data-tester-err role="alert" hidden></p>
+    <button type="submit" class="offer-go">Send my code</button>
+    <p class="offer-fine">We’ll email you a 6-digit code to make sure the address is yours. We only use it for your tester invite.</p>
+  </form>
+  <form class="offer-body" data-tester-step="code" aria-labelledby="tester-code-title" novalidate hidden>
+    <span class="offer-eyebrow">Android testers</span>
+    <h2 id="tester-code-title">Check your <i>email</i></h2>
+    <p class="tester-lede">We sent a 6-digit code to <b data-tester-email>your email</b>. It works for 10 minutes.</p>
+    <label>6-digit code<input class="tester-code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required></label>
+    <p class="offer-err" data-tester-err role="alert" hidden></p>
+    <p class="tester-note" data-tester-note role="status" hidden></p>
+    <button type="submit" class="offer-go">Verify</button>
+    <div class="tester-links">
+      <button type="button" class="offer-skip" data-tester-resend>Send a new code</button>
+      <button type="button" class="offer-skip" data-tester-back>Change email</button>
+    </div>
+  </form>
+  <div class="offer-body" data-tester-step="done" hidden>
+    <span class="offer-eyebrow">Android testers</span>
+    <h2 id="tester-done-title">You’re <i>in</i></h2>
+    <p class="tester-lede"><span data-tester-already hidden>This email is already on the tester list. </span>We’ll email your Google Play invite to <b data-tester-email>your email</b> personally. Your first month of Premium is free.</p>
+    <button type="button" class="offer-go" data-tester-close>Done</button>
+  </div>
+</dialog>
+<script>
+// Android testers: the app is in testing on Google Play, so its buttons open a sign-up here instead
+// of the store. The address is checked with an emailed code; the team then sends the Play invite and
+// the free month by hand. Without the dialog the links go to /go/android as before.
+(() => {
+  const dialog = document.getElementById('tester');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+  const steps = {};
+  for (const el of dialog.querySelectorAll('[data-tester-step]')) steps[el.dataset.testerStep] = el;
+  const TITLE = { email: 'tester-title', code: 'tester-code-title', done: 'tester-done-title' };
+  const emailForm = steps.email;
+  const codeForm = steps.code;
+  const note = codeForm.querySelector('[data-tester-note]');
+  const resend = codeForm.querySelector('[data-tester-resend]');
+  const q = new URLSearchParams(location.search);
+  const utm = {};
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) if (q.get(k)) utm[k] = q.get(k).slice(0, 100);
+  let step = 'email';
+  let email = '';
+  let from = { placement: 'unknown' };
+  let wait = 0;
+  let timer = null;
+
+  const track = (name) => window.dsSend && window.dsSend(name, { placement: from.placement });
+  const errOf = (form) => form.querySelector('[data-tester-err]');
+  const showErr = (form, text) => {
+    const err = errOf(form);
+    err.textContent = text;
+    err.hidden = !text;
+  };
+  const show = (name) => {
+    step = name;
+    for (const [k, el] of Object.entries(steps)) el.hidden = k !== name;
+    dialog.setAttribute('aria-labelledby', TITLE[name]);
+    for (const b of dialog.querySelectorAll('[data-tester-email]')) b.textContent = email;
+    const focus = name === 'email' ? emailForm.email : name === 'code' ? codeForm.code : steps.done.querySelector('.offer-go');
+    if (dialog.open) focus.focus();
+  };
+  const busy = (form, on, label) => {
+    const b = form.querySelector('.offer-go');
+    b.disabled = on;
+    b.textContent = label;
+  };
+  const cooldown = (s) => {
+    wait = s;
+    clearInterval(timer);
+    const tick = () => {
+      resend.disabled = wait > 0;
+      resend.textContent = wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code';
+      if (wait-- <= 0) clearInterval(timer);
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  };
+  const call = async (path, body) => {
+    let res;
+    try {
+      res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    } catch {
+      throw new Error('No connection. Try again in a moment.');
+    }
+    const data = await res.json().catch(() => null);
+    if (!data || !data.ok) throw new Error((data && data.message) || 'Something went wrong. Try again in a moment.');
+    return data;
+  };
+  const request = () => call('/testers/request', { email, ...from, ...utm });
+
+  let opener = null;
+  const open = (a) => {
+    const u = new URL(a.getAttribute('href'), location.origin);
+    const p = u.searchParams.get('p') || '';
+    from = { placement: /^[a-z_]{2,20}$/.test(p) ? p : 'unknown' };
+    if (u.searchParams.get('v')) from.visitor_id = u.searchParams.get('v');
+    if (u.searchParams.get('s')) from.session_id = u.searchParams.get('s');
+    // The click still counts as a Google Play click, as when the link went to the store.
+    fetch(u.pathname + u.search, { redirect: 'manual', keepalive: true }).catch(() => {});
+    // One dialog at a time: the welcome offer (its Google Play link) and the phone menu give way.
+    const offer = document.getElementById('offer');
+    if (offer && offer.open) offer.close();
+    const menu = document.querySelector('[data-menu]');
+    if (menu && !menu.hidden) menu.querySelector('button[data-menu-close]')?.click();
+    opener = document.activeElement;
+    dialog.showModal();
+    show(step);
+    track('tester_open');
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="/go/android"]');
+    if (!a) return;
+    e.preventDefault();
+    open(a);
+  }, true);
+
+  const close = () => dialog.close();
+  dialog.addEventListener('close', () => opener && opener.focus && opener.focus());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  for (const b of dialog.querySelectorAll('[data-tester-close]')) b.addEventListener('click', close);
+
+  emailForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const value = emailForm.email.value.trim();
+    showErr(emailForm, '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      showErr(emailForm, 'Enter the email of the Google account on your Android phone.');
+      emailForm.email.focus();
+      return;
+    }
+    email = value;
+    busy(emailForm, true, 'Sending…');
+    try {
+      const res = await request();
+      email = res.email || email;
+      if (res.already) {
+        steps.done.querySelector('[data-tester-already]').hidden = false;
+        show('done');
+        return;
+      }
+      track('tester_submit');
+      codeForm.code.value = '';
+      showErr(codeForm, '');
+      note.hidden = true;
+      cooldown(30);
+      show('code');
+    } catch (x) {
+      showErr(emailForm, x.message);
+      emailForm.email.focus();
+    } finally {
+      busy(emailForm, false, 'Send my code');
+    }
+  });
+
+  codeForm.code.addEventListener('input', () => {
+    const digits = codeForm.code.value.replace(/\D/g, '').slice(0, 6);
+    if (digits !== codeForm.code.value) codeForm.code.value = digits;
+    if (digits.length === 6 && codeForm.requestSubmit) codeForm.requestSubmit();
+  });
+  codeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = codeForm.code.value.replace(/\D/g, '');
+    showErr(codeForm, '');
+    note.hidden = true;
+    if (code.length !== 6) {
+      showErr(codeForm, 'Enter the 6 digits from the email.');
+      codeForm.code.focus();
+      return;
+    }
+    if (codeForm.querySelector('.offer-go').disabled) return;
+    busy(codeForm, true, 'Checking…');
+    try {
+      const res = await call('/testers/verify', { email, code });
+      steps.done.querySelector('[data-tester-already]').hidden = !res.already;
+      if (!res.already) track('tester_verified');
+      show('done');
+    } catch (x) {
+      showErr(codeForm, x.message);
+      codeForm.code.select();
+    } finally {
+      busy(codeForm, false, 'Verify');
+    }
+  });
+
+  resend.addEventListener('click', async () => {
+    if (wait > 0) return;
+    showErr(codeForm, '');
+    note.hidden = true;
+    resend.disabled = true;
+    try {
+      await request();
+      note.textContent = 'We sent a new code. Use the one in the latest email.';
+      note.hidden = false;
+      cooldown(30);
+    } catch (x) {
+      showErr(codeForm, x.message);
+      resend.disabled = false;
+    }
+    codeForm.code.focus();
+  });
+  codeForm.querySelector('[data-tester-back]').addEventListener('click', () => {
+    showErr(emailForm, '');
+    show('email');
+    emailForm.email.select();
+  });
 })();
 </script>
 <div class="ds-progress" aria-hidden="true"></div>

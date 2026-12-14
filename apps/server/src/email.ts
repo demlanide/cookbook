@@ -123,6 +123,27 @@ export function signInEmail(code: string) {
   };
 }
 
+export function testerCodeEmail(code: string) {
+  const minutes = CODE_TTL_MS / 60_000;
+  return {
+    subject: `${code} is your Dinner Shelf code`,
+    text:
+      `Your code to join the Dinner Shelf Android testers is ${code}.\n\n` +
+      `It works for ${minutes} minutes. If you didn’t ask for it, ignore this email.`,
+  };
+}
+
+/** After an Android tester confirms their address. The invite and the free month are sent by hand. */
+export function testerWelcomeEmail() {
+  return {
+    subject: 'You’re on the Dinner Shelf Android tester list',
+    text:
+      `Hi,\n\nThanks for confirming your email. You’re on the Dinner Shelf Android tester list.\n\n` +
+      `We’ll email you your Google Play invite personally, to this address. Your first month of Premium is on us.\n\n` +
+      `The Dinner Shelf team`,
+  };
+}
+
 export type ClaimEmailKind =
   | 'received'
   | 'in_review'

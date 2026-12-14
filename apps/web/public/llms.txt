@@ -1,0 +1,36 @@
+# Dinner Shelf
+
+> Dinner Shelf is a recipe saver and AI calorie tracker in one iPhone app. It saves recipes from TikTok, Instagram Reels, YouTube and any recipe website as clean recipes with estimated calories per serving, and logs any other meal from a photo or a few words. Made by GrubGuru, doing business as Dinner Shelf, in Vancouver, Canada.
+
+- Platforms: iPhone (App Store, iOS 16.4 or later) now. The Android app is in testing on Google Play; testers sign up on the website and get their first month of Premium free.
+- Pricing: free to download, with 10 AI uses a month (recipe imports, photo or text meal logs, calorie counts). Typing recipes and calories in never counts. Premium makes AI unlimited for $8.99 a month or $39.99 a year, with a 7-day free trial.
+- Save recipes: share a video or page to the app, or paste a link. It reads the caption, spoken audio, on-screen text and the creator's website, combines up to 6 screenshots into one recipe, scans printed cookbook pages, and accepts recipes typed by hand. A review screen comes before saving.
+- Organize and cook: collections, smart collections (Under 30 min, Cooked), cook mode with one step per screen, per-step ingredients, timers and the screen kept on, diet and allergy warnings.
+- Plan and shop: a weekly planner with breakfast, lunch, snack and dinner, a daily calorie and macro goal, and a grocery list built from planned meals, merged and sorted by aisle.
+- AI food log: photo or text, each item editable, sharing one daily ring with cooked recipes. Calories and macros are estimates, not medical advice.
+- Creators: every saved recipe keeps the creator's handle and a link to the original post.
+- Contact: support@dinnershelf.com
+
+## Guides
+
+- [Digital recipe book](https://dinnershelf.com/digital-recipe-book-app/): Turn cookbook pages, family recipe cards, screenshots and TikToks into one digital recipe book, with calories per serving and cook mode. Free on iPhone.
+- [Recipe calorie calculator](https://dinnershelf.com/recipe-calorie-calculator/): Free recipe calorie calculator: add ingredients and servings to get calories, protein, carbs and fat per serving. Uses USDA figures for 200+ common ingredients.
+- [Save TikTok & Instagram recipes](https://dinnershelf.com/save-tiktok-instagram-recipes/): Save recipes from TikTok and Instagram as clean recipes you can find again. Share the video and Dinner Shelf writes out the ingredients, steps and calories.
+- [Recipe organizer app](https://dinnershelf.com/recipe-organizer-app/): A recipe organizer app for saved videos, websites, screenshots and family recipes, with collections, cook mode and a grocery list. Free on iPhone.
+- [Grocery list from recipes](https://dinnershelf.com/grocery-list-from-recipes/): Plan the week from recipes you saved and get the grocery list built for you, merged across recipes and sorted by aisle. A free meal planning app for iPhone.
+- [AI calorie tracker](https://dinnershelf.com/ai-calorie-tracker/): Log meals from a photo or a few words and AI counts calories, protein, carbs and fat. Recipes you cook count automatically. A free AI calorie tracker for iPhone.
+- [Cook mode](https://dinnershelf.com/cook-mode-app/): Cook mode shows one recipe step at a time in big text, with the ingredients for each step and built-in timers, and keeps your iPhone screen on. Free in Dinner Shelf.
+
+## App
+
+- [Home](https://dinnershelf.com/): features, pricing and FAQ
+- [App Store](https://apps.apple.com/us/app/dinner-shelf-recipe-saver/id6831851047)
+
+## Legal
+
+- [Terms of Use](https://dinnershelf.com/terms/)
+- [Privacy Policy](https://dinnershelf.com/privacy/)
+- [Consumer Health Data](https://dinnershelf.com/health-data/)
+- [Creators & copyright](https://dinnershelf.com/creators/)
+- [Cookie Policy](https://dinnershelf.com/cookies/)
+- [Delete your account](https://dinnershelf.com/delete-account/)

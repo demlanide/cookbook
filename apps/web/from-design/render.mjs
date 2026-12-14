@@ -1,6 +1,7 @@
 // Turns the canvas landing (desktop + mobile .dc.html, each holding every section) into one static,
 // responsive page. Usage: node render.mjs <desktop.dc.html> <mobile.dc.html> <out.html>
 import fs from 'node:fs';
+import { assemble, finish } from './landing.mjs';
 
 const [deskFile, mobFile, outFile] = process.argv.slice(2);
 const desk = fs.readFileSync(deskFile, 'utf8');
@@ -254,6 +255,7 @@ for (const [id, path] of Object.entries(LOGO)) body = body.replaceAll(`/_blob/${
 for (const [id, name] of Object.entries(IMG)) body = body.replaceAll(`/_blob/${id}`, `/img/${name}.jpg`);
 if (body.includes('/_blob/')) throw new Error('an image was not mapped');
 if (/\{\{|<sc-/.test(body)) throw new Error('template left over');
+body = finish(body);
 
 // What the page script needs to redraw the planner and the log card: the design's own values
 // for each day and for both states of the log button.
@@ -298,16 +300,11 @@ const billData = {
   off: at({ bill: 'year' }).bills[1].style,
 };
 
-const faqJsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: dv.faq.map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.a } })),
-};
-
-const page = fs
-  .readFileSync(new URL('./shell.html', import.meta.url), 'utf8')
-  .replace('<!--BODY-->', body)
-  .replace('/*PLAN*/null', JSON.stringify({ plan: planData, styles, log: logStyles, bill: billData }))
-  .replace('<!--FAQ-JSONLD-->', `<script type="application/ld+json">${JSON.stringify(faqJsonLd)}</script>`);
+const page = assemble(fs.readFileSync(new URL('./shell.html', import.meta.url), 'utf8'), body, {
+  plan: planData,
+  styles,
+  log: logStyles,
+  bill: billData,
+});
 fs.writeFileSync(outFile, page);
 console.log(`wrote ${outFile}: ${(page.length / 1024).toFixed(0)} KB`);

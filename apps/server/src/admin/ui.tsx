@@ -43,6 +43,12 @@ const NAV: { group: string; items: { screen: Screen; href: string; label: string
         label: 'Users & revenue',
         icon: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.9-4-5.7',
       },
+      {
+        screen: 'testers',
+        href: '/admin/testers',
+        label: 'Android testers',
+        icon: 'M8.5 3h7A1.5 1.5 0 0 1 17 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5v-15A1.5 1.5 0 0 1 8.5 3zM11 18h2',
+      },
     ],
   },
   {

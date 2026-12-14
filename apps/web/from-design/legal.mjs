@@ -9,39 +9,31 @@
 // Unfilled parts of the drafts are wrapped in <mark class="todo">…</mark> so they stand out.
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { HEAD_LINKS, LEGAL, ORIGIN, WEB as web, breadcrumbs, esc, headMeta, jsonLd } from './site.mjs';
 
-const web = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(web, 'legal');
 
-/** Every legal page, in the order the footer lists them. */
-export const LEGAL = [
-  ['terms', 'Terms of Use'],
-  ['privacy', 'Privacy Policy'],
-  ['health-data', 'Consumer Health Data'],
-  ['creators', 'Creators & copyright'],
-  ['cookies', 'Cookie Policy'],
-  ['delete-account', 'Delete your account'],
-];
-
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const DESCRIPTION = {
+  terms: 'The terms for using Dinner Shelf, the recipe saver and AI calorie tracker app by GrubGuru.',
+  privacy: 'How Dinner Shelf collects, uses and protects your data.',
+  'health-data': 'How Dinner Shelf handles consumer health data, such as your food log.',
+  creators: 'How Dinner Shelf credits recipe creators and handles copyright requests.',
+  cookies: 'What Dinner Shelf keeps in your browser, and how to change your choice.',
+  'delete-account': 'How to delete your Dinner Shelf account and the data that goes with it.',
+};
 
 function page(slug, title, updated, body) {
-  const nav = LEGAL.map(([s, t]) => `<a href="/${s}"${s === slug ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('\n      ');
+  const nav = LEGAL.map(([s, t]) => `<a href="/${s}/"${s === slug ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('\n      ');
+  const url = `${ORIGIN}/${slug}/`;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · Dinner Shelf</title>
-<link rel="canonical" href="https://dinnershelf.com/${slug}">
-<meta name="theme-color" content="#FFFFFF">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&amp;family=Jost:wght@400;500;600&amp;display=swap" rel="stylesheet">
+${headMeta({ title: `${title} · Dinner Shelf`, description: DESCRIPTION[slug], url })}
+${HEAD_LINKS}
+${jsonLd([breadcrumbs(`${url}#breadcrumb`, [['Home', `${ORIGIN}/`], [title, url]])])}
 <style>
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:#FFFFFF;color:#3A3A37;font-family:Jost,system-ui,sans-serif;font-size:16px;line-height:1.65}
@@ -74,7 +66,7 @@ footer{border-top:1px solid #E0E0DC}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><img src="/logo.svg" alt="">Dinner Shelf</a>
+  <a class="brand" href="/"><img src="/logo.svg" alt="" width="38" height="24">Dinner Shelf</a>
   <a class="home" href="/">← Back to dinnershelf.com</a>
 </header>
 <main>
@@ -101,7 +93,10 @@ for (const [slug, fallback] of LEGAL) {
   }
   const raw = readFileSync(path.join(src, `${slug}.html`), 'utf8');
   const meta = (k) => raw.match(new RegExp(`<!--\\s*${k}:\\s*(.*?)\\s*-->`))?.[1] ?? null;
-  const body = raw.replace(/<!--\s*(title|updated):.*?-->\n?/g, '');
+  const slugs = LEGAL.map(([s]) => s).join('|');
+  const body = raw
+    .replace(/<!--\s*(title|updated):.*?-->\n?/g, '')
+    .replace(new RegExp(`href="/(${slugs})(#[^"]*)?"`, 'g'), 'href="/$1/$2"');
   const out = path.join(web, 'public', slug, 'index.html');
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, page(slug, meta('title') ?? fallback, meta('updated'), body));

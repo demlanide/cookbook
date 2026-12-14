@@ -497,6 +497,34 @@ const MIGRATIONS: string[] = [
   CREATE INDEX offer_purchases_at ON offer_purchases (at);
   CREATE INDEX offer_purchases_ref ON offer_purchases (payment_ref);
   `,
+  `
+  -- Android testers from the landing page's Google Play buttons, while the app is in testing on Play.
+  -- An address is 'pending' until its emailed code comes back, then 'verified'. The team writes to
+  -- each one and grants Premium by hand; contacted_at and premium_granted_at only record that.
+  CREATE TABLE android_testers (
+    email TEXT PRIMARY KEY NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    code_hash TEXT,
+    sent_at TEXT,
+    expires_at TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    verified_at TEXT,
+    placement TEXT,
+    utm_source TEXT,
+    utm_medium TEXT,
+    utm_campaign TEXT,
+    utm_content TEXT,
+    country TEXT,
+    device TEXT,
+    visitor_id TEXT,
+    session_id TEXT,
+    contacted_at TEXT,
+    premium_granted_at TEXT,
+    note TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX android_testers_list ON android_testers (status, verified_at);
+  `,
 ];
 
 export function openDb(file: string): Db {

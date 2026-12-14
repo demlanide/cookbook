@@ -26,10 +26,19 @@
 	handle /offer/* {
 		reverse_proxy server:8787
 	}
+	# Android tester sign-up from the Google Play buttons: emailed code, then the list.
+	handle /testers/* {
+		reverse_proxy server:8787
+	}
 	handle {
 		root * /srv/site
 		@images path /img/*
 		header @images Cache-Control "public, max-age=2592000"
+		file_server
+	}
+	handle_errors 404 {
+		root * /srv/site
+		rewrite * /404.html
 		file_server
 	}
 }

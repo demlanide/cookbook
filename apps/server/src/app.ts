@@ -32,6 +32,7 @@ import { billingRoutes, cancelForDeletedUser, type BillingConfig, type StripeLik
 import { adminApp } from './admin';
 import { appEventRoutes } from './routes/app-events';
 import { landingRoutes } from './routes/landing';
+import { testerRoutes, type MailResolver } from './routes/testers';
 import type { AvatarDeps } from './avatars';
 import { coverRoute, keepCover, origin, type FetchCover } from './covers';
 import { backfillLinks, keptFor, knownImport, rememberLinks, sharedOf, withKnownPages } from './import-cache';
@@ -93,6 +94,8 @@ export type AppDeps = {
   metaCapi?: CapiSend | null;
   /** Sends purchases to GA4's Measurement Protocol; by default from GA4_MEASUREMENT_ID and GA4_API_SECRET. */
   ga4?: Ga4Send | null;
+  /** DNS for the Android tester sign-up's mail-domain check; tests pass a fake. */
+  mailResolver?: MailResolver;
 };
 
 /** The commit the running image was built from (deploy writes /app/COMMIT); GitHub waits for it. */
@@ -165,6 +168,7 @@ export function createApp(deps: AppDeps = {}) {
   app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
   app.route('/', landingRoutes({ db, offer: billing }));
+  app.route('/', testerRoutes({ db, sendEmail: mail, resolver: deps.mailResolver }));
   app.route('/', appEventRoutes({ db }));
   app.route('/', adminApp({ db, dataDir, importDeps, stripe, fetchCover: deps.fetchCover }));
 

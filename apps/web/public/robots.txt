@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /go/
+Disallow: /e$
+Disallow: /checkout/
+Disallow: /offer/
+Disallow: /testers/
+
+Sitemap: https://dinnershelf.com/sitemap.xml

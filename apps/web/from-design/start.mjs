@@ -8,12 +8,9 @@
 // Analytics after OK.
 // The page reads GET /offer/status, starts checkout with POST /checkout/start and shows the
 // "You're in" state when Stripe sends the buyer back with ?checkout=success.
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const web = path.join(here, '..');
+import { WEB as web, shellParts } from './site.mjs';
 
 const PIXEL_ID = '1643199827578255';
 const GA_ID = 'G-G4H9L6M08T';
@@ -50,27 +47,15 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /** The storage notice (styles, markup, script) and the visit analytics script from the homepage shell. */
 function fromShell() {
-  const shell = readFileSync(path.join(here, 'shell.html'), 'utf8');
-  const take = (re, what) => {
-    const m = shell.match(re);
-    if (!m) throw new Error(`shell.html: ${what} not found`);
-    return m[0];
-  };
-  const css = shell
-    .split('\n')
-    .filter((l) => /^\.consent|^@media \(max-width: 640px\)\{\.consent/.test(l))
-    .join('\n');
-  if (!css.includes('.consent{')) throw new Error('shell.html: consent styles not found');
-  const notice = take(/<div class="consent"[\s\S]*?<\/div>\s*<\/div>/, 'consent notice');
-  const text = take(/<p>We keep[\s\S]*?<\/p>/, 'consent sentence');
+  const p = shellParts();
   return {
-    css,
-    notice: notice.replace(
-      text,
-      '<p>We keep a little data in your browser to count visits. If you choose OK, this page also loads the Meta pixel and Google Analytics to measure our ads, which set Meta and Google cookies. <a href="/cookies">Cookie Policy</a></p>',
+    css: p.consentCss,
+    notice: p.notice.replace(
+      p.noticeText,
+      '<p>We keep a little data in your browser to count visits. If you choose OK, this page also loads the Meta pixel and Google Analytics to measure our ads, which set Meta and Google cookies. <a href="/cookies/">Cookie Policy</a></p>',
     ),
-    consentJs: take(/<script>\s*\/\/ Storage notice\.[\s\S]*?<\/script>/, 'storage notice script'),
-    analyticsJs: take(/<script>\s*\/\/ Visit analytics[\s\S]*?<\/script>/, 'visit analytics script'),
+    consentJs: p.consentJs,
+    analyticsJs: p.analyticsJs,
   };
 }
 
@@ -602,10 +587,10 @@ ${shell.css}
 
 <footer>
   <nav class="wrap foot" aria-label="Legal">
-    <a href="/terms">Terms of use</a>
-    <a href="/privacy">Privacy policy</a>
-    <a href="/health-data">Consumer health data</a>
-    <a href="/cookies">Cookie Policy</a>
+    <a href="/terms/">Terms of use</a>
+    <a href="/privacy/">Privacy policy</a>
+    <a href="/health-data/">Consumer health data</a>
+    <a href="/cookies/">Cookie Policy</a>
     <a href="#cookie-settings">Cookie settings</a>
     <a href="mailto:${SUPPORT}">${SUPPORT}</a>
     <small>© ${year} GrubGuru, doing business as Dinner Shelf · Vancouver, British Columbia, Canada</small>

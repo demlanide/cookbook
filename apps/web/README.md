@@ -25,3 +25,17 @@ node from-design/legal.mjs
 
 It writes `public/<slug>/index.html` in the site's style. Parts of the drafts still to fill in are
 wrapped in `<mark class="todo">`, which shows them highlighted on the page.
+
+## Guides, sitemap and the other SEO files
+
+`render.mjs` passes the drawn page through `from-design/landing.mjs`, which leaves one h1 and single copies of sections that differ only in a picture, adds the copy the canvas does not have (Android in testing, the FAQ questions people search for, links to the guides), sizes the images and writes the structured data. The shared parts (store buttons, structured data, the guide and legal lists) are in `from-design/site.mjs`.
+
+The guide pages (`/digital-recipe-book-app/`, `/recipe-calorie-calculator/` and the rest of `GUIDES` in `site.mjs`) are built from the copy in `from-design/guides.mjs`, and the calculator's ingredients are in `from-design/ingredients.mjs`. Run this after `render.mjs` and `legal.mjs`, because it reuses the homepage footer and the legal pages' dates:
+
+```sh
+node from-design/pages.mjs
+```
+
+It writes `public/<slug>/index.html`, `public/404.html`, `public/sitemap.xml`, `public/robots.txt` and `public/llms.txt`. Change `UPDATED` in `guides.mjs` when the homepage or guide copy changes, so the sitemap's dates stay honest.
+
+The share image `public/img/og.jpg` is a 1200x630 screenshot of `from-design/og.html`. `public/a9abceda776dc8f49c5fb7c6af00f8dd.txt` is the IndexNow key.

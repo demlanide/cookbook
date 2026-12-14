@@ -23,6 +23,7 @@ import { importRoutes } from './pages/import';
 import { inboxRoutes } from './pages/inbox';
 import { landingRoutes } from './pages/landing';
 import { recipesRoutes } from './pages/recipes';
+import { testersRoutes } from './pages/testers';
 import { usersRoutes } from './pages/users';
 import { backfillRcpIds } from './rcp';
 import { C } from './ui';
@@ -31,7 +32,7 @@ const LOGO = readFileSync(new URL('./static/logo.svg', import.meta.url), 'utf8')
 
 /**
  * The admin panel (admin.dinnershelf.com → this server under /admin): password sign-in, then the
- * six screens of the spec and the team inbox, each limited to the roles that may see it.
+ * six screens of the spec, the team inbox and the Android testers, each limited to the roles that may see it.
  */
 export function adminApp(deps: AdminDeps) {
   const { db } = deps;
@@ -89,6 +90,7 @@ export function adminApp(deps: AdminDeps) {
     collectionsRoutes,
     claimsRoutes,
     inboxRoutes,
+    testersRoutes,
   ]) {
     app.route('/', routes(deps));
   }

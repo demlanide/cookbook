@@ -13,8 +13,16 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const toUser = (r: UserRow): User => ({ id: r.id, email: r.email, name: r.name, hasApple: r.apple_sub !== null });
 
 export const CODE_TTL_MS = 10 * 60_000;
-const RESEND_AFTER_MS = 30_000;
-const MAX_ATTEMPTS = 5;
+export const RESEND_AFTER_MS = 30_000;
+export const MAX_ATTEMPTS = 5;
+
+/** A 6-digit code to email, and what's stored instead of it. */
+export const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
+export const hashCode = (email: string, code: string) => sha256(`${email}:${code.trim()}`);
+export const codeMatches = (hash: string, email: string, code: string) => safeEqual(hash, hashCode(email, code));
+/** A code went to this address less than RESEND_AFTER_MS ago. */
+export const sentTooSoon = (sentAt: string | null | undefined, now = Date.now()) =>
+  !!sentAt && now - Date.parse(sentAt) < RESEND_AFTER_MS;
 
 export class AuthError extends Error {
   constructor(
@@ -47,15 +55,15 @@ export function startEmailSignIn(db: Db, rawEmail: string, now = Date.now()): { 
   if (isReviewEmail(email)) return { email, code: null };
   const prev = db.prepare('SELECT sent_at FROM email_codes WHERE email = ?').get(email) as
     { sent_at: string } | undefined;
-  if (prev && now - Date.parse(prev.sent_at) < RESEND_AFTER_MS) {
+  if (sentTooSoon(prev?.sent_at, now)) {
     throw new AuthError('too_soon', 'We just sent a code. Wait a few seconds before asking for another.');
   }
-  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const code = newCode();
   db.prepare(
     `INSERT INTO email_codes (email, code_hash, sent_at, expires_at, attempts) VALUES (?, ?, ?, ?, 0)
      ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, sent_at = excluded.sent_at,
        expires_at = excluded.expires_at, attempts = 0`,
-  ).run(email, sha256(`${email}:${code}`), new Date(now).toISOString(), new Date(now + CODE_TTL_MS).toISOString());
+  ).run(email, hashCode(email, code), new Date(now).toISOString(), new Date(now + CODE_TTL_MS).toISOString());
   return { email, code };
 }
 
@@ -84,8 +92,7 @@ export function finishEmailSignIn(db: Db, rawEmail: string, code: string, now = 
   if (!row || Date.parse(row.expires_at) < now || row.attempts >= MAX_ATTEMPTS) {
     throw new AuthError('expired', 'That code has expired. Ask for a new one.');
   }
-  const ok = safeEqual(row.code_hash, sha256(`${email}:${code.trim()}`));
-  if (!ok) {
+  if (!codeMatches(row.code_hash, email, code)) {
     db.prepare('UPDATE email_codes SET attempts = attempts + 1 WHERE email = ?').run(email);
     throw new AuthError('wrong_code', 'That code isn’t right. Check the latest email from Dinner Shelf.');
   }

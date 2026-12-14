@@ -443,7 +443,7 @@ export function applyClaimAction(
 
 // ---------- CSV ----------
 
-const cell = (v: unknown) => {
+export const csvCell = (v: unknown) => {
   const s = v === null || v === undefined ? '' : String(v);
   // Quote everything; a leading = + - @ is defused so a spreadsheet doesn't run it.
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
@@ -489,5 +489,5 @@ export function claimsCsv(db: Db, status?: ClaimStatus): string {
     c.message,
     c.internalNote,
   ]);
-  return [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

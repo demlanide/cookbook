@@ -40,6 +40,13 @@ describe('Discover and the cook’s diet', () => {
     expect(listDiscover(db, {}).total).toBe(3);
   });
 
+  it('lists only recipes that suit a meal', () => {
+    const db = setup();
+    db.prepare(`UPDATE discover_recipes SET title = 'Cranberry Sauce' WHERE id = 'r3'`).run();
+    expect(listDiscover(db, { meal: 'dinner' }).items.map((c) => c.title).sort()).toEqual(['Butter Chicken', 'Lentil Soup']);
+    expect(listDiscover(db, { meal: 'breakfast' }).total).toBe(0);
+  });
+
   it('keeps an Edit whole and marks what clashes', () => {
     const db = setup();
     const id = createEdit(db, { title: 'Weeknights', blurb: '', recipeIds: ['r1', 'r2', 'r3'] });

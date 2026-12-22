@@ -1,7 +1,8 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 
-import { DISCOVER_CATEGORIES, DISCOVER_SORTS } from '@dinnershelf/shared';
+import { DISCOVER_CATEGORIES, DISCOVER_SORTS,
+  PLAN_SLOTS } from '@dinnershelf/shared';
 
 import { userForToken } from '../auth';
 import { origin, readCover, withOrigin } from '../covers';
@@ -38,6 +39,7 @@ const Report = z.object({
 
 const ListQuery = z.object({
   category: z.enum(DISCOVER_CATEGORIES).optional(),
+  meal: z.enum(PLAN_SLOTS).optional(),
   sort: z.enum(DISCOVER_SORTS).optional(),
   q: z.string().max(100).optional(),
   creator: z.string().max(200).optional(),

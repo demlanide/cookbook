@@ -8,6 +8,7 @@ import {
   DIETS,
   findConflicts,
   matchIngredients,
+  mealTypesOf,
   type CreatorRequestAction,
   type DiscoverCard,
   type DiscoverCategory,
@@ -21,6 +22,7 @@ import {
   type ImportResponse,
   type Ingredient,
   type Nutrition,
+  type PlanSlot,
   type SourcePlatform,
   type Step,
 } from '@dinnershelf/shared';
@@ -218,6 +220,8 @@ export type ListQuery = {
   /** The cook's diet and allergies: clashing recipes are left out. */
   prefs?: Prefs;
   category?: DiscoverCategory;
+  /** Only recipes that suit this meal, for "Plan my week". */
+  meal?: PlanSlot;
   sort?: DiscoverSort;
   q?: string;
   /** Creator key from DiscoverCreator.key. */
@@ -247,6 +251,10 @@ export function spreadCreators<T extends Row>(rows: T[], gap = 3): T[] {
 export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { total: number; items: DiscoverCard[] } {
   const q = query.q?.trim().toLowerCase();
   let rows = liveRows(db).filter(fits(query.prefs ?? null)).filter(CATEGORY_TEST[query.category ?? 'trending']);
+  if (query.meal) {
+    const meal = query.meal;
+    rows = rows.filter((r) => mealTypesOf(r.title, nutritionOf(r)?.kcal ?? null).includes(meal));
+  }
   if (query.creator) rows = rows.filter((r) => creatorOf(r) && creatorKey(r.platform, creatorOf(r)!) === query.creator);
   if (q) {
     rows = rows.filter((r) =>

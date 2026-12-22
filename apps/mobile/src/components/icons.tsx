@@ -25,6 +25,8 @@ export const ChevronLeft = (p: IconProps) => stroke(p, ['m15 5-7 7 7 7']);
 export const ChevronRight = (p: IconProps) => stroke(p, ['m9 5 7 7-7 7'], 2);
 export const Close = (p: IconProps) => stroke(p, ['M6 6l12 12M18 6 6 18'], 2);
 export const Plus = (p: IconProps) => stroke(p, ['M12 5v14M5 12h14'], 2);
+export const Swap = (p: IconProps) =>
+  stroke(p, ['M20 11a8 8 0 0 0-14.3-4L4 9', 'M4 4v5h5', 'M4 13a8 8 0 0 0 14.3 4L20 15', 'M20 20v-5h-5'], 1.7);
 export const Check = (p: IconProps) => stroke(p, ['m5 12.5 4.5 4.5L19 7'], 2.6);
 export const Link = (p: IconProps) =>
   stroke(

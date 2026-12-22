@@ -43,7 +43,7 @@ export function mealTypesOf(title: string, kcal: number | null = null): MealSlot
   const head = dish.split(/\s+(?:and|&)\s+/)[0];
 
   // Several dishes in one post can't be planned as one.
-  if (/\bmenu\b/.test(full)) return [];
+  if (/\b(menu|hacks)\b/.test(full)) return [];
   if (/\bbreakfast\b/.test(full)) return ['breakfast'];
   if (DRINK.test(dish) || DRINK.test(head)) return [];
   if (/\begg muffins\b|\bchia pudding\b/.test(full)) return ['breakfast'];
@@ -82,6 +82,10 @@ const MAIN: [string, RegExp][] = [
 ];
 const mainOf = (title: string) => MAIN.find(([, re]) => re.test(title.toLowerCase()))?.[0] ?? null;
 
+/** Weekday evenings are short; at the weekend anything goes. */
+export const fitsDay = (c: WeekCandidate, day: string) =>
+  [0, 6].includes(parseDay(day).getDay()) || (c.minutes ?? 0) <= WEEKDAY_MINUTES;
+
 export const cellKey = (day: string, slot: PlanSlot) => `${day}|${slot}`;
 
 /**
@@ -108,8 +112,7 @@ export function fillWeek<T extends WeekCandidate>(opts: {
     for (const day of opts.days) {
       const free = pool.filter((c) => !used.has(c.key));
       const light = free.filter((c) => (c.kcal ?? 0) <= cap);
-      const weekend = [0, 6].includes(parseDay(day).getDay());
-      const quick = weekend ? light : light.filter((c) => (c.minutes ?? 0) <= WEEKDAY_MINUTES);
+      const quick = light.filter((c) => fitsDay(c, day));
       const last: string | null = previous && mainOf(previous.title);
       const pick: T | undefined =
         // Look a few places down for variety, not to the bottom of the list.

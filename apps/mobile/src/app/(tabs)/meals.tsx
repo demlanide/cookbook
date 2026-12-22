@@ -109,6 +109,10 @@ export default function MealsScreen() {
   const planned = dayMeals.filter((m) => !m.logged);
   const goal = settings.kcalGoal;
   const weekEmpty = meals.length === 0;
+  // Something logged or planned doesn't mean the week is: offer the rest while a day ahead has no dinner.
+  const daysLeft = days.some(
+    (d) => dayKey(d) >= dayKey(today) && !meals.some((m) => m.day === dayKey(d) && m.slot === 'dinner'),
+  );
 
   // Another week keeps the same weekday picked, as Calendar does; "This week" goes back to today.
   const shiftWeek = (n: number) => {
@@ -235,10 +239,10 @@ export default function MealsScreen() {
                 Nothing <Italic>planned yet</Italic>
               </Display>
               <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
-                Plan a few dinners and we build the grocery list for you. Or just log what you eat.
+                We fill the week with recipes for you, and the grocery list too. Or just log what you eat.
               </Text>
               <PrimaryButton
-                label="Plan the week from a collection"
+                label="Plan my week"
                 onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
                 style={{ alignSelf: 'stretch', height: 52 }}
               />
@@ -283,6 +287,13 @@ export default function MealsScreen() {
           />
         )}
 
+        {!weekEmpty && daysLeft && (
+          <SecondaryButton
+            label="Plan the rest of the week"
+            onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
+            style={{ height: 48 }}
+          />
+        )}
         <SecondaryButton
           label="Quick add: snack, coffee, eating out"
           icon={<Plus size={15} />}

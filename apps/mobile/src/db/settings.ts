@@ -6,6 +6,7 @@ import {
   type BodyStats,
   type Diet,
   type MacroSplit,
+  type PlanSlot,
   type UnitSystem,
 } from '@dinnershelf/shared';
 
@@ -39,6 +40,8 @@ export type Settings = {
   water: Record<string, number>;
   /** People the cook feeds, themselves included: everyone eats a portion, the log counts one. */
   household: number;
+  /** Meals "Plan my week" fills, as last chosen on this phone. */
+  planSlots: PlanSlot[];
   /** Creators whose recipes Discover leaves out on this phone ("platform:handle", lowercase). */
   hiddenCreators: string[];
   /**
@@ -65,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   waterGoal: 8,
   water: {},
   household: 1,
+  planSlots: ['dinner'],
   hiddenCreators: [],
   healthConsentAt: null,
 };

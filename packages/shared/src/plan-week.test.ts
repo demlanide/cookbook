@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cellKey, fillWeek, mealTypesOf, nextCandidate, shuffled } from './plan-week';
+import { cellKey, fillWeek, fitsDay, mealTypesOf, nextCandidate, shuffled } from './plan-week';
 
 describe('mealTypesOf', () => {
   it.each([
@@ -78,6 +78,12 @@ describe('fillWeek', () => {
 });
 
 describe('swapping', () => {
+  it('knows what fits a weekday', () => {
+    expect(fitsDay({ ...c('x'), minutes: 420 }, '2026-12-22')).toBe(false);
+    expect(fitsDay({ ...c('x'), minutes: 420 }, '2026-12-26')).toBe(true);
+    expect(fitsDay(c('x'), '2026-12-22')).toBe(true);
+  });
+
   it('goes to the next recipe not in the week, around the end of the list', () => {
     const pool = [c('a'), c('b'), c('c')];
     expect(nextCandidate(pool, 'a', new Set(['a', 'b']))?.key).toBe('c');

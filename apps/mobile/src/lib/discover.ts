@@ -10,6 +10,7 @@ import type {
   DiscoverRecipe,
   DiscoverSort,
   EditDetail,
+  PlanSlot,
   SourcePlatform,
 } from '@dinnershelf/shared';
 
@@ -84,6 +85,8 @@ export const fetchHome = () =>
 
 export function fetchList(q: {
   category?: DiscoverCategory;
+  /** Only recipes that suit this meal. */
+  meal?: PlanSlot;
   sort?: DiscoverSort;
   q?: string;
   creator?: string;

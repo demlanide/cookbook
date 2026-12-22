@@ -1,5 +1,6 @@
 import { Gauge, HStack, Image, Link, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
+  aspectRatio,
   containerBackground,
   font,
   foregroundStyle,
@@ -8,6 +9,7 @@ import {
   lineLimit,
   monospacedDigit,
   padding,
+  resizable,
   tint,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
@@ -31,8 +33,19 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
   const dark = env.colorScheme === 'dark';
   const ink = dark ? '#F4F4F2' : '#111111';
   const muted = dark ? '#9A9A94' : '#666660';
-  const accent = '#9C4126';
+  const accent = dark ? '#D9805F' : '#9C4126';
   const bg = dark ? '#111111' : '#FFFFFF';
+  const logo = (
+    <Image
+      assetName="Logo"
+      modifiers={[
+        resizable(),
+        aspectRatio({ contentMode: 'fit' }),
+        frame({ width: 26, height: 16 }),
+        foregroundStyle(ink),
+      ]}
+    />
+  );
   const left = Math.max(0, props.goal - props.eaten);
   const over = props.eaten > props.goal;
   const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -50,7 +63,9 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
       <Gauge
         value={ratio}
         modifiers={[gaugeStyle('circularCapacity'), widgetURL('dinnershelf://meals')]}
-        currentValueLabel={<Text modifiers={[font({ size: 12, weight: 'semibold' }), monospacedDigit()]}>{fmt(left)}</Text>}
+        currentValueLabel={
+          <Text modifiers={[font({ size: 12, weight: 'semibold' }), monospacedDigit()]}>{fmt(left)}</Text>
+        }
       >
         <Text>kcal</Text>
       </Gauge>
@@ -63,7 +78,8 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
       spacing={6}
       modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://meals')]}
     >
-      <HStack>
+      <HStack spacing={6}>
+        {logo}
         <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>TODAY</Text>
         <Spacer />
         <Link destination="dinnershelf://meals/quick">
@@ -82,7 +98,9 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
             <Text> </Text>
           </Gauge>
           <VStack alignment="leading" spacing={0}>
-            <Text modifiers={[font({ design: 'serif', size: 26 }), monospacedDigit(), foregroundStyle(ink), lineLimit(1)]}>
+            <Text
+              modifiers={[font({ design: 'serif', size: 26 }), monospacedDigit(), foregroundStyle(ink), lineLimit(1)]}
+            >
               {fmt(left)}
             </Text>
             <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>kcal left</Text>

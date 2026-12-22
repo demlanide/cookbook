@@ -8,7 +8,6 @@ import { getGroceryList, setItemChecked } from '@/db/groceries';
 import { listMeals, type MealEntry } from '@/db/meals';
 import { listRecipes } from '@/db/repo';
 import { getSettings, setWater } from '@/db/settings';
-import { sourceLabel } from '@/lib/format';
 import type { CaloriesProps } from '@/widgets/calories-widget';
 import type { GroceriesProps } from '@/widgets/groceries-widget';
 import type { RecentProps } from '@/widgets/recent-widget';
@@ -53,7 +52,7 @@ function widgets(): Widgets | null {
   return cached;
 }
 
-const GROCERY_ROWS = 8;
+const GROCERY_ROWS = 10;
 
 function nextMidnight(from: Date) {
   const d = new Date(from);
@@ -87,8 +86,15 @@ function tonightProps(meals: MealEntry[]): TonightProps {
   const dinners = meals.filter((m) => m.slot === 'dinner' && m.recipeId);
   const d = dinners.find((m) => !m.logged) ?? dinners[0];
   return d
-    ? { title: d.title, recipeId: d.recipeId ?? '', minutes: 0, kcal: d.kcal ?? 0, tone: d.tone ?? '#C98F6B' }
-    : { title: '', recipeId: '', minutes: 0, kcal: 0, tone: '#C98F6B' };
+    ? {
+        title: d.title,
+        recipeId: d.recipeId ?? '',
+        minutes: 0,
+        kcal: d.kcal ?? 0,
+        tone: d.tone ?? '#C98F6B',
+        image: '',
+      }
+    : { title: '', recipeId: '', minutes: 0, kcal: 0, tone: '#C98F6B', image: '' };
 }
 
 /**
@@ -111,11 +117,19 @@ export async function refreshWidgets(db: SQLiteDatabase) {
   const tomorrows = meals.filter((m) => m.day === tomorrow);
   const goal = settings.kcalGoal;
   const tracking = settings.tracking;
-  const minutesOf = new Map(recipes.map((r) => [r.id, r.totalMinutes ?? 0]));
-  const withMinutes = (t: TonightProps): TonightProps => ({
-    ...t,
-    minutes: t.recipeId ? (minutesOf.get(t.recipeId) ?? 0) : 0,
-  });
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const recent = recipes.slice(0, 3);
+  const tonight = [tonightProps(todays), tonightProps(tomorrows)];
+  // Loaded here, past the iOS check above: it pulls in the native widget module.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { widgetThumbs } = require('@/lib/widget-images') as typeof import('@/lib/widget-images');
+  const thumbs = await widgetThumbs(
+    [...recent, ...tonight.map((t) => byId.get(t.recipeId))].map((r) => r?.imageUri ?? null),
+  );
+  const withRecipe = (t: TonightProps): TonightProps => {
+    const r = byId.get(t.recipeId);
+    return { ...t, minutes: r?.totalMinutes ?? 0, image: thumbs.get(r?.imageUri ?? '') ?? '' };
+  };
 
   w.calories.updateTimeline([
     { date: now, props: { day: today, eaten: eatenKcal(todays), goal, tracking } },
@@ -130,12 +144,17 @@ export async function refreshWidgets(db: SQLiteDatabase) {
     { date: midnight, props: todayProps(tomorrow, tomorrows, goal, tracking) },
   ]);
   w.tonight.updateTimeline([
-    { date: now, props: withMinutes(tonightProps(todays)) },
-    { date: midnight, props: withMinutes(tonightProps(tomorrows)) },
+    { date: now, props: withRecipe(tonight[0]) },
+    { date: midnight, props: withRecipe(tonight[1]) },
   ]);
   w.recent.updateSnapshot({
     total: recipes.length,
-    recipes: recipes.slice(0, 3).map((r) => ({ id: r.id, name: r.title, src: sourceLabel(r), tone: r.tone })),
+    recipes: recent.map((r) => ({
+      id: r.id,
+      name: r.title,
+      image: thumbs.get(r.imageUri ?? '') ?? '',
+      tone: r.tone,
+    })),
   });
   const list = await getGroceryList(db, settings.staples);
   const open = list.items.filter((i) => !i.checked);
@@ -162,11 +181,11 @@ async function current<T extends object>(widget: Widget<T>): Promise<T | null> {
 export async function collectWidgetTaps(db: SQLiteDatabase) {
   const w = widgets();
   if (!w) return;
-  const today = dayKey(new Date());
-  const water = await current(w.water);
-  if (water && water.pending > 0 && water.day === today) {
+  // Every day's entry, not just the one showing: glasses tapped last night sit on yesterday's.
+  for (const { props } of await w.water.getTimeline().catch(() => [])) {
+    if (!props.day || !(props.pending > 0)) continue;
     const settings = await getSettings(db);
-    await setWater(db, today, (settings.water[today] ?? 0) + water.pending);
+    await setWater(db, props.day, (settings.water[props.day] ?? 0) + props.pending);
   }
   const groceries = await current(w.groceries);
   if (groceries?.changed.length) {

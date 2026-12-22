@@ -1,5 +1,6 @@
 import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  aspectRatio,
   font,
   foregroundStyle,
   frame,
@@ -7,6 +8,7 @@ import {
   monospacedDigit,
   multilineTextAlignment,
   padding,
+  resizable,
 } from '@expo/ui/swift-ui/modifiers';
 import { createLiveActivity } from 'expo-widgets';
 
@@ -68,9 +70,15 @@ const CookTimerActivity = (props: CookTimerProps) => {
     banner: (
       <HStack modifiers={[padding({ all: 16 })]}>
         <VStack alignment="leading">
-          <Text modifiers={[font({ weight: 'semibold', size: 11 }), foregroundStyle(accent)]}>
-            {`DINNER SHELF · STEP ${props.step}`}
-          </Text>
+          <HStack spacing={6}>
+            <Image
+              assetName="Logo"
+              modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 26, height: 16 })]}
+            />
+            <Text modifiers={[font({ weight: 'semibold', size: 11 }), foregroundStyle(accent)]}>
+              {`STEP ${props.step}`}
+            </Text>
+          </HStack>
           <Text modifiers={[font({ design: 'serif', size: 17 }), lineLimit(1)]}>{props.title}</Text>
           <Text modifiers={[font({ size: 13 }), foregroundStyle('#666660'), lineLimit(1)]}>{caption}</Text>
         </VStack>

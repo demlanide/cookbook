@@ -1,15 +1,21 @@
-import { HStack, Link, RoundedRectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { HStack, Image, Link, RoundedRectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
+  aspectRatio,
+  clipped,
+  clipShape,
   containerBackground,
   font,
   foregroundStyle,
   frame,
   lineLimit,
+  resizable,
+  widgetAccentedRenderingMode,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-export type RecentRecipe = { id: string; name: string; src: string; tone: string };
+/** `image` is a small file:// copy the widget can read; empty shows the placeholder color. */
+export type RecentRecipe = { id: string; name: string; image: string; tone: string };
 
 export type RecentProps = {
   /** Recipes in the Library. */
@@ -17,24 +23,44 @@ export type RecentProps = {
   recipes: RecentRecipe[];
 };
 
-/** The last three recipes saved, in the Library's arch shapes. Widget rules: no hooks, nothing from outside. */
+/** The last three recipes saved, with their photos. Widget rules: no hooks, nothing from outside. */
 const RecentWidget = (props: RecentProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
   const ink = dark ? '#F4F4F2' : '#111111';
   const muted = dark ? '#9A9A94' : '#666660';
   const bg = dark ? '#111111' : '#FFFFFF';
+  const logo = (
+    <Image
+      assetName="Logo"
+      modifiers={[
+        resizable(),
+        aspectRatio({ contentMode: 'fit' }),
+        frame({ width: 26, height: 16 }),
+        foregroundStyle(ink),
+      ]}
+    />
+  );
   return (
-    <VStack alignment="leading" spacing={8} modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://')]}>
-      <HStack>
+    <VStack
+      alignment="leading"
+      spacing={8}
+      modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://')]}
+    >
+      <HStack spacing={8}>
+        {logo}
         <Text modifiers={[font({ design: 'serif', size: 17 }), foregroundStyle(ink)]}>Recently saved</Text>
         <Spacer />
-        <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>{`${props.total} recipes`}</Text>
+        <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>
+          {props.total === 1 ? '1 recipe' : `${props.total} recipes`}
+        </Text>
       </HStack>
       {props.recipes.length === 0 ? (
         <>
           <Spacer />
-          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted)]}>Share a recipe video or link to Dinner Shelf.</Text>
+          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted)]}>
+            Share a recipe video or link to Dinner Shelf.
+          </Text>
           <Spacer />
         </>
       ) : (
@@ -42,11 +68,24 @@ const RecentWidget = (props: RecentProps, env: WidgetEnvironment) => {
           {props.recipes.map((r) => (
             <Link key={r.id} destination={`dinnershelf://recipe/${r.id}`}>
               <VStack alignment="leading" spacing={4}>
-                <ZStack modifiers={[frame({ height: 54 })]}>
+                <ZStack modifiers={[frame({ height: 54 }), clipShape('roundedRectangle', 18)]}>
                   <RoundedRectangle cornerRadius={18} modifiers={[foregroundStyle(r.tone)]} />
+                  {r.image ? (
+                    <Image
+                      uiImage={r.image}
+                      modifiers={[
+                        resizable(),
+                        widgetAccentedRenderingMode('desaturated'),
+                        aspectRatio({ contentMode: 'fill' }),
+                        frame({ minWidth: 0, maxWidth: Infinity, minHeight: 0, maxHeight: 54 }),
+                        clipped(),
+                      ]}
+                    />
+                  ) : null}
                 </ZStack>
-                <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(ink), lineLimit(2)]}>{r.name}</Text>
-                <Text modifiers={[font({ size: 10 }), foregroundStyle(muted), lineLimit(1)]}>{r.src}</Text>
+                <Text modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(ink), lineLimit(2)]}>
+                  {r.name}
+                </Text>
               </VStack>
             </Link>
           ))}

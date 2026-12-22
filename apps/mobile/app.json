@@ -58,6 +58,12 @@
         }
       ],
       [
+        "./plugins/with-widget-logo",
+        {
+          "image": "./assets/brand/widget-logo.png"
+        }
+      ],
+      [
         "expo-widgets",
         {
           "widgets": [

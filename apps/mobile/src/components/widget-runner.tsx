@@ -17,23 +17,25 @@ export function WidgetRunner() {
     if (Platform.OS !== 'ios') return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let busy = Promise.resolve();
-    const run = (collect: boolean) => {
+    // Always collects first: a refresh rewrites the widgets, and would wipe taps not yet brought in.
+    const run = () => {
       busy = busy
         .then(async () => {
-          if (collect) await collectWidgetTaps(db);
+          await collectWidgetTaps(db);
           await refreshWidgets(db);
         })
-        .catch(() => undefined);
+        .catch((e) => {
+          if (__DEV__) console.warn('Widgets not refreshed:', e);
+        });
     };
-    run(true);
+    run();
     const appState = AppState.addEventListener('change', (s) => {
-      if (s === 'active') run(true);
-      else if (s === 'background') run(false);
+      if (s === 'active' || s === 'background') run();
     });
     const changes = addDatabaseChangeListener(({ tableName }) => {
       if (tableName.startsWith('sync_')) return;
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => run(false), AFTER_CHANGE_MS);
+      timer = setTimeout(run, AFTER_CHANGE_MS);
     });
     return () => {
       appState.remove();

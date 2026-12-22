@@ -1,5 +1,6 @@
 import { Gauge, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  aspectRatio,
   containerBackground,
   font,
   foregroundStyle,
@@ -7,6 +8,7 @@ import {
   gaugeStyle,
   lineLimit,
   monospacedDigit,
+  resizable,
   tint,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
@@ -38,17 +40,31 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
   const dark = env.colorScheme === 'dark';
   const ink = dark ? '#F4F4F2' : '#111111';
   const muted = dark ? '#9A9A94' : '#666660';
-  const accent = '#9C4126';
+  const accent = dark ? '#D9805F' : '#9C4126';
   const bg = dark ? '#111111' : '#FFFFFF';
+  const logo = (
+    <Image
+      assetName="Logo"
+      modifiers={[
+        resizable(),
+        aspectRatio({ contentMode: 'fit' }),
+        frame({ width: 26, height: 16 }),
+        foregroundStyle(ink),
+      ]}
+    />
+  );
   const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
   const left = Math.max(0, props.goal - props.eaten);
   const ratio = props.goal > 0 ? Math.min(1, props.eaten / props.goal) : 0;
   return (
     <HStack spacing={14} modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://meals')]}>
-      <VStack alignment="leading" spacing={4} modifiers={[frame({ width: 96 })]}>
-        <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>
-          {props.weekday.toUpperCase()}
-        </Text>
+      <VStack alignment="leading" spacing={4} modifiers={[frame({ width: 104, alignment: 'leading' })]}>
+        <HStack spacing={5}>
+          {logo}
+          <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(muted), lineLimit(1)]}>
+            {props.weekday.toUpperCase()}
+          </Text>
+        </HStack>
         <Spacer />
         {props.tracking ? (
           <>
@@ -62,7 +78,9 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
             >
               <Text> </Text>
             </Gauge>
-            <Text modifiers={[font({ design: 'serif', size: 22 }), monospacedDigit(), foregroundStyle(ink), lineLimit(1)]}>
+            <Text
+              modifiers={[font({ design: 'serif', size: 22 }), monospacedDigit(), foregroundStyle(ink), lineLimit(1)]}
+            >
               {fmt(left)}
             </Text>
             <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>kcal left</Text>
@@ -74,11 +92,7 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
       <VStack alignment="leading" spacing={6}>
         {props.meals.map((m) => (
           <HStack key={m.slot} spacing={6}>
-            <Image
-              systemName={m.eaten ? 'checkmark.circle.fill' : 'circle'}
-              size={12}
-              color={m.eaten ? ink : muted}
-            />
+            <Image systemName={m.eaten ? 'checkmark.circle.fill' : 'circle'} size={12} color={m.eaten ? ink : muted} />
             <VStack alignment="leading" spacing={0}>
               <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(muted)]}>
                 {m.slot.toUpperCase()}

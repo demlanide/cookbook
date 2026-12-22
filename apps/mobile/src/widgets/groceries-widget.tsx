@@ -1,10 +1,13 @@
 import { Button, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  aspectRatio,
   buttonStyle,
   containerBackground,
   font,
   foregroundStyle,
+  frame,
   lineLimit,
+  resizable,
   strikethrough,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
@@ -30,6 +33,17 @@ const GroceriesWidget = (props: GroceriesProps, env: WidgetEnvironment) => {
   const ink = dark ? '#F4F4F2' : '#111111';
   const muted = dark ? '#9A9A94' : '#666660';
   const bg = dark ? '#111111' : '#FFFFFF';
+  const logo = (
+    <Image
+      assetName="Logo"
+      modifiers={[
+        resizable(),
+        aspectRatio({ contentMode: 'fit' }),
+        frame({ width: 26, height: 16 }),
+        foregroundStyle(ink),
+      ]}
+    />
+  );
   const toggle = (id: string) => {
     const items = props.items.map((it) => (it.id === id ? { ...it, checked: !it.checked } : it));
     const changed = props.changed.includes(id) ? props.changed.filter((c) => c !== id) : [...props.changed, id];
@@ -37,8 +51,13 @@ const GroceriesWidget = (props: GroceriesProps, env: WidgetEnvironment) => {
     return { ...props, items, changed, left: props.left + (nowChecked ? -1 : 1) };
   };
   return (
-    <VStack alignment="leading" spacing={6} modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://groceries')]}>
-      <HStack>
+    <VStack
+      alignment="leading"
+      spacing={6}
+      modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://groceries')]}
+    >
+      <HStack spacing={8}>
+        {logo}
         <Text modifiers={[font({ design: 'serif', size: 19 }), foregroundStyle(ink)]}>Groceries</Text>
         <Spacer />
         <Text modifiers={[font({ size: 12 }), foregroundStyle(muted)]}>
@@ -48,13 +67,19 @@ const GroceriesWidget = (props: GroceriesProps, env: WidgetEnvironment) => {
       {props.items.length === 0 ? (
         <>
           <Spacer />
-          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted)]}>Plan a few meals and the list fills itself.</Text>
+          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted)]}>
+            Plan a few meals and the list fills itself.
+          </Text>
         </>
       ) : (
         props.items.map((it) => (
           <Button key={it.id} target={`g-${it.id}`} modifiers={[buttonStyle('plain')]} onPress={() => toggle(it.id)}>
             <HStack spacing={10}>
-              <Image systemName={it.checked ? 'checkmark.circle.fill' : 'circle'} size={18} color={it.checked ? muted : ink} />
+              <Image
+                systemName={it.checked ? 'checkmark.circle.fill' : 'circle'}
+                size={18}
+                color={it.checked ? muted : ink}
+              />
               <Text
                 modifiers={[
                   font({ size: 14 }),
@@ -66,7 +91,9 @@ const GroceriesWidget = (props: GroceriesProps, env: WidgetEnvironment) => {
                 {it.name}
               </Text>
               <Spacer />
-              {it.qty ? <Text modifiers={[font({ size: 12 }), foregroundStyle(muted), lineLimit(1)]}>{it.qty}</Text> : null}
+              {it.qty ? (
+                <Text modifiers={[font({ size: 12 }), foregroundStyle(muted), lineLimit(1)]}>{it.qty}</Text>
+              ) : null}
             </HStack>
           </Button>
         ))

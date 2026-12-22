@@ -1,11 +1,14 @@
 import { Button, Gauge, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  aspectRatio,
   buttonStyle,
   containerBackground,
   font,
   foregroundStyle,
+  frame,
   gaugeStyle,
   monospacedDigit,
+  resizable,
   tint,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
@@ -31,6 +34,17 @@ const WaterWidget = (props: WaterProps, env: WidgetEnvironment) => {
   const muted = dark ? '#9A9A94' : '#666660';
   const water = '#4F7FA6';
   const bg = dark ? '#111111' : '#FFFFFF';
+  const logo = (
+    <Image
+      assetName="Logo"
+      modifiers={[
+        resizable(),
+        aspectRatio({ contentMode: 'fit' }),
+        frame({ width: 26, height: 16 }),
+        foregroundStyle(ink),
+      ]}
+    />
+  );
   const ratio = props.goal > 0 ? Math.min(1, props.glasses / props.goal) : 0;
   const ml = (props.glasses * 250).toLocaleString('en-US');
 
@@ -39,7 +53,9 @@ const WaterWidget = (props: WaterProps, env: WidgetEnvironment) => {
       <Gauge
         value={ratio}
         modifiers={[gaugeStyle('circularCapacity'), widgetURL('dinnershelf://meals')]}
-        currentValueLabel={<Text modifiers={[font({ size: 13, weight: 'semibold' }), monospacedDigit()]}>{String(props.glasses)}</Text>}
+        currentValueLabel={
+          <Text modifiers={[font({ size: 13, weight: 'semibold' }), monospacedDigit()]}>{String(props.glasses)}</Text>
+        }
       >
         <Image systemName="drop.fill" />
       </Gauge>
@@ -52,23 +68,27 @@ const WaterWidget = (props: WaterProps, env: WidgetEnvironment) => {
       spacing={4}
       modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://meals')]}
     >
-      <HStack>
-        <Image systemName="drop.fill" size={14} color={water} />
+      <HStack spacing={6}>
+        {logo}
         <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>WATER</Text>
         <Spacer />
+        <Image systemName="drop.fill" size={14} color={water} />
       </HStack>
       <Spacer />
       <Text modifiers={[font({ design: 'serif', size: 28 }), monospacedDigit(), foregroundStyle(ink)]}>
         {`${props.glasses} of ${props.goal}`}
       </Text>
-      <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>{`${ml} / ${(props.goal * 250).toLocaleString('en-US')} ml`}</Text>
+      <Text
+        modifiers={[font({ size: 11 }), foregroundStyle(muted)]}
+      >{`${ml} / ${(props.goal * 250).toLocaleString('en-US')} ml`}</Text>
       <Spacer />
       <Button
-        label="+ 250 ml"
         target="water-add"
         modifiers={[buttonStyle('borderedProminent'), tint(ink)]}
         onPress={() => ({ ...props, glasses: props.glasses + 1, pending: props.pending + 1 })}
-      />
+      >
+        <Text modifiers={[font({ size: 15, weight: 'medium' }), foregroundStyle(bg)]}>+ 250 ml</Text>
+      </Button>
     </VStack>
   );
 };

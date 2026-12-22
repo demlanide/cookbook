@@ -1,5 +1,15 @@
 import { HStack, Image, Link, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { containerBackground, font, foregroundStyle, padding, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import {
+  aspectRatio,
+  containerBackground,
+  font,
+  foregroundStyle,
+  frame,
+  lineLimit,
+  padding,
+  resizable,
+  widgetURL,
+} from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type LogMealProps = Record<string, never>;
@@ -12,14 +22,23 @@ const LogMealWidget = (_props: LogMealProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
   const ink = dark ? '#F4F4F2' : '#111111';
-  const muted = dark ? '#9A9A94' : '#666660';
   const bg = dark ? '#111111' : '#FFFFFF';
+  const logo = (
+    <Image
+      assetName="Logo"
+      modifiers={[
+        resizable(),
+        aspectRatio({ contentMode: 'fit' }),
+        frame({ width: 26, height: 16 }),
+        foregroundStyle(ink),
+      ]}
+    />
+  );
   const row = (icon: 'camera.fill' | 'link' | 'pencil', label: string, url: string) => (
     <Link destination={url}>
-      <HStack spacing={8} modifiers={[padding({ vertical: 3 })]}>
-        <Image systemName={icon} size={13} color={ink} />
-        <Text modifiers={[font({ size: 14, weight: 'medium' }), foregroundStyle(ink)]}>{label}</Text>
-        <Spacer />
+      <HStack spacing={6} modifiers={[padding({ vertical: 3 }), frame({ maxWidth: Infinity, alignment: 'leading' })]}>
+        <Image systemName={icon} size={13} color={ink} modifiers={[frame({ width: 20 })]} />
+        <Text modifiers={[font({ size: 14, weight: 'medium' }), foregroundStyle(ink), lineLimit(1)]}>{label}</Text>
       </HStack>
     </Link>
   );
@@ -29,7 +48,7 @@ const LogMealWidget = (_props: LogMealProps, env: WidgetEnvironment) => {
       spacing={4}
       modifiers={[containerBackground(bg, 'widget'), widgetURL('dinnershelf://meals/quick')]}
     >
-      <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>DINNER SHELF</Text>
+      {logo}
       <Text modifiers={[font({ design: 'serif', size: 20 }), foregroundStyle(ink)]}>Log a meal</Text>
       <Spacer />
       {row('camera.fill', 'Snap a photo', 'dinnershelf://meals/quick?photo=1')}

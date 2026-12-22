@@ -110,6 +110,10 @@ describe('discover', () => {
     expect((await list('category=high_protein')).items.map((r) => r.title)).toEqual(['Birria Tacos']);
     expect((await list('sort=quickest')).items[0].title).toBe('Vodka Rigatoni');
     expect((await list('q=beef')).items.map((r) => r.title)).toEqual(['Birria Tacos']);
+    // Every word counts, in any order and across title, creator and ingredients.
+    expect((await list('q=beef%20birria')).items.map((r) => r.title)).toEqual(['Birria Tacos']);
+    expect((await list('q=beef%20feta')).items).toEqual([]);
+    expect((await list('limit=2')).items).toHaveLength(2);
     expect((await list('creator=instagram:@pastaqueen')).items).toHaveLength(2);
 
     const { items } = await list('q=feta');

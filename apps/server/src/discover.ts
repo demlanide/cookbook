@@ -249,20 +249,21 @@ export function spreadCreators<T extends Row>(rows: T[], gap = 3): T[] {
 }
 
 export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { total: number; items: DiscoverCard[] } {
-  const q = query.q?.trim().toLowerCase();
+  // Every word has to be there, in any order: "chicken rice" finds "Rice with chicken".
+  const words = (query.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   let rows = liveRows(db).filter(fits(query.prefs ?? null)).filter(CATEGORY_TEST[query.category ?? 'trending']);
   if (query.meal) {
     const meal = query.meal;
     rows = rows.filter((r) => mealTypesOf(r.title, nutritionOf(r)?.kcal ?? null).includes(meal));
   }
   if (query.creator) rows = rows.filter((r) => creatorOf(r) && creatorKey(r.platform, creatorOf(r)!) === query.creator);
-  if (q) {
-    rows = rows.filter((r) =>
-      [r.title, creatorOf(r) ?? '', ...(JSON.parse(r.ingredients) as Ingredient[]).map((i) => i.name)]
+  if (words.length) {
+    rows = rows.filter((r) => {
+      const text = [r.title, creatorOf(r) ?? '', ...(JSON.parse(r.ingredients) as Ingredient[]).map((i) => i.name)]
         .join(' ')
-        .toLowerCase()
-        .includes(q),
-    );
+        .toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
   }
   if (query.have?.length) {
     const have = query.have;

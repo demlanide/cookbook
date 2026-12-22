@@ -92,11 +92,13 @@ export function fetchList(q: {
   creator?: string;
   /** "Use what I have": ingredients at hand. */
   have?: string[];
+  /** 40 when left out, 100 at most. */
+  limit?: number;
 }) {
   const params = new URLSearchParams(dietParams);
   for (const [k, v] of Object.entries(q)) {
     const value = Array.isArray(v) ? v.join(',') : v;
-    if (value) params.set(k, value);
+    if (value) params.set(k, String(value));
   }
   return get<{ total: number; items: DiscoverCard[]; categoryCounts?: DiscoverHome['categoryCounts'] }>(
     `/discover/list?${params}`,

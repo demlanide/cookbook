@@ -56,6 +56,7 @@ const ListQuery = z.object({
         .slice(0, 20),
     ),
   offset: z.coerce.number().int().min(0).max(10_000).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 const Publish = z.object({ url: z.url().max(2000) });

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -23,12 +23,13 @@ import {
   weekDays,
   weekLabel,
   weekStart,
+  type Collection,
   type DiscoverCard,
   type PlanSlot,
   type Recipe,
 } from '@dinnershelf/shared';
 
-import { Check, ChevronLeft, ChevronRight, Close, Plus, Swap } from '@/components/icons';
+import { Check, ChevronLeft, ChevronRight, Close, Plus, Search, Swap } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
 import { SystemButton } from '@/components/system-button';
 import { Chip, Display, Eyebrow, Italic, PrimaryButton, Sheet } from '@/components/ui';
@@ -39,6 +40,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { fetchList, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
 import { track } from '@/lib/events';
 import { plural, recipeMeta } from '@/lib/format';
+import { norm, searchText } from '@/lib/library-search';
 import { color, font, space, type } from '@/theme';
 
 /** A recipe the week can use: from the library, or from Discover and saved only when planned. */
@@ -481,6 +483,8 @@ export default function PlanWeekScreen() {
       <ChooseSheet
         cell={choosing}
         items={choosing ? pools.choose[choosing.slot] : []}
+        recipes={recipes}
+        collections={collections}
         current={choosing ? plan[cellKey(choosing.day, choosing.slot)]?.key : undefined}
         usedOn={(key) => picks.filter((p) => p.item.key === key).map((p) => shortDow(parseDay(p.day)))}
         onPick={(item) => {
@@ -529,10 +533,33 @@ export default function PlanWeekScreen() {
   );
 }
 
-/** Pick the recipe for one meal; ones already in the week say on which day. */
+/** The list's full height, and how much of the sheet is around it (title, search, paddings). */
+const LIST_HEIGHT = 420;
+const SHEET_CHROME = 200;
+
+/** Height of the open keyboard, 0 when it's closed. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
+/**
+ * Pick the recipe for one meal; ones already in the week say on which day. The search looks past
+ * the meal and the chosen source: through the whole library first, then all of Discover.
+ */
 function ChooseSheet({
   cell,
   items,
+  recipes,
+  collections,
   current,
   usedOn,
   onPick,
@@ -540,6 +567,8 @@ function ChooseSheet({
 }: {
   cell: { day: string; slot: PlanSlot } | null;
   items: Item[];
+  recipes: Recipe[];
+  collections: Collection[];
   current: string | undefined;
   usedOn: (key: string) => string[];
   onPick: (item: Item) => void;
@@ -547,7 +576,47 @@ function ChooseSheet({
 }) {
   // Keep the last meal on screen while the sheet slides away.
   const [shown, setShown] = useState({ cell, items });
-  if (cell && (cell !== shown.cell || items !== shown.items)) setShown({ cell, items });
+  const [query, setQuery] = useState('');
+  const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const search = (text: string) => {
+    setQuery(text);
+    listRef.current?.scrollTo({ y: 0, animated: false });
+  };
+  if (cell && (cell !== shown.cell || items !== shown.items)) {
+    if (cell !== shown.cell) setQuery('');
+    setShown({ cell, items });
+  }
+
+  const q = query.trim();
+  // Discover is asked once the typing pauses; the library answers at once.
+  const [asked, setAsked] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(q), q ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const remote = useRemote(
+    async () => ({ q: asked, items: asked ? (await fetchList({ q: asked, limit: 100 })).items.map(fromDiscover) : [] }),
+    [asked],
+  );
+  const found = useMemo(() => {
+    const own = searchText(recipes, collections, q).map(fromLibrary);
+    const urls = new Set(recipes.map((r) => r.source.url));
+    const words = norm(q).split(' ').filter(Boolean);
+    const inTitle = (i: Item) => words.filter((w) => norm(i.title).includes(w)).length;
+    // Like the library: matches in the title first, then the most popular.
+    const others = (remote.data?.q === q ? remote.data.items : [])
+      .filter((i) => !urls.has(i.url))
+      .sort((a, b) => inTitle(b) - inTitle(a));
+    return [...own, ...others];
+  }, [recipes, collections, q, remote.data]);
+  const list = q ? found : shown.items;
+  const answered = asked === q && remote.data?.q === q;
+  const failed = !!q && !answered && asked === q && !!remote.error;
+
+  const keyboard = useKeyboardHeight();
+  const insets = useSafeAreaInsets();
+  const room = useWindowDimensions().height - insets.top - keyboard - SHEET_CHROME;
+  const listHeight = Math.max(140, Math.min(LIST_HEIGHT, room));
   return (
     <Sheet visible={cell !== null} onClose={onClose} label="Choose a recipe">
       {shown.cell && (
@@ -555,8 +624,37 @@ function ChooseSheet({
           {longDow(parseDay(shown.cell.day))} <Italic>{SLOT_LABEL[shown.cell.slot].toLowerCase()}</Italic>
         </Display>
       )}
-      <ScrollView style={{ maxHeight: 420 }}>
-        {shown.items.map((i) => {
+      <View style={styles.search}>
+        <Search size={16} />
+        <TextInput
+          value={query}
+          onChangeText={search}
+          placeholder="Search all recipes"
+          placeholderTextColor={color.muted}
+          accessibilityLabel="Search all recipes"
+          style={styles.searchInput}
+          autoCorrect={false}
+          returnKeyType="search"
+          maxLength={100}
+        />
+        {!!query && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            hitSlop={12}
+            onPress={() => search('')}
+          >
+            <Close size={12} color={color.muted} />
+          </Pressable>
+        )}
+      </View>
+      {/* A steady height while searching, so the sheet doesn't jump with every letter. */}
+      <ScrollView
+        ref={listRef}
+        style={q ? { height: listHeight } : { maxHeight: listHeight }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {list.map((i) => {
           const used = i.key === current ? [] : usedOn(i.key);
           return (
             <Pressable
@@ -581,10 +679,23 @@ function ChooseSheet({
             </Pressable>
           );
         })}
-        {shown.items.length === 0 && (
-          <Text style={[type.small, { fontSize: 14, lineHeight: 20 }]}>
-            No recipes for this meal here. Try another source under “Recipes from”.
+        {failed ? (
+          <Text style={styles.note}>
+            {remote.error}{' '}
+            <Text accessibilityRole="button" style={type.link} onPress={remote.reload}>
+              Try again
+            </Text>
           </Text>
+        ) : q && !answered ? (
+          <Text style={styles.note}>Searching Discover…</Text>
+        ) : (
+          list.length === 0 && (
+            <Text style={styles.note}>
+              {q
+                ? 'No recipe matches that.'
+                : 'No recipes for this meal here. Search all recipes, or try another source under “Recipes from”.'}
+            </Text>
+          )
         )}
       </ScrollView>
     </Sheet>
@@ -664,6 +775,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   footer: { paddingHorizontal: space.gutter, paddingTop: 10, gap: 8, borderTopWidth: 1, borderTopColor: color.line },
+  search: {
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: color.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+  },
+  searchInput: { flex: 1, fontFamily: font.body, fontSize: 15, color: color.ink },
+  note: { ...type.small, fontSize: 14, lineHeight: 20, paddingVertical: 12 },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',

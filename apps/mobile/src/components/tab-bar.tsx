@@ -26,6 +26,8 @@ const GAP = 4;
 const MENU_H = 20 + 32 + 8 + 4 * 64 + 10;
 /** How far the × rises when open, to sit level with the last row. */
 const X_LIFT = 10 + 32 - ADD / 2;
+/** How long a glass just added can be taken back beside the +. */
+const UNDO_MS = 5_000;
 
 /**
  * Floating pill nav from the design: four equal segments, the current one filled black. Floating
@@ -56,10 +58,29 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
     if (poured) return;
     setPoured(true);
     await setWater(db, today, glasses + 1);
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndoDay(today);
+    undoTimer.current = setTimeout(() => setUndoDay(null), 950 + UNDO_MS);
     setTimeout(() => {
       closeMenu();
       setTimeout(() => setPoured(false), 300);
     }, 650);
+  };
+  // Once the menu has folded, the glass can be taken back for a few seconds. Holds the day it went to.
+  const [undoDay, setUndoDay] = useState<string | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    },
+    [],
+  );
+  const undoWater = async () => {
+    if (!undoDay) return;
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndoDay(null);
+    const { water } = await getSettings(db);
+    await setWater(db, undoDay, Math.max(0, (water[undoDay] ?? 0) - 1));
   };
   const closeMenu = (then?: Href) => {
     setOpen(false);
@@ -132,6 +153,23 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           );
         })}
       </View>
+      {undoDay && !shown && (
+        <View accessibilityRole="alert" style={[styles.toast, { bottom: fabBottom }]}>
+          <Drop size={18} color={color.ink} />
+          <Text style={styles.toastText} numberOfLines={1}>
+            Glass added
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Undo the glass of water"
+            hitSlop={8}
+            onPress={undoWater}
+            style={styles.toastUndo}
+          >
+            <Text style={styles.toastUndoText}>Undo</Text>
+          </Pressable>
+        </View>
+      )}
       {shown && (
         <Animated.View
           style={[
@@ -287,6 +325,37 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
+  // Beside the +, same height.
+  toast: {
+    position: 'absolute',
+    left: 20,
+    right: 20 + ADD + 12,
+    height: ADD,
+    borderRadius: ADD / 2,
+    paddingLeft: 18,
+    paddingRight: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: color.bg,
+    borderWidth: 1,
+    borderColor: color.borderSoft,
+    shadowColor: color.ink,
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  toastText: { flex: 1, fontFamily: font.medium, fontSize: 15, color: color.ink },
+  toastUndo: {
+    height: 40,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.ink,
+  },
+  toastUndoText: { fontFamily: font.medium, fontSize: 14, color: color.onInk },
   menu: { position: 'absolute', right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 20 },
   menuTitle: { fontFamily: font.display, fontSize: 24, lineHeight: 32, color: color.onInk, marginBottom: 8 },
   addBtn: {

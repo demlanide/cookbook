@@ -1,8 +1,10 @@
 import { Button, Gauge, HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  accessibilityLabel,
   aspectRatio,
   buttonStyle,
   containerBackground,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
@@ -21,7 +23,8 @@ export type WaterProps = {
   goal: number;
   /**
    * Glasses added with + since the app last looked. The tap only changes the widget (it runs
-   * without the app); the app moves them into the day's log next time it opens.
+   * without the app); the app moves them into the day's log next time it opens. While there are
+   * any, the widget offers to take the last one back.
    */
   pending: number;
 };
@@ -82,13 +85,28 @@ const WaterWidget = (props: WaterProps, env: WidgetEnvironment) => {
         modifiers={[font({ size: 11 }), foregroundStyle(muted)]}
       >{`${ml} / ${(props.goal * 250).toLocaleString('en-US')} ml`}</Text>
       <Spacer />
-      <Button
-        target="water-add"
-        modifiers={[buttonStyle('borderedProminent'), tint(ink)]}
-        onPress={() => ({ ...props, glasses: props.glasses + 1, pending: props.pending + 1 })}
-      >
-        <Text modifiers={[font({ size: 15, weight: 'medium' }), foregroundStyle(bg)]}>+ 250 ml</Text>
-      </Button>
+      <HStack spacing={6}>
+        <Button
+          target="water-add"
+          modifiers={[buttonStyle('borderedProminent'), tint(ink)]}
+          onPress={() => ({ ...props, glasses: props.glasses + 1, pending: props.pending + 1 })}
+        >
+          <Text modifiers={[font({ size: 14, weight: 'medium' }), foregroundStyle(bg), fixedSize()]}>+ 250 ml</Text>
+        </Button>
+        {props.pending > 0 ? (
+          <Button
+            target="water-undo"
+            modifiers={[buttonStyle('plain'), accessibilityLabel('Undo the last glass')]}
+            onPress={() =>
+              props.pending > 0
+                ? { ...props, glasses: Math.max(0, props.glasses - 1), pending: props.pending - 1 }
+                : { ...props }
+            }
+          >
+            <Image systemName="arrow.uturn.backward.circle.fill" size={28} color={muted} />
+          </Button>
+        ) : null}
+      </HStack>
     </VStack>
   );
 };

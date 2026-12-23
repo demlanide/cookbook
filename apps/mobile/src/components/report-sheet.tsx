@@ -5,9 +5,11 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { SourcePlatform } from '@dinnershelf/shared';
 
 import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
+import { rich, t } from '@/i18n';
 import { OfflineError } from '@/lib/api';
 import { hideCreator, REPORT_REASONS, reportRecipe, type ReportReason } from '@/lib/discover';
 import { color, font, type } from '@/theme';
+import { Line } from './line';
 
 type Step = 'pick' | 'sent' | 'hidden';
 
@@ -56,7 +58,7 @@ export function ReportSheet({
       setStep('sent');
     } catch (err) {
       setError(
-        err instanceof OfflineError ? 'Can’t reach Dinner Shelf. Check your connection.' : (err as Error).message,
+        err instanceof OfflineError ? t('Can’t reach Dinner Shelf. Check your connection.') : t((err as Error).message),
       );
     } finally {
       setBusy(false);
@@ -71,14 +73,16 @@ export function ReportSheet({
   };
 
   return (
-    <Sheet visible={visible} onClose={close} afterClose={afterClose} label="Report this recipe">
+    <Sheet visible={visible} onClose={close} afterClose={afterClose} label={t('Report this recipe')}>
       {step === 'pick' ? (
         <>
-          <Display size={26}>
-            Report this <Italic>recipe</Italic>
+          <Display fit size={26}>
+            {rich(t('Report this *recipe*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           <Text style={[type.small, { marginTop: -6 }]}>
-            Tell us what’s wrong. We read every report, and nobody sees who sent it.
+            {t('Tell us what’s wrong. We read every report, and nobody sees who sent it.')}
           </Text>
           <View accessibilityRole="radiogroup">
             {REPORT_REASONS.map(([key, label]) => {
@@ -91,7 +95,7 @@ export function ReportSheet({
                   onPress={() => setReason(key)}
                   style={styles.row}
                 >
-                  <Text style={[type.bodyMedium, { flex: 1 }]}>{label}</Text>
+                  <Line style={[type.bodyMedium, { flex: 1 }]}>{label}</Line>
                   <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.dot} /> : null}</View>
                 </Pressable>
               );
@@ -100,16 +104,16 @@ export function ReportSheet({
           <TextInput
             value={note}
             onChangeText={setNote}
-            placeholder="Anything else? (optional)"
+            placeholder={t('Anything else? (optional)')}
             placeholderTextColor={color.muted}
-            accessibilityLabel="Note for the team"
+            accessibilityLabel={t('Note for the team')}
             maxLength={500}
             multiline
             style={styles.input}
           />
           {error ? <Text style={[type.small, { color: color.accent }]}>{error}</Text> : null}
           <PrimaryButton
-            label={busy ? 'Sending…' : 'Send report'}
+            label={busy ? t('Sending…') : t('Send report')}
             disabled={!reason || busy}
             style={!reason ? { opacity: 0.4 } : undefined}
             onPress={send}
@@ -117,24 +121,30 @@ export function ReportSheet({
         </>
       ) : step === 'sent' ? (
         <>
-          <Display size={26}>
-            Report <Italic>sent</Italic>
+          <Display fit size={26}>
+            {rich(t('Report *sent*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
-          <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
-            Thanks. We’ll take a look within a day.
-          </Text>
-          {recipe.creator ? <SecondaryButton label={`Hide recipes from ${recipe.creator}`} onPress={hide} /> : null}
-          <PrimaryButton label="Done" onPress={close} />
+          <Line style={[type.body, { color: color.muted, lineHeight: 21 }]}>
+            {t('Thanks. We’ll take a look within a day.')}
+          </Line>
+          {recipe.creator ? (
+            <SecondaryButton label={t('Hide recipes from {creator}', { creator: recipe.creator })} onPress={hide} />
+          ) : null}
+          <PrimaryButton label={t('Done')} onPress={close} />
         </>
       ) : (
         <>
-          <Display size={26}>
-            Hidden from <Italic>Discover</Italic>
+          <Display fit size={26}>
+            {rich(t('Hidden from *Discover*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
-            You won’t see recipes from {recipe.creator} in Discover on this phone.
+            {t('You won’t see recipes from {creator} in Discover on this phone.', { creator: recipe.creator ?? '' })}
           </Text>
-          <PrimaryButton label="Done" onPress={close} />
+          <PrimaryButton label={t('Done')} onPress={close} />
         </>
       )}
     </Sheet>

@@ -13,9 +13,10 @@ import { CreatorAvatar } from '@/components/creator-avatar';
 import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { rich, t, tn } from '@/i18n';
 import { fetchHome, setFollow, useRemote } from '@/lib/discover';
-import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
@@ -36,10 +37,14 @@ export default function DiscoverScreen() {
   const isFollowing = (c: DiscoverCreator) => follows[c.key] ?? c.following;
   const toggleFollow = async (c: DiscoverCreator) => {
     if (!signedIn) {
-      return Alert.alert('Sign in to follow creators', 'Following needs an account, so it works on all your devices.', [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'Sign in', onPress: () => router.push('/profile') },
-      ]);
+      return Alert.alert(
+        t('Sign in to follow creators'),
+        t('Following needs an account, so it works on all your devices.'),
+        [
+          { text: t('Not now'), style: 'cancel' },
+          { text: t('Sign in'), onPress: () => router.push('/profile') },
+        ],
+      );
     }
     const on = !isFollowing(c);
     setFollows((f) => ({ ...f, [c.key]: on }));
@@ -56,7 +61,10 @@ export default function DiscoverScreen() {
           gap: 18,
         }}
       >
-        <TabHeader eyebrow={data?.edits.length ? 'Curated weekly' : 'What people are saving'} title="Discover" />
+        <TabHeader
+          eyebrow={data?.edits.length ? t('Curated weekly') : t('What people are saving')}
+          title={t('Discover')}
+        />
 
         <ScrollView
           horizontal
@@ -71,7 +79,7 @@ export default function DiscoverScreen() {
               onPress={() => router.push({ pathname: '/discover/list', params: { category: c } })}
               style={styles.cat}
             >
-              <Text style={styles.catText}>{CATEGORY_LABEL[c]}</Text>
+              <Line style={styles.catText}>{t(CATEGORY_LABEL[c])}</Line>
             </Pressable>
           ))}
         </ScrollView>
@@ -79,20 +87,22 @@ export default function DiscoverScreen() {
         {!data && home.error && (
           <View style={styles.notice}>
             <Text style={[type.body, { textAlign: 'center' }]}>{home.error}</Text>
-            <SecondaryButton label="Try again" onPress={home.reload} style={{ alignSelf: 'stretch' }} />
+            <SecondaryButton label={t('Try again')} onPress={home.reload} style={{ alignSelf: 'stretch' }} />
           </View>
         )}
 
         {data && data.trending.length === 0 && (
           <View style={styles.notice}>
-            <Display size={26} style={{ textAlign: 'center' }}>
-              Fills up <Italic>as people save</Italic>
+            <Display size={26} style={{ textAlign: 'center' }} fit>
+              {rich(t('Fills up *as people save*'), (s) => (
+                <Italic>{s}</Italic>
+              ))}
             </Display>
             <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
-              Recipes saved from TikTok, Instagram, YouTube and the web show up here, credited to their creator.
+              {t('Recipes saved from TikTok, Instagram, YouTube and the web show up here, credited to their creator.')}
             </Text>
             <PrimaryButton
-              label="Import a recipe"
+              label={t('Import a recipe')}
               onPress={() => router.push('/import')}
               style={{ alignSelf: 'stretch', height: 52 }}
             />
@@ -113,17 +123,18 @@ export default function DiscoverScreen() {
               <Pressable
                 key={e.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${e.title}, ${plural(e.recipeCount, 'recipe')}`}
+                accessibilityLabel={`${e.title}, ${tn(e.recipeCount, '{n} recipe', '{n} recipes')}`}
                 onPress={() => router.push(`/discover/edit/${e.id}`)}
                 style={[styles.editHero, { width: editWidth }]}
               >
                 <View style={{ flex: 1, justifyContent: 'space-between', paddingVertical: 4, paddingLeft: 4 }}>
-                  <Text style={type.source}>The Edit · No. {e.number}</Text>
+                  <Line style={type.source}>{t('The Edit · No. {n}', { n: e.number })}</Line>
                   <View style={{ gap: 8 }}>
                     <Display size={editTitleSize(e.title, editWidth - 14 * 3 - 130 - 4)}>{e.title}</Display>
-                    <Text style={type.small}>
-                      {plural(e.recipeCount, 'recipe')} · {plural(e.creatorCount, 'creator')}
-                    </Text>
+                    <Line style={type.small}>
+                      {tn(e.recipeCount, '{n} recipe', '{n} recipes')} ·{' '}
+                      {tn(e.creatorCount, '{n} creator', '{n} creators')}
+                    </Line>
                   </View>
                 </View>
                 <DiscoverArt card={{ id: e.id, imageUrl: e.imageUrl }} style={styles.editArt} />
@@ -135,8 +146,7 @@ export default function DiscoverScreen() {
         {data && data.trending.length > 0 && (
           <View style={{ gap: 12 }}>
             <SectionHead
-              title="Trending"
-              italic="now"
+              title={t('Trending *now*')}
               onAll={() => router.push({ pathname: '/discover/list', params: { category: 'trending' } })}
             />
             <ScrollView
@@ -155,18 +165,19 @@ export default function DiscoverScreen() {
         {data && data.quick.length > 0 && (
           <View style={{ gap: 12 }}>
             <SectionHead
-              title="Quick"
-              italic="weeknight"
+              title={t('Quick *weeknight*')}
               onAll={() => router.push({ pathname: '/discover/list', params: { category: 'quick' } })}
             />
-            <Grid cards={data.quick} badge={(c) => (c.totalMinutes ? `${c.totalMinutes} min` : null)} />
+            <Grid cards={data.quick} badge={(c) => (c.totalMinutes ? t('{n} min', { n: c.totalMinutes }) : null)} />
           </View>
         )}
 
         {data && data.creators.length > 0 && (
           <View style={{ gap: 12 }}>
-            <Display size={26}>
-              Creators <Italic>to follow</Italic>
+            <Display fit size={26}>
+              {rich(t('Creators *to follow*'), (s) => (
+                <Italic>{s}</Italic>
+              ))}
             </Display>
             <ScrollView
               horizontal
@@ -180,7 +191,7 @@ export default function DiscoverScreen() {
                   <View key={c.key} style={{ width: 86, alignItems: 'center', gap: 6 }}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${c.handle}, ${plural(c.recipeCount, 'recipe')}`}
+                      accessibilityLabel={`${c.handle}, ${tn(c.recipeCount, '{n} recipe', '{n} recipes')}`}
                       onPress={() =>
                         router.push({ pathname: '/discover/list', params: { creator: c.key, title: c.handle } })
                       }
@@ -190,18 +201,22 @@ export default function DiscoverScreen() {
                       <Text style={styles.handle} numberOfLines={1}>
                         {c.handle}
                       </Text>
-                      <Text style={[type.small, { fontSize: 11 }]}>{plural(c.recipeCount, 'recipe')}</Text>
+                      <Line style={[type.small, { fontSize: 11 }]}>
+                        {tn(c.recipeCount, '{n} recipe', '{n} recipes')}
+                      </Line>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
-                      accessibilityLabel={on ? `Following ${c.handle}` : `Follow ${c.handle}`}
+                      accessibilityLabel={
+                        on ? t('Following {name}', { name: c.handle }) : t('Follow {name}', { name: c.handle })
+                      }
                       onPress={() => toggleFollow(c)}
                       style={[styles.follow, on && { backgroundColor: color.tonal }]}
                     >
-                      <Text style={[styles.followText, on && { color: color.onTonal }]}>
-                        {on ? 'Following' : 'Follow'}
-                      </Text>
+                      <Line style={[styles.followText, on && { color: color.onTonal }]}>
+                        {on ? t('Following') : t('Follow')}
+                      </Line>
                     </Pressable>
                   </View>
                 );
@@ -224,14 +239,17 @@ function editTitleSize(title: string, column: number) {
   return Math.max(18, Math.min(28, Math.floor(column / (longest * 0.55))));
 }
 
-function SectionHead({ title, italic, onAll }: { title: string; italic: string; onAll: () => void }) {
+/** `title` has its italic part in stars. */
+function SectionHead({ title, onAll }: { title: string; onAll: () => void }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
       <Display size={26}>
-        {title} <Italic>{italic}</Italic>
+        {rich(title, (s) => (
+          <Italic>{s}</Italic>
+        ))}
       </Display>
       <Pressable accessibilityRole="button" onPress={onAll} hitSlop={8}>
-        <Text style={type.link}>View all</Text>
+        <Line style={type.link}>{t('View all')}</Line>
       </Pressable>
     </View>
   );

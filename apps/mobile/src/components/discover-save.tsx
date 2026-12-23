@@ -8,6 +8,7 @@ import type { DiscoverCard, DiscoverRecipe } from '@dinnershelf/shared';
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
+import { t } from '@/i18n';
 import { fetchRecipe, saveFromDiscover } from '@/lib/discover';
 
 /**
@@ -28,7 +29,7 @@ export function useDiscoverSave() {
     try {
       setTarget('ingredients' in c ? c : await fetchRecipe(c.id));
     } catch {
-      Alert.alert('Couldn’t open this recipe', 'Check your connection and try again.');
+      Alert.alert(t('Couldn’t open this recipe'), t('Check your connection and try again.'));
     }
   };
 

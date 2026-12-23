@@ -16,7 +16,7 @@ const RECIPE: Extraction = {
   title: 'Crispy Gochujang Salmon Bowl',
   servings: 2,
   totalMinutes: 25,
-  ingredients: [{ name: 'Salmon fillets', quantity: 2, unit: '', estimated: false }],
+  ingredients: [{ name: 'Salmon fillets', englishName: 'Salmon fillets', quantity: 2, unit: '', estimated: false }],
   steps: [{ text: 'Air-fry the salmon.', timerSeconds: null, timerLabel: null }],
   nutritionPerServing: { kcal: 540, protein: 38, carbs: 52, fat: 19, fiber: null, sodium: null },
 };

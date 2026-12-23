@@ -5,6 +5,7 @@ import {
   foregroundStyle,
   frame,
   lineLimit,
+  minimumScaleFactor,
   monospacedDigit,
   multilineTextAlignment,
   padding,
@@ -26,6 +27,8 @@ export type CookTimerProps = {
   pausedAt: string;
   /** Other timers running for this recipe. */
   others: number;
+  /** The same in the app's language; missing in an activity started before the app spoke it. */
+  text?: { stepCaps: string; step: string; caption: string };
 };
 
 /**
@@ -61,11 +64,13 @@ const CookTimerActivity = (props: CookTimerProps) => {
         ]}
       />
     );
-  const caption = props.pausedAt
-    ? `Paused · ${props.label}`
-    : props.others > 0
-      ? `${props.label} · ${props.others} more running`
-      : props.label;
+  const caption = props.text
+    ? props.text.caption
+    : props.pausedAt
+      ? `Paused · ${props.label}`
+      : props.others > 0
+        ? `${props.label} · ${props.others} more running`
+        : props.label;
   return {
     banner: (
       <HStack modifiers={[padding({ all: 16 })]}>
@@ -75,12 +80,21 @@ const CookTimerActivity = (props: CookTimerProps) => {
               assetName="Logo"
               modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 26, height: 16 })]}
             />
-            <Text modifiers={[font({ weight: 'semibold', size: 11 }), foregroundStyle(accent)]}>
-              {`STEP ${props.step}`}
+            <Text
+              modifiers={[
+                font({ weight: 'semibold', size: 11 }),
+                foregroundStyle(accent),
+                lineLimit(1),
+                minimumScaleFactor(0.6),
+              ]}
+            >
+              {props.text?.stepCaps ?? `STEP ${props.step}`}
             </Text>
           </HStack>
           <Text modifiers={[font({ design: 'serif', size: 17 }), lineLimit(1)]}>{props.title}</Text>
-          <Text modifiers={[font({ size: 13 }), foregroundStyle('#666660'), lineLimit(1)]}>{caption}</Text>
+          <Text modifiers={[font({ size: 13 }), foregroundStyle('#666660'), lineLimit(1), minimumScaleFactor(0.6)]}>
+            {caption}
+          </Text>
         </VStack>
         <Spacer />
         {countdown(34, 116)}
@@ -93,8 +107,8 @@ const CookTimerActivity = (props: CookTimerProps) => {
     expandedCenter: <Text modifiers={[font({ design: 'serif', size: 15 }), lineLimit(1)]}>{props.title}</Text>,
     expandedTrailing: countdown(18, 72),
     expandedBottom: (
-      <Text modifiers={[font({ size: 13 }), foregroundStyle('#9A9A94'), lineLimit(1)]}>
-        {`Step ${props.step} · ${caption}`}
+      <Text modifiers={[font({ size: 13 }), foregroundStyle('#9A9A94'), lineLimit(1), minimumScaleFactor(0.6)]}>
+        {`${props.text?.step ?? `Step ${props.step}`} · ${caption}`}
       </Text>
     ),
   };

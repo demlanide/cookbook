@@ -65,8 +65,8 @@ describe('assistant', () => {
         servings: 1,
         totalMinutes: 15,
         ingredients: [
-          { name: 'spaghetti', quantity: 90, unit: 'g' },
-          { name: 'salt', quantity: null, unit: 'to taste' },
+          { name: 'spaghetti', englishName: 'spaghetti', quantity: 90, unit: 'g' },
+          { name: 'salt', englishName: 'salt', quantity: null, unit: 'to taste' },
         ],
         steps: [{ text: 'Cook.', timerSeconds: null }],
         perServing: { kcal: 1, protein: 1, carbs: 1, fat: 1 },

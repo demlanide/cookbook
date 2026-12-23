@@ -16,6 +16,7 @@ import type {
 
 import { findRecipeBySourceUrl, insertRecipe } from '@/db/repo';
 import { getSettings, saveSettings } from '@/db/settings';
+import { t } from '@/i18n';
 
 import { track } from './events';
 import { getToken } from './session';
@@ -121,11 +122,11 @@ export const fetchEdit = (id: string) =>
   }));
 
 export const REPORT_REASONS = [
-  ['offensive', 'Offensive or inappropriate'],
-  ['spam', 'Spam or not a recipe'],
-  ['wrong_info', 'Wrong or dangerous information'],
-  ['copyright', 'Copyright'],
-  ['other', 'Something else'],
+  ['offensive', t('Offensive or inappropriate')],
+  ['spam', t('Spam or not a recipe')],
+  ['wrong_info', t('Wrong or dangerous information')],
+  ['copyright', t('Copyright')],
+  ['other', t('Something else')],
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number][0];
 
@@ -135,7 +136,7 @@ export async function reportRecipe(id: string, reason: ReportReason, note: strin
     token: await getToken(),
     body: { reason, ...(note.trim() ? { note: note.trim().slice(0, 500) } : {}) },
   });
-  if (status !== 200) throw new Error(json?.message ?? 'Couldn’t send that. Try again.');
+  if (status !== 200) throw new Error(json?.message ?? t('Couldn’t send that. Try again.'));
 }
 
 /**
@@ -201,7 +202,7 @@ export async function sendCreatorRequest(
   body: { action: CreatorRequestAction; creditTo: string | null; email: string },
 ) {
   const { status, json } = await request('POST', `/discover/recipes/${id}/creator-request`, { body });
-  if (status !== 200) throw new Error(json?.message ?? 'Couldn’t send that. Try again.');
+  if (status !== 200) throw new Error(json?.message ?? t('Couldn’t send that. Try again.'));
 }
 
 /** Loads remote data for a screen; `reload` retries after an error. */
@@ -232,8 +233,8 @@ export function useRemote<T>(load: () => Promise<T>, deps: unknown[]) {
             loading: false,
             error:
               err instanceof OfflineError
-                ? 'Can’t reach Dinner Shelf. Check your connection.'
-                : 'Couldn’t load this. Try again.',
+                ? t('Can’t reach Dinner Shelf. Check your connection.')
+                : t('Couldn’t load this. Try again.'),
           })),
       );
     return () => {

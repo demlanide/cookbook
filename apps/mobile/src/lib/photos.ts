@@ -2,6 +2,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
 
+import { t } from '@/i18n';
+
 export const MAX_SCREENSHOTS = 6;
 
 export type PickedImage = { uri: string; width: number; height: number };
@@ -37,11 +39,11 @@ export async function takePhoto(): Promise<PickedImage | null> {
   if (!perm.granted) {
     const library = await new Promise<boolean>((answer) =>
       Alert.alert(
-        'Camera is off for Dinner Shelf',
-        'Allow camera access in Settings to take photos in Dinner Shelf, or pick one from your library instead.',
+        t('Camera is off for Dinner Shelf'),
+        t('Allow camera access in Settings to take photos in Dinner Shelf, or pick one from your library instead.'),
         [
-          { text: 'Choose from library', onPress: () => answer(true) },
-          { text: 'Cancel', style: 'cancel', onPress: () => answer(false) },
+          { text: t('Choose from library'), onPress: () => answer(true) },
+          { text: t('Cancel'), style: 'cancel', onPress: () => answer(false) },
         ],
         { onDismiss: () => answer(false) },
       ),

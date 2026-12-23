@@ -47,6 +47,7 @@ export function hasIngredient(name: string, have: string): boolean {
   if (!h) return false;
   const n = norm(name);
   if (h.includes(' ')) return n.includes(h);
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(h)) return n.includes(h);
   const want = stem(h);
   return n.split(/[\s,.;:()/&+'’"*-]+/).some((w) => w && stem(w) === want);
 }

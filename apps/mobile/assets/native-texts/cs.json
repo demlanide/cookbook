@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Dinner Shelf používá fotoaparát ke skenování stránky kuchařky, vašeho jídla nebo čárového kódu.",
+    "NSPhotoLibraryUsageDescription": "Dinner Shelf otevře vaše fotky, když vybíráte snímky obrazovky s receptem nebo titulní fotku."
+  }
+}

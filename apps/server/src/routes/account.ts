@@ -21,6 +21,7 @@ import {
 import type { Db } from '../db';
 import { ensureGiftPremium, mergeDeviceUsage } from '../plan';
 import { emailConfigured, signInEmail, type SendEmail } from '../email';
+import { appLanguage } from '../languages';
 
 export type Env = { Variables: { user: User; token: string } };
 
@@ -87,7 +88,7 @@ export function accountRoutes({
       const { email, code } = startEmailSignIn(db, body.data.email);
       // The App Review demo address signs in with its fixed code; nothing to send.
       if (code === null) return c.json({ ok: true, email });
-      const mail = signInEmail(code);
+      const mail = signInEmail(code, appLanguage(c));
       await sendEmail(email, mail.subject, mail.text);
       // Local development with no mail provider: hand the code to the app so it fills itself in.
       // Never on a production server.

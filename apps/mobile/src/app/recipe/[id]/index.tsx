@@ -5,10 +5,8 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  conflictSummary,
   convertTemperatures,
   findConflicts,
-  ingredientAmount,
   type Ingredient,
   type Nutrition,
   type Recipe,
@@ -16,6 +14,7 @@ import {
   type UnitSystem,
 } from '@dinnershelf/shared';
 
+import { conflictSummary } from '@/lib/diet-copy';
 import { useAiConsent } from '@/components/ai-consent';
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DietWarning } from '@/components/diet-warning';
@@ -32,16 +31,18 @@ import { addRecipeToGroceries } from '@/db/groceries';
 import { deleteRecipe, getRecipe, listCollections, setRecipeNotes, updateRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { commas, gap, num, rich, t, tn } from '@/i18n';
 import { OfflineError, swapIngredients } from '@/lib/api';
-import { sourceLabel, splitTitle } from '@/lib/format';
+import { ingredientAmount, sourceLabel, splitTitle } from '@/lib/format';
 import { useCompact } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 type Tab = 'ing' | 'steps' | 'nut';
 const TABS: [Tab, string][] = [
-  ['ing', 'Ingredients'],
-  ['steps', 'Method'],
-  ['nut', 'Nutrition'],
+  ['ing', t('Ingredients')],
+  ['steps', t('Method')],
+  ['nut', t('Nutrition')],
 ];
 
 export default function RecipeScreen() {
@@ -65,8 +66,8 @@ export default function RecipeScreen() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 4000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
   }, [toast]);
   const [tab, setTab] = useState<Tab>('ing');
   const [servings, setServings] = useState<number | null>(null);
@@ -83,7 +84,7 @@ export default function RecipeScreen() {
   const inCollections = collections.filter((c) => recipe.collectionIds.includes(c.id)).map((c) => c.name);
   const [head, tail] = splitTitle(recipe.title);
   const eyebrow = [
-    ...new Set([sourceLabel(recipe), recipe.source.author]),
+    ...new Set([sourceLabel(recipe), recipe.source.platform === 'manual' ? null : recipe.source.author]),
     inCollections.length ? inCollections[0] + (inCollections.length > 1 ? ` +${inCollections.length - 1}` : '') : null,
   ]
     .filter(Boolean)
@@ -131,10 +132,12 @@ export default function RecipeScreen() {
         recipe.id,
         draftWith({ ingredients: res.ingredients, steps: res.steps, nutrition: res.nutrition ?? recipe.nutrition }),
       );
-      setSwapped({ summary: res.summary || 'Swapped', before });
+      setSwapped({ summary: res.summary || t('Swapped'), before });
     } catch (err) {
       setToast(
-        err instanceof OfflineError ? 'Can’t reach Dinner Shelf to find a swap' : 'Couldn’t find a swap. Try again.',
+        err instanceof OfflineError
+          ? t('Can’t reach Dinner Shelf to find a swap')
+          : t('Couldn’t find a swap. Try again.'),
       );
     } finally {
       setSwapping(false);
@@ -145,10 +148,25 @@ export default function RecipeScreen() {
     await updateRecipe(db, recipe.id, draftWith(swapped.before));
     setSwapped(null);
   };
-  const stillHas = conflicts.map((c) => c.label.toLowerCase());
+  // After a swap: allergens that are left, or else the diets it still doesn't fit.
+  const left = (kind: 'allergy' | 'diet') =>
+    conflicts.filter((c) => c.kind === kind).map((c) => t(c.label.toLowerCase()));
+  const both = (xs: string[]) => xs.reduce((a, b) => t('{a} and {b}', { a, b }));
+  const stillWrong = left('allergy').length
+    ? t('Still has {list}.', { list: both(left('allergy')) })
+    : left('diet').length
+      ? t('Doesn’t fit your {diets} diet', { diets: both(left('diet')) })
+      : '';
   const toGroceries = async () => {
     await addRecipeToGroceries(db, recipe, serv);
-    setToast(`${recipe.ingredients.length} ingredients for ${serv} added to Groceries`);
+    setToast(
+      tn(
+        recipe.ingredients.length,
+        '{n} ingredients for {servings} added to Groceries',
+        '{n} ingredients for {servings} added to Groceries',
+        { servings: serv },
+      ),
+    );
   };
 
   return (
@@ -166,7 +184,7 @@ export default function RecipeScreen() {
 
         <View style={styles.card}>
           <View style={{ gap: 6 }}>
-            <Text style={type.source}>{eyebrow}</Text>
+            <Line style={type.source}>{eyebrow}</Line>
             <Display size={32}>
               {head}
               <Italic>{tail}</Italic>
@@ -174,17 +192,21 @@ export default function RecipeScreen() {
           </View>
 
           <View style={styles.stats}>
-            <Stat value={recipe.totalMinutes ? String(recipe.totalMinutes) : '–'} label="min" />
-            <Stat value={String(serv)} label="servings" />
-            <Stat value={recipe.nutrition ? String(Math.round(recipe.nutrition.kcal)) : '–'} label="kcal" />
-            <Stat value={recipe.nutrition ? `${Math.round(recipe.nutrition.protein)} g` : '–'} label="protein" last />
+            <Stat value={recipe.totalMinutes ? String(recipe.totalMinutes) : '–'} label={t('min')} />
+            <Stat value={String(serv)} label={tn(serv, 'servings', 'servings')} />
+            <Stat value={recipe.nutrition ? String(Math.round(recipe.nutrition.kcal)) : '–'} label={t('kcal')} />
+            <Stat
+              value={recipe.nutrition ? t('{n} g', { n: Math.round(recipe.nutrition.protein) }) : '–'}
+              label={t('protein')}
+              last
+            />
           </View>
 
-          {warning && (!swapped || stillHas.length > 0) && (
+          {warning && (!swapped || stillWrong) && (
             <DietWarning
               title={warning.title}
               detail={warning.detail}
-              action={swapping ? 'Finding…' : 'Swap'}
+              action={swapping ? t('Finding…') : t('Swap')}
               onAction={swap}
               busy={swapping}
             />
@@ -195,11 +217,12 @@ export default function RecipeScreen() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: font.semibold, fontSize: 14, color: color.ink }}>{swapped.summary}</Text>
                 <Text style={[type.small, { lineHeight: 17 }]}>
-                  Saved to your copy.{stillHas.length ? ` Still has ${stillHas.join(' and ')}.` : ''}
+                  {t('Saved to your copy.')}
+                  {stillWrong && gap + stillWrong}
                 </Text>
               </View>
               <Pressable accessibilityRole="button" onPress={undoSwap} style={styles.undo}>
-                <Text style={{ fontFamily: font.medium, fontSize: 13, color: color.ink }}>Undo</Text>
+                <Line style={{ fontFamily: font.medium, fontSize: 13, color: color.ink }}>{t('Undo')}</Line>
               </Pressable>
             </View>
           )}
@@ -215,7 +238,7 @@ export default function RecipeScreen() {
                   onPress={() => setTab(key)}
                   style={[styles.tab, on && { backgroundColor: color.tonal }]}
                 >
-                  <Text style={[styles.tabLabel, on && { color: color.onTonal }]}>{label}</Text>
+                  <Line style={[styles.tabLabel, on && { color: color.onTonal }]}>{label}</Line>
                 </Pressable>
               );
             })}
@@ -238,16 +261,20 @@ export default function RecipeScreen() {
         </View>
       </ScrollView>
       <PageBar
-        label="Back to library"
+        label={t('Back to library')}
         fade={pastPhoto}
         right={
           <>
             <SystemButton
               kind="saved"
-              label={`Saved to ${inCollections.join(', ') || 'Library'}, change collections`}
+              label={
+                inCollections.length
+                  ? t('Saved to {collections}, change collections', { collections: commas(inCollections) })
+                  : t('Saved to Library, change collections')
+              }
               onPress={() => setSheet('collections')}
             />
-            <SystemButton kind="more" label="More: cooked, delete" onPress={() => setSheet('actions')} />
+            <SystemButton kind="more" label={t('More: cooked, delete')} onPress={() => setSheet('actions')} />
           </>
         }
       />
@@ -263,7 +290,7 @@ export default function RecipeScreen() {
           style={[styles.toast, { bottom: barHeight + 10 }]}
         >
           <Text style={[type.body, { color: color.onInk, flex: 1, fontSize: 14 }]}>{toast}</Text>
-          <Text style={[type.link, { color: color.onInk }]}>View</Text>
+          <Line style={[type.link, { color: color.onInk }]}>{t('View')}</Line>
         </Pressable>
       )}
       <View
@@ -274,13 +301,13 @@ export default function RecipeScreen() {
         <EdgeGlass style={[styles.bottomGlass, { height: underButtons + 28 }]} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <GlassButton
-            label="Add ingredients to grocery list"
+            label={t('Add ingredients to grocery list')}
             icon={<Basket size={20} />}
             iconOnly
             onPress={toGroceries}
           />
           <GlassButton
-            label="Add to Meals"
+            label={t('Add to Meals')}
             onPress={() =>
               router.push({ pathname: '/meals/add', params: { recipeId: recipe.id, servings: String(serv) } })
             }
@@ -289,7 +316,7 @@ export default function RecipeScreen() {
           {recipe.steps.length > 0 && (
             <GlassButton
               main
-              label="Start cooking"
+              label={t('Start cooking')}
               icon={<Play size={13} color={color.onInk} />}
               onPress={startCooking}
               style={{ flex: 1.2 }}
@@ -330,12 +357,14 @@ function RemovedRecipe({ recipe }: { recipe: Recipe }) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const [head, tail] = splitTitle(recipe.title);
-  const credit = [...new Set([sourceLabel(recipe), recipe.source.author])].filter(Boolean).join(' · ');
+  const credit = [...new Set([sourceLabel(recipe), recipe.source.platform === 'manual' ? null : recipe.source.author])]
+    .filter(Boolean)
+    .join(' · ');
   const remove = () =>
-    Alert.alert('Delete from Library?', undefined, [
-      { text: 'Keep it', style: 'cancel' },
+    Alert.alert(t('Delete from Library?'), undefined, [
+      { text: t('Keep it'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: async () => {
           if (router.canGoBack()) router.back();
@@ -361,18 +390,19 @@ function RemovedRecipe({ recipe }: { recipe: Recipe }) {
           </Display>
         </View>
         <View style={styles.removedNote}>
-          <Text style={type.bodyMedium}>Removed at the creator’s request</Text>
+          <Line style={type.bodyMedium}>{t('Removed at the creator’s request')}</Line>
           <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
-            The creator asked us to take this recipe down, so its ingredients, steps and photo are no longer in Dinner
-            Shelf. You can still find it in their original post.
+            {t(
+              'The creator asked us to take this recipe down, so its ingredients, steps and photo are no longer in Dinner Shelf. You can still find it in their original post.',
+            )}
           </Text>
         </View>
         {recipe.source.url ? (
-          <PrimaryButton label="Open the original post" onPress={() => Linking.openURL(recipe.source.url!)} />
+          <PrimaryButton label={t('Open the original post')} onPress={() => Linking.openURL(recipe.source.url!)} />
         ) : null}
-        <SecondaryButton label="Delete from Library" onPress={remove} />
+        <SecondaryButton label={t('Delete from Library')} onPress={remove} />
       </ScrollView>
-      <PageBar label="Back to library" />
+      <PageBar label={t('Back to library')} />
     </View>
   );
 }
@@ -380,8 +410,8 @@ function RemovedRecipe({ recipe }: { recipe: Recipe }) {
 function Stat({ value, label, last }: { value: string; label: string; last?: boolean }) {
   return (
     <View style={[styles.stat, !last && { borderRightWidth: 1, borderRightColor: color.border }]}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={[type.small, { fontSize: 11 }]}>{label}</Text>
+      <Line style={styles.statValue}>{value}</Line>
+      <Line style={[type.small, { fontSize: 11 }]}>{label}</Line>
     </View>
   );
 }
@@ -401,27 +431,27 @@ function Ingredients({
     <View>
       <View style={styles.servRow}>
         <View style={{ gap: 1, flex: 1 }}>
-          <Text style={type.bodyMedium}>Servings</Text>
-          <Text style={type.small}>
+          <Line style={type.bodyMedium}>{t('Servings')}</Line>
+          <Line style={type.small}>
             {servings === recipe.servings
-              ? 'As in the original recipe'
-              : `Scaled from ${recipe.servings} · nutrition stays per serving`}
-          </Text>
+              ? t('As in the original recipe')
+              : t('Scaled from {n} · nutrition stays per serving', { n: recipe.servings })}
+          </Line>
         </View>
         <View style={styles.stepper}>
-          <StepperButton label="−" a11y="Fewer servings" onPress={() => onServings(Math.max(1, servings - 1))} />
+          <StepperButton label="−" a11y={t('Fewer servings')} onPress={() => onServings(Math.max(1, servings - 1))} />
           <Text accessibilityLiveRegion="polite" style={styles.stepperValue}>
             {servings}
           </Text>
-          <StepperButton label="+" a11y="More servings" onPress={() => onServings(Math.min(24, servings + 1))} />
+          <StepperButton label="+" a11y={t('More servings')} onPress={() => onServings(Math.min(24, servings + 1))} />
         </View>
       </View>
       {recipe.ingredients.map((ing, i) => (
         <View key={`${ing.name}-${i}`} style={styles.line}>
           <Text style={[type.body, { flex: 1 }]}>{ing.name}</Text>
-          <Text style={[type.body, { color: color.muted }]}>
+          <Line style={[type.body, { color: color.muted }]}>
             {ingredientAmount(ing, recipe.servings, servings, units)}
-          </Text>
+          </Line>
         </View>
       ))}
     </View>
@@ -431,7 +461,7 @@ function Ingredients({
 function StepperButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={styles.stepperBtn}>
-      <Text style={{ fontFamily: font.body, fontSize: 20, color: color.ink }}>{label}</Text>
+      <Line style={{ fontFamily: font.body, fontSize: 20, color: color.ink }}>{label}</Line>
     </Pressable>
   );
 }
@@ -445,8 +475,8 @@ function Method({ recipe, onCook, units }: { recipe: Recipe; onCook: () => void;
             <Play size={12} color={color.onInk} />
           </View>
           <View style={{ flex: 1, gap: 1 }}>
-            <Text style={[type.bodyMedium, { fontSize: 14 }]}>Cook step by step</Text>
-            <Text style={type.small}>Big text, built-in timers, screen stays on</Text>
+            <Line style={[type.bodyMedium, { fontSize: 14 }]}>{t('Cook step by step')}</Line>
+            <Line style={type.small}>{t('Big text, built-in timers, screen stays on')}</Line>
           </View>
           <ChevronRight size={16} />
         </Pressable>
@@ -464,7 +494,7 @@ function Method({ recipe, onCook, units }: { recipe: Recipe; onCook: () => void;
 }
 
 function NutritionPanel({ nutrition: n }: { nutrition: Nutrition | null }) {
-  if (!n) return <Text style={type.small}>No nutrition for this recipe yet.</Text>;
+  if (!n) return <Line style={type.small}>{t('No nutrition for this recipe yet.')}</Line>;
   // Share of calories by macro: 4 kcal/g protein and carbs, 9 kcal/g fat.
   const p = n.protein * 4;
   const c = n.carbs * 4;
@@ -472,44 +502,42 @@ function NutritionPanel({ nutrition: n }: { nutrition: Nutrition | null }) {
   const total = p + c + f || 1;
   const pct = (x: number) => Math.round((x / total) * 100);
   const rows: [string, string][] = [
-    ['Calories', `${Math.round(n.kcal)} kcal`],
-    ['Protein', `${Math.round(n.protein)} g`],
-    ['Carbohydrates', `${Math.round(n.carbs)} g`],
-    ['Fat', `${Math.round(n.fat)} g`],
+    [t('Calories'), t('{n} kcal', { n: num(Math.round(n.kcal)) })],
+    [t('Protein'), t('{n} g', { n: Math.round(n.protein) })],
+    [t('Carbohydrates'), t('{n} g', { n: Math.round(n.carbs) })],
+    [t('Fat'), t('{n} g', { n: Math.round(n.fat) })],
   ];
-  if (n.fiber !== null) rows.push(['Fiber', `${Math.round(n.fiber)} g`]);
-  if (n.sodium !== null) rows.push(['Sodium', `${Math.round(n.sodium)} mg`]);
+  if (n.fiber !== null) rows.push([t('Fiber'), t('{n} g', { n: Math.round(n.fiber) })]);
+  if (n.sodium !== null) rows.push([t('Sodium'), t('{n} mg', { n: Math.round(n.sodium) })]);
   const macros: [string, number, string][] = [
-    ['Protein', p, color.ink],
-    ['Carbs', c, '#C98F6B'],
-    ['Fat', f, '#D8B79A'],
+    [t('Protein'), p, color.ink],
+    [t('Carbs'), c, '#C98F6B'],
+    [t('Fat'), f, '#D8B79A'],
   ];
   return (
     <View>
       <View style={{ gap: 8, paddingBottom: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={type.small}>Per serving</Text>
-          <Text style={type.small}>Calories by macro</Text>
+          <Line style={type.small}>{t('Per serving')}</Line>
+          <Line style={type.small}>{t('Calories by macro')}</Line>
         </View>
         <View style={styles.macroBar}>
-          {macros.map(([k, v, bg]) => (
-            <View key={k} style={{ flex: Math.max(v, 0.01), backgroundColor: bg }} />
+          {macros.map(([, v, bg], i) => (
+            <View key={i} style={{ flex: Math.max(v, 0.01), backgroundColor: bg }} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', gap: 16 }}>
-          {macros.map(([k, v, bg]) => (
-            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {macros.map(([name, v, bg], i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: bg }} />
-              <Text style={[type.small, { color: color.ink }]}>
-                {k} {pct(v)}%
-              </Text>
+              <Line style={[type.small, { color: color.ink }]}>{t('{name} {n}%', { name, n: pct(v) })}</Line>
             </View>
           ))}
         </View>
       </View>
-      {rows.map(([k, v]) => (
-        <View key={k} style={styles.line}>
-          <Text style={type.body}>{k}</Text>
+      {rows.map(([k, v], i) => (
+        <View key={i} style={styles.line}>
+          <Line style={type.body}>{k}</Line>
           <Text style={type.bodyMedium}>{v}</Text>
         </View>
       ))}
@@ -527,13 +555,15 @@ function SourceCard({ recipe }: { recipe: Recipe }) {
         <Play size={14} color={color.onInk} />
       </RecipeArt>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={type.source}>{isVideo ? 'Original video' : 'Original recipe'}</Text>
+        <Line style={type.source}>{isVideo ? t('Original video') : t('Original recipe')}</Line>
         <Text style={type.bodyMedium} numberOfLines={1}>
-          {recipe.source.author ? `${recipe.source.author} on ${sourceLabel(recipe)}` : sourceLabel(recipe)}
+          {recipe.source.author
+            ? t('{author} on {source}', { author: recipe.source.author, source: sourceLabel(recipe) })
+            : sourceLabel(recipe)}
         </Text>
       </View>
       <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} hitSlop={8}>
-        <Text style={type.link}>{isVideo ? 'Watch' : 'Open'}</Text>
+        <Line style={type.link}>{isVideo ? t('Watch') : t('Open')}</Line>
       </Pressable>
     </View>
   );
@@ -549,10 +579,12 @@ function FullRecipeLink({ url }: { url: string }) {
   }
   return (
     <Pressable accessibilityRole="link" onPress={() => Linking.openURL(url)} hitSlop={6} style={styles.fullRecipe}>
-      <Text style={[type.body, { flex: 1, fontSize: 14 }]} numberOfLines={1}>
-        Full recipe on <Text style={{ fontFamily: font.semibold }}>{host}</Text>
-      </Text>
-      <Text style={type.link}>Open</Text>
+      <Line style={[type.body, { flex: 1, fontSize: 14 }]}>
+        {rich(t('Full recipe on *{host}*', { host }), (s) => (
+          <Line style={{ fontFamily: font.semibold }}>{s}</Line>
+        ))}
+      </Line>
+      <Line style={type.link}>{t('Open')}</Line>
     </Pressable>
   );
 }
@@ -562,17 +594,19 @@ function Notes({ recipe }: { recipe: Recipe }) {
   const [text, setText] = useState(recipe.notes);
   return (
     <View style={{ gap: 8 }}>
-      <Display size={22}>
-        Your <Italic>notes</Italic>
+      <Display fit size={22}>
+        {rich(t('Your *notes*'), (s) => (
+          <Italic>{s}</Italic>
+        ))}
       </Display>
       <TextInput
         multiline
         value={text}
         onChangeText={setText}
         onEndEditing={() => text !== recipe.notes && setRecipeNotes(db, recipe.id, text)}
-        placeholder="Swaps, tweaks, how it turned out…"
+        placeholder={t('Swaps, tweaks, how it turned out…')}
         placeholderTextColor={color.muted}
-        accessibilityLabel="Your notes"
+        accessibilityLabel={t('Your notes')}
         style={styles.notes}
       />
     </View>

@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { date } from '@/i18n';
+
 import { request } from './api';
 
 export type Plan = {
@@ -28,7 +30,7 @@ export async function fetchPlan(): Promise<Plan | null> {
 }
 
 /** "Dec 1". */
-export const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+export const shortDay = (iso: string) => date(iso, { month: 'short', day: 'numeric' });
 
 // ---------- Links waiting for next month's free imports ----------
 

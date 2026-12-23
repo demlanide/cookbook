@@ -20,7 +20,6 @@ import {
   dayKey,
   foodTotals,
   parseDay,
-  shortDate,
   slotForTime,
   type FoodItem,
   type MealSlot,
@@ -35,12 +34,14 @@ import { Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/com
 import { getMeal, listMeals, quickAdd, recentQuickAdds, removeMeal, updateQuickAdd } from '@/db/meals';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { capital, date, num, rich, t } from '@/i18n';
 import { estimateFood } from '@/lib/api';
 import { pickPhoto, takePhoto, toUploadJpeg, type PickedImage } from '@/lib/photos';
 import { openScan, takeStart, type QuickStart } from '@/lib/quick-start';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const fmt = (n: number) => num(Math.round(n));
 const MAX_PHOTOS = 3;
 
 type Item = FoodItem & { key: string };
@@ -114,6 +115,11 @@ export default function QuickAddScreen() {
   const settings = useDbQuery(getSettings, []);
 
   const isToday = day === dayKey(new Date());
+  // "Tue Nov 3"
+  const dayLabel = t('{weekday} {date}', {
+    weekday: date(parseDay(day), { weekday: 'short' }),
+    date: date(parseDay(day), { month: 'short', day: 'numeric' }),
+  });
   // Opened again, this meal is already in the day's total: count the others, then this one as it is now.
   const eaten = (meals ?? []).filter((m) => m.logged && m.id !== editId).reduce((s, m) => s + (m.kcal ?? 0), 0);
   const total = foodTotals(items);
@@ -130,8 +136,8 @@ export default function QuickAddScreen() {
     setItems((prev) => {
       const next = [...prev, ...added.map(withKey)];
       if (!titleEdited.current) {
-        setTitle((t) =>
-          prev.length === 0 ? (suggested ?? autoTitle(next)) : t === autoTitle(prev) ? autoTitle(next) : t,
+        setTitle((now) =>
+          prev.length === 0 ? (suggested ?? autoTitle(next)) : now === autoTitle(prev) ? autoTitle(next) : now,
         );
       }
       return next;
@@ -156,10 +162,10 @@ export default function QuickAddScreen() {
       } else {
         setProblem(
           res.error === 'not_food'
-            ? 'We couldn’t find food or a drink there. Try a few words, like “2 eggs and toast”.'
+            ? t('We couldn’t find food or a drink there. Try a few words, like “2 eggs and toast”.')
             : res.error === 'offline'
-              ? 'You’re offline. Add it yourself below, or try again when you’re back online.'
-              : 'Couldn’t count that one. Try again, or add it yourself below.',
+              ? t('You’re offline. Add it yourself below, or try again when you’re back online.')
+              : t('Couldn’t count that one. Try again, or add it yourself below.'),
         );
       }
     } finally {
@@ -181,10 +187,10 @@ export default function QuickAddScreen() {
   }, []);
 
   const addPhoto = () =>
-    Alert.alert('Add a photo of your food', undefined, [
-      { text: 'Take photo', onPress: () => takePhoto().then((p) => p && setPhotos((ps) => [...ps, p])) },
-      { text: 'Choose from library', onPress: () => pickPhoto().then((p) => p && setPhotos((ps) => [...ps, p])) },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Add a photo of your food'), undefined, [
+      { text: t('Take photo'), onPress: () => takePhoto().then((p) => p && setPhotos((ps) => [...ps, p])) },
+      { text: t('Choose from library'), onPress: () => pickPhoto().then((p) => p && setPhotos((ps) => [...ps, p])) },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
 
   const save = async () => {
@@ -210,21 +216,20 @@ export default function QuickAddScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ModalBar title={`${isToday ? 'Today · ' : ''}${shortDate(parseDay(day))}`} />
+      <ModalBar title={[isToday ? t('Today') : '', capital(dayLabel)].filter(Boolean).join(' · ')} />
       <ModalScroll under={keyboard ? 0 : foot}>
-        <Display size={36}>
-          {editId ? (
-            <>
-              Your <Italic>meal</Italic>
-            </>
-          ) : (
-            <>
-              Quick <Italic>add</Italic>
-            </>
-          )}
+        <Display fit size={36}>
+          {rich(editId ? t('Your *meal*') : t('Quick *add*'), (s) => (
+            <Italic>{s}</Italic>
+          ))}
         </Display>
 
-        <Segmented label="Meal" options={MEAL_SLOTS.map((s) => [s, SLOT_LABEL[s]])} value={slot} onChange={setSlot} />
+        <Segmented
+          label={t('Meal')}
+          options={MEAL_SLOTS.map((s) => [s, t(SLOT_LABEL[s])])}
+          value={slot}
+          onChange={setSlot}
+        />
 
         {/* Describe or photograph it; counted foods join the list below. */}
         <View style={styles.describeCard}>
@@ -232,10 +237,10 @@ export default function QuickAddScreen() {
             value={describe}
             onChangeText={setDescribe}
             placeholder={
-              items.length ? 'Anything else? A drink, a side…' : 'What did you eat? “2 eggs, toast, oat latte”'
+              items.length ? t('Anything else? A drink, a side…') : t('What did you eat? “2 eggs, toast, oat latte”')
             }
             placeholderTextColor={color.muted}
-            accessibilityLabel="Describe what you ate"
+            accessibilityLabel={t('Describe what you ate')}
             multiline
             submitBehavior="blurAndSubmit"
             returnKeyType="done"
@@ -249,7 +254,7 @@ export default function QuickAddScreen() {
                   <Image source={{ uri: p.uri }} style={styles.thumb} contentFit="cover" />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove photo ${k + 1}`}
+                    accessibilityLabel={t('Remove photo {n}', { n: k + 1 })}
                     onPress={() => setPhotos(photos.filter((x) => x.uri !== p.uri))}
                     hitSlop={8}
                     style={styles.thumbRemove}
@@ -263,7 +268,7 @@ export default function QuickAddScreen() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add a photo of your food"
+              accessibilityLabel={t('Add a photo of your food')}
               disabled={photos.length >= MAX_PHOTOS || counting}
               onPress={addPhoto}
               style={[styles.photoBtn, photos.length >= MAX_PHOTOS && { opacity: 0.4 }]}
@@ -272,7 +277,7 @@ export default function QuickAddScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Scan a barcode"
+              accessibilityLabel={t('Scan a barcode')}
               disabled={counting}
               onPress={() => openScan(begin)}
               style={styles.photoBtn}
@@ -288,10 +293,10 @@ export default function QuickAddScreen() {
               {counting ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <ActivityIndicator color={color.onInk} />
-                  <Text style={styles.countBtnText}>Counting…</Text>
+                  <Line style={styles.countBtnText}>{t('Counting…')}</Line>
                 </View>
               ) : (
-                <Text style={styles.countBtnText}>Count calories</Text>
+                <Line style={styles.countBtnText}>{t('Count calories')}</Line>
               )}
             </Pressable>
           </View>
@@ -302,13 +307,13 @@ export default function QuickAddScreen() {
           <View style={styles.meal}>
             <TextInput
               value={title}
-              placeholder={autoTitle(items) || 'Name this meal'}
+              placeholder={autoTitle(items) || t('Name this meal')}
               placeholderTextColor={color.muted}
-              onChangeText={(t) => {
+              onChangeText={(v) => {
                 titleEdited.current = true;
-                setTitle(t);
+                setTitle(v);
               }}
-              accessibilityLabel="Meal name"
+              accessibilityLabel={t('Meal name')}
               style={styles.mealName}
               returnKeyType="done"
             />
@@ -316,7 +321,7 @@ export default function QuickAddScreen() {
               <Pressable
                 key={it.key}
                 accessibilityRole="button"
-                accessibilityHint="Opens it to change the numbers"
+                accessibilityHint={t('Opens it to change the numbers')}
                 onPress={() => setEditing(it)}
                 style={styles.itemRow}
               >
@@ -324,25 +329,36 @@ export default function QuickAddScreen() {
                   <Text style={type.bodyMedium} numberOfLines={1}>
                     {it.name}
                   </Text>
-                  <Text style={type.small} numberOfLines={1}>
-                    {[it.portion, `P ${it.protein} · C ${it.carbs} · F ${it.fat}`].filter(Boolean).join(' · ')}
-                  </Text>
+                  <Line style={type.small}>
+                    {[
+                      it.portion,
+                      t('P {protein} · C {carbs} · F {fat}', { protein: it.protein, carbs: it.carbs, fat: it.fat }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Line>
                 </View>
-                <Text style={styles.itemKcal}>{fmt(it.kcal)}</Text>
+                <Line style={styles.itemKcal}>{fmt(it.kcal)}</Line>
               </Pressable>
             ))}
             <Pressable accessibilityRole="button" onPress={() => setEditing('new')} style={styles.addOwn}>
               <Plus size={13} />
-              <Text style={styles.addOwnText}>Add an item yourself</Text>
+              <Line style={styles.addOwnText}>{t('Add an item yourself')}</Line>
             </Pressable>
             <View style={styles.totalRow}>
               <View>
-                <Text style={styles.totalKcal}>
-                  {fmt(total.kcal)} <Text style={styles.totalUnit}>kcal</Text>
-                </Text>
-                <Text style={type.small}>
-                  Protein {total.protein} g · Carbs {total.carbs} g · Fat {total.fat} g
-                </Text>
+                <Line style={styles.totalKcal}>
+                  {rich(t('{n} *kcal*', { n: fmt(total.kcal) }), (s) => (
+                    <Line style={styles.totalUnit}>{s}</Line>
+                  ))}
+                </Line>
+                <Line style={type.small}>
+                  {t('Protein {protein} g · Carbs {carbs} g · Fat {fat} g', {
+                    protein: total.protein,
+                    carbs: total.carbs,
+                    fat: total.fat,
+                  })}
+                </Line>
               </View>
             </View>
             <CalorieNote where="quick" />
@@ -353,13 +369,13 @@ export default function QuickAddScreen() {
           <View style={{ gap: 10 }}>
             {recent.length > 0 && (
               <>
-                <Eyebrow>Recent</Eyebrow>
+                <Eyebrow>{t('Recent')}</Eyebrow>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {recent.map((r) => (
                     <Pressable
                       key={r.title}
                       accessibilityRole="button"
-                      accessibilityLabel={`${r.title}, ${Math.round(r.kcal)} kcal`}
+                      accessibilityLabel={`${r.title}, ${t('{n} kcal', { n: Math.round(r.kcal) })}`}
                       onPress={() =>
                         addItems(
                           [
@@ -386,7 +402,7 @@ export default function QuickAddScreen() {
               </>
             )}
             <Pressable accessibilityRole="button" onPress={() => setEditing('new')} hitSlop={6}>
-              <Text style={[type.link, { fontSize: 14 }]}>Know the calories? Enter them yourself</Text>
+              <Line style={[type.link, { fontSize: 14 }]}>{t('Know the calories? Enter them yourself')}</Line>
             </Pressable>
           </View>
         )}
@@ -396,24 +412,27 @@ export default function QuickAddScreen() {
         <ModalFooter onHeight={setFoot}>
           {settings?.tracking && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={[type.small, { fontSize: 13 }]}>{isToday ? 'Today' : 'That day'} after adding</Text>
-              <Text style={[type.small, { fontSize: 13 }]}>
-                <Text style={{ color: color.ink, fontFamily: font.semibold }}>{fmt(eaten + total.kcal)}</Text> /{' '}
-                {fmt(settings.kcalGoal)} kcal
-              </Text>
+              <Line style={[type.small, { fontSize: 13 }]}>
+                {isToday ? t('Today after adding') : t('That day after adding')}
+              </Line>
+              <Line style={[type.small, { fontSize: 13 }]}>
+                {rich(t('*{n}* / {goal} kcal', { n: fmt(eaten + total.kcal), goal: fmt(settings.kcalGoal) }), (s) => (
+                  <Line style={{ color: color.ink, fontFamily: font.semibold }}>{s}</Line>
+                ))}
+              </Line>
             </View>
           )}
           <PrimaryButton
             label={
               saving
                 ? editId
-                  ? 'Saving…'
-                  : 'Adding…'
+                  ? t('Saving…')
+                  : t('Adding…')
                 : editId
-                  ? `Save · ${fmt(total.kcal)} kcal`
+                  ? `${t('Save')} · ${t('{n} kcal', { n: fmt(total.kcal) })}`
                   : items.length
-                    ? `Add to ${SLOT_LABEL[slot]} · ${fmt(total.kcal)} kcal`
-                    : `Add to ${SLOT_LABEL[slot]}`
+                    ? `${t('Add to {meal}', { meal: t(SLOT_LABEL[slot]) })} · ${t('{n} kcal', { n: fmt(total.kcal) })}`
+                    : t('Add to {meal}', { meal: t(SLOT_LABEL[slot]) })
             }
             onPress={save}
             disabled={!canAdd}
@@ -425,17 +444,17 @@ export default function QuickAddScreen() {
               hitSlop={6}
               style={{ alignSelf: 'center' }}
               onPress={() =>
-                Alert.alert('Remove this meal?', 'It comes off the day and its calories with it.', [
-                  { text: 'Keep it', style: 'cancel' },
+                Alert.alert(t('Remove this meal?'), t('It comes off the day and its calories with it.'), [
+                  { text: t('Keep it'), style: 'cancel' },
                   {
-                    text: 'Remove',
+                    text: t('Remove'),
                     style: 'destructive',
                     onPress: () => removeMeal(db, editId).then(() => router.back()),
                   },
                 ])
               }
             >
-              <Text style={[type.link, { color: color.accent }]}>Remove from Meals</Text>
+              <Line style={[type.link, { color: color.accent }]}>{t('Remove from Meals')}</Line>
             </Pressable>
           )}
         </ModalFooter>
@@ -470,8 +489,8 @@ export default function QuickAddScreen() {
 function autoTitle(items: Item[]): string {
   const names = items.map((i) => i.name);
   if (names.length <= 1) return names[0] ?? '';
-  if (names.length === 2) return `${names[0]} & ${names[1]}`;
-  return `${names[0]}, ${names[1]} & ${names.length - 2} more`;
+  if (names.length === 2) return t('{first} & {second}', { first: names[0], second: names[1] });
+  return t('{first}, {second} & {n} more', { first: names[0], second: names[1], n: names.length - 2 });
 }
 
 /** Change one food, or add one with your own numbers. */
@@ -508,43 +527,37 @@ function ItemSheet({
           : { name: '', kcal: '', protein: '', carbs: '', fat: '' },
       );
   }
-  const num = (s: string) => (Number.isFinite(Number(s)) ? Math.max(0, Math.round(Number(s))) : 0);
-  const ok = form.name.trim().length > 0 && num(form.kcal) > 0;
+  const whole = (s: string) => (Number.isFinite(Number(s)) ? Math.max(0, Math.round(Number(s))) : 0);
+  const ok = form.name.trim().length > 0 && whole(form.kcal) > 0;
 
   return (
-    <Sheet visible={item !== null} onClose={onClose} label={isNew ? 'Add an item' : 'Change item'}>
-      <Display size={24}>
-        {isNew ? (
-          'Add an item'
-        ) : (
-          <>
-            Change <Italic>item</Italic>
-          </>
-        )}
+    <Sheet visible={item !== null} onClose={onClose} label={isNew ? t('Add an item') : t('Change item')}>
+      <Display fit size={24}>
+        {isNew ? t('Add an item') : rich(t('Change *item*'), (s) => <Italic>{s}</Italic>)}
       </Display>
       <TextInput
         value={form.name}
         onChangeText={(name) => setForm({ ...form, name })}
-        placeholder="Name, e.g. Banana"
+        placeholder={t('Name, e.g. Banana')}
         placeholderTextColor={color.muted}
-        accessibilityLabel="Name"
+        accessibilityLabel={t('Name')}
         autoFocus={isNew}
         style={styles.sheetInput}
       />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(
           [
-            ['kcal', 'kcal'],
-            ['protein', 'Protein g'],
-            ['carbs', 'Carbs g'],
-            ['fat', 'Fat g'],
+            ['kcal', t('kcal')],
+            ['protein', t('Protein g')],
+            ['carbs', t('Carbs g')],
+            ['fat', t('Fat g')],
           ] as const
         ).map(([k, label]) => (
           <View key={k} style={{ flex: k === 'kcal' ? 1.3 : 1, gap: 4 }}>
-            <Text style={type.small}>{label}</Text>
+            <Line style={type.small}>{label}</Line>
             <TextInput
               value={form[k]}
-              onChangeText={(t) => setForm({ ...form, [k]: t.replace(/[^\d]/g, '').slice(0, 5) })}
+              onChangeText={(v) => setForm({ ...form, [k]: v.replace(/[^\d]/g, '').slice(0, 5) })}
               keyboardType="number-pad"
               accessibilityLabel={label}
               selectTextOnFocus
@@ -554,23 +567,23 @@ function ItemSheet({
         ))}
       </View>
       <PrimaryButton
-        label={isNew ? 'Add' : 'Save'}
+        label={isNew ? t('Add') : t('Save')}
         disabled={!ok}
         style={!ok && { opacity: 0.35 }}
         onPress={() =>
           onSave({
             name: form.name.trim(),
             portion: start?.portion ?? '',
-            kcal: num(form.kcal),
-            protein: num(form.protein),
-            carbs: num(form.carbs),
-            fat: num(form.fat),
+            kcal: whole(form.kcal),
+            protein: whole(form.protein),
+            carbs: whole(form.carbs),
+            fat: whole(form.fat),
           })
         }
       />
       {!isNew && (
         <Pressable accessibilityRole="button" onPress={onRemove} hitSlop={6} style={{ alignSelf: 'center' }}>
-          <Text style={[type.link, { color: color.accent }]}>Remove from this meal</Text>
+          <Line style={[type.link, { color: color.accent }]}>{t('Remove from this meal')}</Line>
         </Pressable>
       )}
     </Sheet>

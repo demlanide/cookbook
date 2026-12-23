@@ -9,11 +9,21 @@ import {
   frame,
   layoutPriority,
   lineLimit,
+  minimumScaleFactor,
   resizable,
   widgetAccentedRenderingMode,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
+
+export type TonightText = {
+  tonight: string;
+  tonightCaps: string;
+  nothing: string;
+  planDinner: string;
+  /** "35 min · 540 kcal"; empty when neither is known. */
+  facts: string;
+};
 
 export type TonightProps = {
   /** Tonight's planned dinner; empty title when nothing is planned. */
@@ -27,6 +37,8 @@ export type TonightProps = {
   tone: string;
   /** Small file:// copy of the photo the widget can read; empty when there is none. */
   image: string;
+  /** Translated by the app; English until it has sent them. */
+  text?: TonightText;
 };
 
 /** Tonight's dinner, opening into cook mode. Widget rules: no hooks, nothing from outside. */
@@ -57,6 +69,15 @@ const TonightWidget = (props: TonightProps, env: WidgetEnvironment) => {
   const facts = [time || null, props.kcal ? `${Math.round(props.kcal)} kcal` : null]
     .filter((x) => x !== null)
     .join(' · ');
+  // Props saved before the app was translated have no texts.
+  const text: TonightText = {
+    tonight: 'Tonight',
+    tonightCaps: 'TONIGHT',
+    nothing: 'Nothing planned',
+    planDinner: 'Plan a dinner',
+    facts,
+    ...props.text,
+  };
 
   if (env.widgetFamily === 'accessoryRectangular') {
     return (
@@ -66,9 +87,11 @@ const TonightWidget = (props: TonightProps, env: WidgetEnvironment) => {
             assetName="Logo"
             modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 20, height: 12 })]}
           />
-          <Text modifiers={[font({ size: 12, weight: 'semibold' })]}>Tonight</Text>
+          <Text modifiers={[font({ size: 12, weight: 'semibold' }), lineLimit(1), minimumScaleFactor(0.6)]}>
+            {text.tonight}
+          </Text>
         </HStack>
-        <Text modifiers={[font({ size: 14 }), lineLimit(2)]}>{planned ? props.title : 'Nothing planned'}</Text>
+        <Text modifiers={[font({ size: 14 }), lineLimit(2)]}>{planned ? props.title : text.nothing}</Text>
       </VStack>
     );
   }
@@ -77,7 +100,16 @@ const TonightWidget = (props: TonightProps, env: WidgetEnvironment) => {
     <VStack alignment="leading" spacing={4} modifiers={[containerBackground(bg, 'widget'), widgetURL(url)]}>
       <HStack spacing={6}>
         {logo}
-        <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(accent)]}>TONIGHT</Text>
+        <Text
+          modifiers={[
+            font({ size: 11, weight: 'semibold' }),
+            foregroundStyle(accent),
+            lineLimit(1),
+            minimumScaleFactor(0.6),
+          ]}
+        >
+          {text.tonightCaps}
+        </Text>
         <Spacer />
       </HStack>
       {planned ? (
@@ -102,15 +134,30 @@ const TonightWidget = (props: TonightProps, env: WidgetEnvironment) => {
           >
             {props.title}
           </Text>
-          {facts ? <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>{facts}</Text> : null}
+          {text.facts ? (
+            <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+              {text.facts}
+            </Text>
+          ) : null}
         </>
       ) : (
         <>
           <Spacer />
-          <Text modifiers={[font({ design: 'serif', size: 19 }), foregroundStyle(ink)]}>Nothing planned</Text>
+          <Text
+            modifiers={[
+              font({ design: 'serif', size: 19 }),
+              foregroundStyle(ink),
+              lineLimit(1),
+              minimumScaleFactor(0.6),
+            ]}
+          >
+            {text.nothing}
+          </Text>
           <HStack spacing={4}>
             <Image systemName="plus" size={10} color={muted} />
-            <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>Plan a dinner</Text>
+            <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+              {text.planDinner}
+            </Text>
           </HStack>
         </>
       )}

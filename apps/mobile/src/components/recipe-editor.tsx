@@ -12,6 +12,7 @@ import { RecipeArt } from '@/components/recipe-art';
 import { Eyebrow } from '@/components/ui';
 import { listCollections } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
+import { t } from '@/i18n';
 import { LimitSheet } from '@/components/limit-sheet';
 import { estimateNutrition } from '@/lib/api';
 import { useRemote } from '@/lib/discover';
@@ -19,8 +20,9 @@ import { fetchPlan } from '@/lib/plan';
 import { buildDraft } from '@/lib/editor-draft';
 import { pickPhoto } from '@/lib/photos';
 import { color, font, type } from '@/theme';
+import { Line } from './line';
 
-type IngRow = { key: number; amount: string; name: string; estimated?: boolean };
+type IngRow = { key: number; amount: string; name: string; estimated?: boolean; known?: Ingredient };
 type StepRow = { key: number; text: string; original: Step | null };
 
 export type EditorResult = {
@@ -37,7 +39,7 @@ const key = () => ++keySeq;
 
 function toIngRow(i: Ingredient): IngRow {
   const amount = i.quantity === null ? i.unit : `${formatQuantity(i.quantity)}${i.unit ? ` ${i.unit}` : ''}`;
-  return { key: key(), amount, name: i.name, estimated: i.estimated };
+  return { key: key(), amount, name: i.name, estimated: i.estimated, known: i };
 }
 
 /**
@@ -128,13 +130,14 @@ export function RecipeEditor({
 
   const save = async () => {
     const built = buildDraft({ title, minutes, servings, ingredients: ings, steps, sourceUrl }, initial);
-    if (!built.ok) return setError(built.error);
+    if (!built.ok) return setError(t(built.error));
     const { draft } = built;
     setError(null);
     setSaving(true);
     try {
       let nutrition: Nutrition | null = manualTouched ? fromManual(manual, initial.nutrition) : initial.nutrition;
       let nutritionMissing = false;
+      let ingredients = draft.ingredients;
       if (recalc && draft.ingredients.length && !(await ai.ensure())) {
         // "Not now": the AI switch goes off and they stay here, free to type the numbers in.
         setRecalc(false);
@@ -142,8 +145,13 @@ export function RecipeEditor({
       }
       if (recalc && draft.ingredients.length) {
         const estimate = await estimateNutrition({ title: draft.title, servings, ingredients: draft.ingredients });
-        if (estimate.ok) nutrition = estimate.nutrition;
-        else if (estimate.error === 'limit') {
+        if (estimate.ok) {
+          nutrition = estimate.nutrition;
+          ingredients = ingredients.map((i, at) => {
+            const en = estimate.english?.[at]?.trim();
+            return en && en.toLowerCase() !== i.name.toLowerCase() ? { ...i, en } : i;
+          });
+        } else if (estimate.error === 'limit') {
           // Out of free AI uses: stay here, so they can type the numbers in or go Premium.
           setRecalc(false);
           setLimit({ limit: estimate.limit ?? 10, resetsAt: estimate.resetsAt ?? new Date().toISOString() });
@@ -151,7 +159,7 @@ export function RecipeEditor({
         } else nutritionMissing = true;
       }
       await onSave({
-        draft: { ...draft, nutrition },
+        draft: { ...draft, ingredients, nutrition },
         coverUri: coverChanged ? (cover ?? undefined) : undefined,
         collectionIds: [...picked],
         nutritionMissing,
@@ -167,9 +175,15 @@ export function RecipeEditor({
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ModalBar
         title={heading}
-        left={[cross(onCancel, 'Cancel')]}
+        left={[cross(onCancel, t('Cancel'))]}
         right={[
-          { label: saving ? 'Saving…' : saveLabel, symbol: 'checkmark', main: true, disabled: saving, onPress: save },
+          {
+            label: saving ? t('Saving…') : saveLabel,
+            symbol: 'checkmark',
+            main: true,
+            disabled: saving,
+            onPress: save,
+          },
         ]}
       />
       <ModalScroll under={insets.bottom} contentContainerStyle={{ gap: 20 }}>
@@ -183,72 +197,72 @@ export function RecipeEditor({
         <View style={styles.coverRow}>
           <RecipeArt imageUri={cover} tone={tone} style={styles.cover} />
           <Pressable accessibilityRole="button" onPress={changeCover} style={styles.pill}>
-            <Text style={styles.pillText}>{cover ? 'Change photo' : 'Add a photo'}</Text>
+            <Line style={styles.pillText}>{cover ? t('Change photo') : t('Add a photo')}</Line>
           </Pressable>
         </View>
 
-        <Field label="Title">
+        <Field label={t('Title')}>
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder="e.g. Grandma’s lemon cake"
+            placeholder={t('e.g. Grandma’s lemon cake')}
             placeholderTextColor={color.muted}
             multiline
             style={[styles.input, styles.titleInput]}
-            accessibilityLabel="Title"
+            accessibilityLabel={t('Title')}
           />
         </Field>
 
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Field label="Total time, min" style={{ flex: 1 }}>
+          <Field label={t('Total time, min')} style={{ flex: 1 }}>
             <TextInput
               value={minutes}
-              onChangeText={(t) => setMinutes(t.replace(/[^\d]/g, ''))}
+              onChangeText={(v) => setMinutes(v.replace(/[^\d]/g, ''))}
               keyboardType="number-pad"
               placeholder="30"
               placeholderTextColor={color.muted}
               style={styles.input}
-              accessibilityLabel="Total time in minutes"
+              accessibilityLabel={t('Total time in minutes')}
             />
           </Field>
-          <Field label="Servings" style={{ flex: 1 }}>
+          <Field label={t('Servings')} style={{ flex: 1 }}>
             <View style={styles.stepper}>
               <StepBtn
                 label="−"
-                a11y="Fewer servings"
+                a11y={t('Fewer servings')}
                 onPress={() => (setServings((s) => Math.max(1, s - 1)), markAmountsChanged())}
               />
               <Text style={styles.stepperValue}>{servings}</Text>
               <StepBtn
                 label="+"
-                a11y="More servings"
+                a11y={t('More servings')}
                 onPress={() => (setServings((s) => Math.min(50, s + 1)), markAmountsChanged())}
               />
             </View>
           </Field>
         </View>
 
-        <Section title="Ingredients" hint="Amount first: 1½ cup, 200 g, to taste">
+        <Section title={t('Ingredients')} hint={t('Amount first: 1½ cup, 200 g, to taste')}>
           {ings.map((r, i) => (
             <View key={r.key} style={styles.ingRow}>
               <TextInput
                 value={r.amount}
-                onChangeText={(t) => updateIng(r.key, { amount: t })}
-                placeholder="1 cup"
+                onChangeText={(v) => updateIng(r.key, { amount: v })}
+                placeholder={t('1 cup')}
                 placeholderTextColor={color.muted}
                 style={[styles.input, styles.amount]}
-                accessibilityLabel={`Ingredient ${i + 1} amount`}
+                accessibilityLabel={t('Ingredient {n} amount', { n: i + 1 })}
               />
               <TextInput
                 value={r.name}
-                onChangeText={(t) => updateIng(r.key, { name: t })}
-                placeholder="Ingredient"
+                onChangeText={(v) => updateIng(r.key, { name: v })}
+                placeholder={t('Ingredient')}
                 placeholderTextColor={color.muted}
                 style={[styles.input, { flex: 1 }]}
-                accessibilityLabel={`Ingredient ${i + 1}`}
+                accessibilityLabel={t('Ingredient {n}', { n: i + 1 })}
               />
               <RemoveBtn
-                a11y={`Remove ingredient ${i + 1}`}
+                a11y={t('Remove ingredient {n}', { n: i + 1 })}
                 onPress={() => {
                   setIngs((rows) => rows.filter((x) => x.key !== r.key));
                   markAmountsChanged();
@@ -257,32 +271,32 @@ export function RecipeEditor({
             </View>
           ))}
           <AddBtn
-            label="Add ingredient"
+            label={t('Add ingredient')}
             onPress={() => setIngs((rows) => [...rows, { key: key(), amount: '', name: '' }])}
           />
         </Section>
 
-        <Section title="Method" hint="Times like “bake 20 min” become timers in cook mode">
+        <Section title={t('Method')} hint={t('Times like “bake 20 min” become timers in cook mode')}>
           {steps.map((r, i) => (
             <View key={r.key} style={styles.stepRow}>
               <Text style={styles.stepNum}>{i + 1}</Text>
               <TextInput
                 value={r.text}
-                onChangeText={(t) => updateStep(r.key, t)}
-                placeholder="What to do"
+                onChangeText={(v) => updateStep(r.key, v)}
+                placeholder={t('What to do')}
                 placeholderTextColor={color.muted}
                 multiline
                 style={[styles.input, styles.stepInput]}
-                accessibilityLabel={`Step ${i + 1}`}
+                accessibilityLabel={t('Step {n}', { n: i + 1 })}
               />
               <RemoveBtn
-                a11y={`Remove step ${i + 1}`}
+                a11y={t('Remove step {n}', { n: i + 1 })}
                 onPress={() => setSteps((rows) => rows.filter((x) => x.key !== r.key))}
               />
             </View>
           ))}
           <AddBtn
-            label="Add step"
+            label={t('Add step')}
             onPress={() => setSteps((rows) => [...rows, { key: key(), text: '', original: null }])}
           />
         </Section>
@@ -298,36 +312,36 @@ export function RecipeEditor({
               return next;
             })
           }
-          label="Collections"
+          label={t('Collections')}
         />
 
         <View style={{ gap: 12 }}>
           <View style={styles.switchRow}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={type.bodyMedium}>{n ? 'Recount nutrition with AI' : 'Count nutrition with AI'}</Text>
-              <Text style={type.small}>
+              <Line style={type.bodyMedium}>{n ? t('Recount nutrition with AI') : t('Count nutrition with AI')}</Line>
+              <Line style={type.small}>
                 {unlimited || !plan?.importLimit
-                  ? 'Estimated from your ingredients'
-                  : `Uses 1 of your free AI uses · ${Math.max(0, plan.importLimit - plan.importsUsed)} left this month`}
-              </Text>
+                  ? t('Estimated from your ingredients')
+                  : `${t('Uses 1 of your free AI uses')} · ${t('{n} left this month', { n: Math.max(0, plan.importLimit - plan.importsUsed) })}`}
+              </Line>
             </View>
             <Switch
               value={recalc}
               onValueChange={setRecalc}
               trackColor={{ true: color.ink, false: '#D8D7D2' }}
-              accessibilityLabel="Count nutrition with AI"
+              accessibilityLabel={t('Count nutrition with AI')}
             />
           </View>
           {!recalc && (
             <View style={{ gap: 6 }}>
-              <Eyebrow>Per serving, if you know it</Eyebrow>
+              <Eyebrow>{t('Per serving, if you know it')}</Eyebrow>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {MANUAL_FIELDS.map(([k, label]) => (
                   <View key={k} style={{ flex: 1, gap: 4 }}>
                     <TextInput
                       value={manual[k]}
                       onChangeText={(v) => {
-                        setManual((m) => ({ ...m, [k]: v.replace(/[^0-9.]/g, '') }));
+                        setManual((m) => ({ ...m, [k]: v.replace(',', '.').replace(/[^0-9.]/g, '') }));
                         setManualTouched(true);
                       }}
                       keyboardType="decimal-pad"
@@ -336,7 +350,7 @@ export function RecipeEditor({
                       accessibilityLabel={label}
                       style={[styles.input, { textAlign: 'center', paddingHorizontal: 6 }]}
                     />
-                    <Text style={[type.small, { textAlign: 'center', fontSize: 11 }]}>{label}</Text>
+                    <Line style={[type.small, { textAlign: 'center', fontSize: 11 }]}>{label}</Line>
                   </View>
                 ))}
               </View>
@@ -344,7 +358,7 @@ export function RecipeEditor({
           )}
         </View>
 
-        <Field label="Original link (optional)">
+        <Field label={t('Original link (optional)')}>
           <TextInput
             value={sourceUrl}
             onChangeText={setSourceUrl}
@@ -354,7 +368,7 @@ export function RecipeEditor({
             autoCorrect={false}
             keyboardType="url"
             style={styles.input}
-            accessibilityLabel="Original link"
+            accessibilityLabel={t('Original link')}
           />
         </Field>
       </ModalScroll>
@@ -371,10 +385,10 @@ export function RecipeEditor({
 
 type Manual = Record<'kcal' | 'protein' | 'carbs' | 'fat', string>;
 const MANUAL_FIELDS: [keyof Manual, string][] = [
-  ['kcal', 'kcal'],
-  ['protein', 'Protein, g'],
-  ['carbs', 'Carbs, g'],
-  ['fat', 'Fat, g'],
+  ['kcal', t('kcal')],
+  ['protein', t('Protein, g')],
+  ['carbs', t('Carbs, g')],
+  ['fat', t('Fat, g')],
 ];
 
 function toManual(n: Nutrition | null): Manual {
@@ -423,7 +437,7 @@ function Section({ title, hint, children }: { title: string; hint: string; child
 function StepBtn({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={styles.stepBtn}>
-      <Text style={{ fontFamily: font.body, fontSize: 20, color: color.ink }}>{label}</Text>
+      <Line style={{ fontFamily: font.body, fontSize: 20, color: color.ink }}>{label}</Line>
     </Pressable>
   );
 }
@@ -440,7 +454,7 @@ function AddBtn({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.add}>
       <Plus size={14} />
-      <Text style={styles.addText}>{label}</Text>
+      <Line style={styles.addText}>{label}</Line>
     </Pressable>
   );
 }

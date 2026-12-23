@@ -7,6 +7,7 @@ import {
   frame,
   gaugeStyle,
   lineLimit,
+  minimumScaleFactor,
   monospacedDigit,
   resizable,
   tint,
@@ -15,7 +16,7 @@ import {
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type TodayMeal = {
-  /** "Breakfast". */
+  /** "BREAKFAST". */
   slot: string;
   /** What's planned or eaten there; empty when nothing. */
   name: string;
@@ -24,14 +25,20 @@ export type TodayMeal = {
   eaten: boolean;
 };
 
+export type TodayText = { kcalLeft: string; meals: string };
+
 export type TodayProps = {
   day: string;
-  /** "Friday". */
+  /** "FRIDAY". */
   weekday: string;
   eaten: number;
   goal: number;
   tracking: boolean;
   meals: TodayMeal[];
+  /** Language for the numbers. */
+  locale?: string;
+  /** Translated by the app; English until it has sent them. */
+  text?: TodayText;
 };
 
 /** The day at a glance: calories left and the four meals, eaten and planned. Widget rules apply. */
@@ -53,7 +60,9 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
       ]}
     />
   );
-  const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+  const fmt = (n: number) => Math.round(n).toLocaleString(props.locale ?? 'en-US');
+  // Props saved before the app was translated have no texts.
+  const text: TodayText = { kcalLeft: 'kcal left', meals: 'Meals', ...props.text };
   const left = Math.max(0, props.goal - props.eaten);
   const ratio = props.goal > 0 ? Math.min(1, props.eaten / props.goal) : 0;
   return (
@@ -61,7 +70,14 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
       <VStack alignment="leading" spacing={4} modifiers={[frame({ width: 104, alignment: 'leading' })]}>
         <HStack spacing={5}>
           {logo}
-          <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(muted), lineLimit(1)]}>
+          <Text
+            modifiers={[
+              font({ size: 10, weight: 'semibold' }),
+              foregroundStyle(muted),
+              lineLimit(1),
+              minimumScaleFactor(0.6),
+            ]}
+          >
             {props.weekday.toUpperCase()}
           </Text>
         </HStack>
@@ -79,22 +95,46 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
               <Text> </Text>
             </Gauge>
             <Text
-              modifiers={[font({ design: 'serif', size: 22 }), monospacedDigit(), foregroundStyle(ink), lineLimit(1)]}
+              modifiers={[
+                font({ design: 'serif', size: 22 }),
+                monospacedDigit(),
+                foregroundStyle(ink),
+                lineLimit(1),
+                minimumScaleFactor(0.6),
+              ]}
             >
               {fmt(left)}
             </Text>
-            <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>kcal left</Text>
+            <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+              {text.kcalLeft}
+            </Text>
           </>
         ) : (
-          <Text modifiers={[font({ design: 'serif', size: 20 }), foregroundStyle(ink)]}>Meals</Text>
+          <Text
+            modifiers={[
+              font({ design: 'serif', size: 20 }),
+              foregroundStyle(ink),
+              lineLimit(1),
+              minimumScaleFactor(0.6),
+            ]}
+          >
+            {text.meals}
+          </Text>
         )}
       </VStack>
       <VStack alignment="leading" spacing={6}>
-        {props.meals.map((m) => (
-          <HStack key={m.slot} spacing={6}>
+        {props.meals.map((m, i) => (
+          <HStack key={i} spacing={6}>
             <Image systemName={m.eaten ? 'checkmark.circle.fill' : 'circle'} size={12} color={m.eaten ? ink : muted} />
             <VStack alignment="leading" spacing={0}>
-              <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(muted)]}>
+              <Text
+                modifiers={[
+                  font({ size: 10, weight: 'semibold' }),
+                  foregroundStyle(muted),
+                  lineLimit(1),
+                  minimumScaleFactor(0.6),
+                ]}
+              >
                 {m.slot.toUpperCase()}
               </Text>
               <Text modifiers={[font({ size: 13 }), foregroundStyle(m.name ? ink : muted), lineLimit(1)]}>
@@ -103,7 +143,17 @@ const TodayWidget = (props: TodayProps, env: WidgetEnvironment) => {
             </VStack>
             <Spacer />
             {m.kcal > 0 ? (
-              <Text modifiers={[font({ size: 11 }), monospacedDigit(), foregroundStyle(muted)]}>{fmt(m.kcal)}</Text>
+              <Text
+                modifiers={[
+                  font({ size: 11 }),
+                  monospacedDigit(),
+                  foregroundStyle(muted),
+                  lineLimit(1),
+                  minimumScaleFactor(0.6),
+                ]}
+              >
+                {fmt(m.kcal)}
+              </Text>
             ) : null}
           </HStack>
         ))}

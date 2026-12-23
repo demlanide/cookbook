@@ -72,6 +72,7 @@
           "image": "./assets/brand/widget-logo.png"
         }
       ],
+      "./plugins/with-widget-names",
       [
         "expo-widgets",
         {
@@ -177,11 +178,83 @@
         }
       ],
       "./plugins/with-release-signing",
-      "expo-localization"
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "es",
+              "pt-BR",
+              "fr",
+              "de",
+              "it",
+              "nl",
+              "sv",
+              "da",
+              "nb",
+              "fi",
+              "pl",
+              "cs",
+              "tr",
+              "ru",
+              "uk",
+              "ja",
+              "ko",
+              "zh-Hans",
+              "zh-Hant"
+            ],
+            "android": [
+              "en",
+              "es",
+              "pt-BR",
+              "fr",
+              "de",
+              "it",
+              "nl",
+              "sv",
+              "da",
+              "nb",
+              "fi",
+              "pl",
+              "cs",
+              "tr",
+              "ru",
+              "uk",
+              "ja",
+              "ko",
+              "zh-Hans",
+              "zh-Hant"
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "en": "./assets/native-texts/en.json",
+      "es": "./assets/native-texts/es.json",
+      "pt-BR": "./assets/native-texts/pt-BR.json",
+      "fr": "./assets/native-texts/fr.json",
+      "de": "./assets/native-texts/de.json",
+      "it": "./assets/native-texts/it.json",
+      "nl": "./assets/native-texts/nl.json",
+      "sv": "./assets/native-texts/sv.json",
+      "da": "./assets/native-texts/da.json",
+      "nb": "./assets/native-texts/nb.json",
+      "fi": "./assets/native-texts/fi.json",
+      "pl": "./assets/native-texts/pl.json",
+      "cs": "./assets/native-texts/cs.json",
+      "tr": "./assets/native-texts/tr.json",
+      "ru": "./assets/native-texts/ru.json",
+      "uk": "./assets/native-texts/uk.json",
+      "ja": "./assets/native-texts/ja.json",
+      "ko": "./assets/native-texts/ko.json",
+      "zh-Hans": "./assets/native-texts/zh-Hans.json",
+      "zh-Hant": "./assets/native-texts/zh-Hant.json"
     }
   }
 }

@@ -408,6 +408,12 @@ export const ingredientLine = (i: Ingredient) =>
 /** A hand edit: the old content becomes a version, rcp_id stays. */
 export function editRecipe(db: Db, admin: Admin, rcpId: string, edit: RecipeEdit): RecipeRow {
   const before = mustFind(db, rcpId);
+  // The form shows names only; an ingredient whose name stays keeps the English one behind it.
+  const english = new Map((JSON.parse(before.ingredients) as Ingredient[]).map((i) => [i.name, i.en]));
+  const ingredients = edit.ingredients.map((i) => {
+    const en = i.en ?? english.get(i.name);
+    return en ? { ...i, en } : i;
+  });
   if (!edit.title.trim()) throw new RecipeActionError('A recipe needs a title');
   snapshotVersion(db, before.id, 'edit', admin.id);
   db.prepare(
@@ -417,7 +423,7 @@ export function editRecipe(db: Db, admin: Admin, rcpId: string, edit: RecipeEdit
     edit.title.trim(),
     Math.max(1, Math.round(edit.servings) || 1),
     edit.totalMinutes,
-    JSON.stringify(edit.ingredients),
+    JSON.stringify(ingredients),
     JSON.stringify(edit.steps),
     edit.nutrition ? JSON.stringify(edit.nutrition) : null,
     nowIso(),

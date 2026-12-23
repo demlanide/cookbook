@@ -16,11 +16,15 @@ import { portionOf, productCode, type Product } from '@dinnershelf/shared';
 
 import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Chip, Display, Eyebrow, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
+import { num, rich, t } from '@/i18n';
 import { findProduct } from '@/lib/api';
 import { finishScan, openNewPack } from '@/lib/quick-start';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const fmt = (n: number) => num(Math.round(n));
+
+const inUnit = (n: number, unit: Product['unit']) => (unit === 'g' ? t('{n} g', { n }) : t('{n} ml', { n }));
 
 type Phase =
   | { kind: 'scanning' }
@@ -82,10 +86,10 @@ export default function ScanScreen() {
         kind: 'problem',
         text:
           res.error === 'offline'
-            ? 'You’re offline. Scan it again when you’re back.'
+            ? t('You’re offline. Scan it again when you’re back.')
             : res.error === 'limit'
-              ? 'That’s a lot of packs for one day. Try again tomorrow.'
-              : 'Couldn’t look that one up. Try again in a moment.',
+              ? t('That’s a lot of packs for one day. Try again tomorrow.')
+              : t('Couldn’t look that one up. Try again in a moment.'),
       });
     }
   };
@@ -103,18 +107,18 @@ export default function ScanScreen() {
   const sizes: [string, number][] = product
     ? [
         ...(product.serving
-          ? [[`1 serving · ${product.serving} ${product.unit}`, product.serving] as [string, number]]
+          ? [[`${t('1 serving')} · ${inUnit(product.serving, product.unit)}`, product.serving] as [string, number]]
           : []),
-        ...(product.serving === 100 ? [] : [[`100 ${product.unit}`, 100] as [string, number]]),
+        ...(product.serving === 100 ? [] : [[inUnit(100, product.unit), 100] as [string, number]]),
         ...(product.pack && product.pack !== product.serving
-          ? [[`Whole pack · ${product.pack} ${product.unit}`, product.pack] as [string, number]]
+          ? [[`${t('Whole pack')} · ${inUnit(product.pack, product.unit)}`, product.pack] as [string, number]]
           : []),
       ]
     : [];
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ModalBar title={product ? 'How much?' : 'Scan a barcode'} />
+      <ModalBar title={product ? t('How much?') : t('Scan a barcode')} />
       {/* The padding for the keyboard doesn't move what's pinned to the bottom, so that is one level deeper. */}
       <View style={{ flex: 1 }}>
         <ModalScroll under={foot}>
@@ -125,49 +129,49 @@ export default function ScanScreen() {
                 <Display size={32}>{product.name}</Display>
               </View>
               <View style={styles.sizes}>
-                {sizes.map(([label, n]) => (
-                  <Chip
-                    key={label}
-                    size={40}
-                    label={label}
-                    selected={eaten === n}
-                    onPress={() => setAmount(String(n))}
-                  />
+                {sizes.map(([label, n], i) => (
+                  <Chip key={i} size={40} label={label} selected={eaten === n} onPress={() => setAmount(String(n))} />
                 ))}
               </View>
               <View style={styles.amount}>
                 <TextInput
                   value={amount}
-                  onChangeText={(t) => setAmount(t.replace(/[^\d.,]/g, '').slice(0, 6))}
+                  onChangeText={(v) => setAmount(v.replace(/[^\d.,]/g, '').slice(0, 6))}
                   keyboardType="decimal-pad"
                   selectTextOnFocus
-                  accessibilityLabel={`Amount in ${product.unit === 'g' ? 'grams' : 'milliliters'}`}
+                  accessibilityLabel={product.unit === 'g' ? t('Amount in grams') : t('Amount in milliliters')}
                   style={styles.amountInput}
                 />
-                <Text style={[type.body, { color: color.muted }]}>{product.unit}</Text>
+                <Line style={[type.body, { color: color.muted }]}>{product.unit === 'g' ? t('g') : t('ml')}</Line>
               </View>
               <View style={styles.totals}>
-                <Text style={styles.kcal}>
-                  {fmt(food?.kcal ?? 0)} <Text style={type.small}>kcal</Text>
-                </Text>
-                <Text style={type.small}>
-                  Protein {food?.protein ?? 0} g · Carbs {food?.carbs ?? 0} g · Fat {food?.fat ?? 0} g
-                </Text>
+                <Line style={styles.kcal}>
+                  {rich(t('{n} *kcal*', { n: fmt(food?.kcal ?? 0) }), (s) => (
+                    <Line style={type.small}>{s}</Line>
+                  ))}
+                </Line>
+                <Line style={type.small}>
+                  {t('Protein {protein} g · Carbs {carbs} g · Fat {fat} g', {
+                    protein: food?.protein ?? 0,
+                    carbs: food?.carbs ?? 0,
+                    fat: food?.fat ?? 0,
+                  })}
+                </Line>
               </View>
               {product.source === 'label' ? (
-                <Text style={type.small}>Added in Dinner Shelf from the pack’s label.</Text>
+                <Line style={type.small}>{t('Added in Dinner Shelf from the pack’s label.')}</Line>
               ) : (
-                <Text style={type.small}>
-                  From{' '}
-                  <Text
-                    accessibilityRole="link"
-                    style={{ textDecorationLine: 'underline' }}
-                    onPress={() => Linking.openURL(`https://world.openfoodfacts.org/product/${product.code}`)}
-                  >
-                    Open Food Facts
-                  </Text>
-                  , filled in by its users.
-                </Text>
+                <Line style={type.small}>
+                  {rich(t('From *Open Food Facts*, filled in by its users.'), (s) => (
+                    <Line
+                      accessibilityRole="link"
+                      style={{ textDecorationLine: 'underline' }}
+                      onPress={() => Linking.openURL(`https://world.openfoodfacts.org/product/${product.code}`)}
+                    >
+                      {s}
+                    </Line>
+                  ))}
+                </Line>
               )}
               <Pressable
                 accessibilityRole="button"
@@ -175,7 +179,7 @@ export default function ScanScreen() {
                 onPress={() => openNewPack({ code: product.code, product, onSaved: show })}
                 style={{ alignSelf: 'flex-start' }}
               >
-                <Text style={type.link}>Not what the label says? Fix it</Text>
+                <Line style={type.link}>{t('Not what the label says? Fix it')}</Line>
               </Pressable>
             </>
           ) : (
@@ -198,18 +202,18 @@ export default function ScanScreen() {
                       source={{ uri: still }}
                       style={StyleSheet.absoluteFill}
                       contentFit="cover"
-                      accessibilityLabel="The barcode you scanned"
+                      accessibilityLabel={t('The barcode you scanned')}
                     />
                   )}
                   {phase.kind === 'looking' ? (
                     <ActivityIndicator color={color.onInk} />
                   ) : phase.kind === 'scanning' && permission && !permission.granted && !canAsk ? (
                     <View style={styles.denied}>
-                      <Text style={[type.body, { color: color.onInk, textAlign: 'center' }]}>
-                        The camera is off for Dinner Shelf.
-                      </Text>
+                      <Line style={[type.body, { color: color.onInk, textAlign: 'center' }]}>
+                        {t('The camera is off for Dinner Shelf.')}
+                      </Line>
                       <Pressable accessibilityRole="button" hitSlop={8} onPress={() => Linking.openSettings()}>
-                        <Text style={[type.link, { color: color.onInk }]}>Turn it on in Settings</Text>
+                        <Line style={[type.link, { color: color.onInk }]}>{t('Turn it on in Settings')}</Line>
                       </Pressable>
                     </View>
                   ) : (
@@ -219,26 +223,20 @@ export default function ScanScreen() {
               )}
               {phase.kind === 'unknown' ? (
                 <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>
-                  <Display size={26}>
-                    {phase.name ?? (
-                      <>
-                        Not one we <Italic>know</Italic>
-                      </>
-                    )}
-                  </Display>
+                  <Display size={26}>{phase.name ?? rich(t('Not one we *know*'), (s) => <Italic>{s}</Italic>)}</Display>
                   <Text style={[type.body, { color: color.body, lineHeight: 22 }]}>
                     {phase.name
-                      ? 'Its calories aren’t in the database yet. Add them once and the next scan finds them.'
-                      : 'This pack isn’t in the database yet. Add it once and the next scan finds it.'}
+                      ? t('Its calories aren’t in the database yet. Add them once and the next scan finds them.')
+                      : t('This pack isn’t in the database yet. Add it once and the next scan finds it.')}
                   </Text>
-                  <SecondaryButton label="Scan another" onPress={again} />
+                  <SecondaryButton label={t('Scan another')} onPress={again} />
                   <Pressable
                     accessibilityRole="button"
                     hitSlop={8}
                     onPress={() => finishScan({ kind: 'own' })}
                     style={{ alignSelf: 'center', paddingVertical: 6 }}
                   >
-                    <Text style={type.link}>Just log it this once</Text>
+                    <Line style={type.link}>{t('Just log it this once')}</Line>
                   </Pressable>
                 </View>
               ) : phase.kind === 'problem' ? (
@@ -247,17 +245,17 @@ export default function ScanScreen() {
                 </Text>
               ) : (
                 <View style={{ gap: 8 }}>
-                  <Text style={type.small}>Or type the digits under the bars</Text>
+                  <Line style={type.small}>{t('Or type the digits under the bars')}</Line>
                   <TextInput
                     value={digits}
-                    onChangeText={(t) => {
-                      const next = t.replace(/\D/g, '').slice(0, 14);
+                    onChangeText={(v) => {
+                      const next = v.replace(/\D/g, '').slice(0, 14);
                       setDigits(next);
                     }}
                     keyboardType="number-pad"
                     placeholder="0 12345 67890 5"
                     placeholderTextColor={color.muted}
-                    accessibilityLabel="Barcode digits"
+                    accessibilityLabel={t('Barcode digits')}
                     style={styles.digits}
                   />
                 </View>
@@ -269,7 +267,7 @@ export default function ScanScreen() {
           {product ? (
             <>
               <PrimaryButton
-                label={food ? `Add · ${fmt(food.kcal)} kcal` : 'Add'}
+                label={food ? `${t('Add')} · ${t('{n} kcal', { n: fmt(food.kcal) })}` : t('Add')}
                 disabled={!food}
                 style={!food && { opacity: 0.4 }}
                 onPress={() => {
@@ -277,19 +275,19 @@ export default function ScanScreen() {
                 }}
               />
               <Pressable accessibilityRole="button" hitSlop={8} onPress={again} style={{ alignSelf: 'center' }}>
-                <Text style={type.link}>Scan another instead</Text>
+                <Line style={type.link}>{t('Scan another instead')}</Line>
               </Pressable>
             </>
           ) : phase.kind === 'unknown' ? (
             <PrimaryButton
-              label="Add this product"
+              label={t('Add this product')}
               onPress={() => openNewPack({ code: phase.code, name: phase.name, onSaved: show })}
             />
           ) : phase.kind === 'problem' ? (
-            <PrimaryButton label="Try again" onPress={again} />
+            <PrimaryButton label={t('Try again')} onPress={again} />
           ) : (
             <PrimaryButton
-              label={phase.kind === 'looking' ? 'Looking it up…' : 'Look it up'}
+              label={phase.kind === 'looking' ? t('Looking it up…') : t('Look it up')}
               disabled={phase.kind === 'looking' || !productCode(digits)}
               style={!productCode(digits) && { opacity: 0.4 }}
               onPress={() => void look(digits)}

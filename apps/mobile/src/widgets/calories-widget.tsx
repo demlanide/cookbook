@@ -7,6 +7,7 @@ import {
   frame,
   gaugeStyle,
   lineLimit,
+  minimumScaleFactor,
   monospacedDigit,
   padding,
   resizable,
@@ -15,6 +16,18 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
+export type CaloriesText = {
+  today: string;
+  /** "1,240 kcal left", for the one-line widget. */
+  inline: string;
+  kcal: string;
+  kcalLeft: string;
+  logMeal: string;
+  /** "760 of 2,000 eaten". */
+  eaten: string;
+  tapPlus: string;
+};
+
 export type CaloriesProps = {
   /** "YYYY-MM-DD" these numbers are for. */
   day: string;
@@ -22,6 +35,10 @@ export type CaloriesProps = {
   goal: number;
   /** Calorie tracking is on (Profile › Daily goals). */
   tracking: boolean;
+  /** Language for the numbers. */
+  locale?: string;
+  /** Translated by the app; English until it has sent them. */
+  text?: CaloriesText;
 };
 
 /**
@@ -48,15 +65,22 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
   );
   const left = Math.max(0, props.goal - props.eaten);
   const over = props.eaten > props.goal;
-  const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+  const fmt = (n: number) => Math.round(n).toLocaleString(props.locale ?? 'en-US');
+  // Props saved before the app was translated have no texts.
+  const text: CaloriesText = {
+    today: 'TODAY',
+    inline: `${fmt(left)} kcal left`,
+    kcal: 'kcal',
+    kcalLeft: 'kcal left',
+    logMeal: 'Log a meal',
+    eaten: `${fmt(props.eaten)} of ${fmt(props.goal)} eaten`,
+    tapPlus: 'Tap + to add what you ate',
+    ...props.text,
+  };
   const ratio = props.goal > 0 ? Math.min(1, props.eaten / props.goal) : 0;
 
   if (env.widgetFamily === 'accessoryInline') {
-    return (
-      <Text modifiers={[widgetURL('dinnershelf://meals')]}>
-        {props.tracking ? `${fmt(left)} kcal left` : 'Dinner Shelf'}
-      </Text>
-    );
+    return <Text modifiers={[widgetURL('dinnershelf://meals')]}>{props.tracking ? text.inline : 'Dinner Shelf'}</Text>;
   }
   if (env.widgetFamily === 'accessoryCircular') {
     return (
@@ -64,10 +88,19 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
         value={ratio}
         modifiers={[gaugeStyle('circularCapacity'), widgetURL('dinnershelf://meals')]}
         currentValueLabel={
-          <Text modifiers={[font({ size: 12, weight: 'semibold' }), monospacedDigit()]}>{fmt(left)}</Text>
+          <Text
+            modifiers={[
+              font({ size: 12, weight: 'semibold' }),
+              monospacedDigit(),
+              lineLimit(1),
+              minimumScaleFactor(0.6),
+            ]}
+          >
+            {fmt(left)}
+          </Text>
         }
       >
-        <Text>kcal</Text>
+        <Text>{text.kcal}</Text>
       </Gauge>
     );
   }
@@ -80,7 +113,16 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
     >
       <HStack spacing={6}>
         {logo}
-        <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(muted)]}>TODAY</Text>
+        <Text
+          modifiers={[
+            font({ size: 11, weight: 'semibold' }),
+            foregroundStyle(muted),
+            lineLimit(1),
+            minimumScaleFactor(0.6),
+          ]}
+        >
+          {text.today}
+        </Text>
         <Spacer />
         <Link destination="dinnershelf://meals/quick">
           <ZStack modifiers={[frame({ width: 26, height: 26 })]}>
@@ -99,18 +141,38 @@ const CaloriesWidget = (props: CaloriesProps, env: WidgetEnvironment) => {
           </Gauge>
           <VStack alignment="leading" spacing={0}>
             <Text
-              modifiers={[font({ design: 'serif', size: 26 }), monospacedDigit(), foregroundStyle(ink), lineLimit(1)]}
+              modifiers={[
+                font({ design: 'serif', size: 26 }),
+                monospacedDigit(),
+                foregroundStyle(ink),
+                lineLimit(1),
+                minimumScaleFactor(0.6),
+              ]}
             >
               {fmt(left)}
             </Text>
-            <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>kcal left</Text>
+            <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+              {text.kcalLeft}
+            </Text>
           </VStack>
         </HStack>
       ) : (
-        <Text modifiers={[font({ design: 'serif', size: 20 }), foregroundStyle(ink)]}>Log a meal</Text>
+        <Text
+          modifiers={[font({ design: 'serif', size: 20 }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.6)]}
+        >
+          {text.logMeal}
+        </Text>
       )}
-      <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), padding({ top: 2 })]}>
-        {props.tracking ? `${fmt(props.eaten)} of ${fmt(props.goal)} eaten` : 'Tap + to add what you ate'}
+      <Text
+        modifiers={[
+          font({ size: 11 }),
+          foregroundStyle(muted),
+          lineLimit(1),
+          padding({ top: 2 }),
+          minimumScaleFactor(0.6),
+        ]}
+      >
+        {props.tracking ? text.eaten : text.tapPlus}
       </Text>
     </VStack>
   );

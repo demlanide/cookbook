@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { formatClock } from '@dinnershelf/shared';
 
+import { t, tn } from '@/i18n';
 import type { CookTimerProps } from '@/widgets/cook-timer-activity';
 
 import { secondsLeft, type Timer } from './timer-math';
@@ -31,7 +32,7 @@ export async function syncCookActivity(recipeId: string, recipeTitle: string, ti
   const f = factory();
   if (!f) return;
   const now = Date.now();
-  const live = timers.filter((t) => t.recipeId === recipeId && secondsLeft(t, now) > 0);
+  const live = timers.filter((x) => x.recipeId === recipeId && secondsLeft(x, now) > 0);
   const current = activities.get(recipeId);
   try {
     if (live.length === 0) {
@@ -41,8 +42,9 @@ export async function syncCookActivity(recipeId: string, recipeTitle: string, ti
       }
       return;
     }
-    const running = live.filter((t) => t.endAt !== null).sort((a, b) => a.endAt! - b.endAt!);
+    const running = live.filter((x) => x.endAt !== null).sort((a, b) => a.endAt! - b.endAt!);
     const shown = running[0] ?? live[0];
+    const others = Math.max(0, running.length - 1);
     const props: CookTimerProps = {
       title: recipeTitle,
       label: shown.label,
@@ -50,7 +52,17 @@ export async function syncCookActivity(recipeId: string, recipeTitle: string, ti
       startedAt: shown.endAt !== null ? shown.endAt - shown.total * 1000 : now,
       endsAt: shown.endAt ?? now + shown.remaining * 1000,
       pausedAt: shown.endAt === null ? formatClock(shown.remaining) : '',
-      others: Math.max(0, running.length - 1),
+      others,
+      text: {
+        stepCaps: t('STEP {n}', { n: shown.step + 1 }),
+        step: t('Step {n}', { n: shown.step + 1 }),
+        caption:
+          shown.endAt === null
+            ? t('Paused · {label}', { label: shown.label })
+            : others > 0
+              ? `${shown.label} · ${tn(others, '{n} more running', '{n} more running')}`
+              : shown.label,
+      },
     };
     const stale = shown.endAt !== null ? new Date(shown.endAt) : undefined;
     if (current) await current.update(props, stale);

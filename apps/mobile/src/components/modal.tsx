@@ -1,13 +1,15 @@
 import { router, Stack, useRoute } from 'expo-router';
 import { useNavigationState } from 'expo-router/react-navigation';
 import { type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EdgeGlass, Glass } from '@/components/glass';
 import { Close, Search } from '@/components/icons';
 import { CircleButton } from '@/components/ui';
+import { t } from '@/i18n';
 import { color, font, space, type } from '@/theme';
+import { Line } from './line';
 
 /**
  * The frame every modal shares. The bar is the system's own, with nothing behind it: its buttons are
@@ -60,9 +62,9 @@ function PlainButton({ b }: { b: BarButton }) {
     );
   return (
     <Pressable accessibilityRole="button" disabled={b.disabled} hitSlop={10} onPress={b.onPress}>
-      <Text style={[type.bodyMedium, b.main && { fontFamily: font.semibold }, b.disabled && { opacity: 0.4 }]}>
+      <Line style={[type.bodyMedium, b.main && { fontFamily: font.semibold }, b.disabled && { opacity: 0.4 }]}>
         {b.label}
-      </Text>
+      </Line>
     </Pressable>
   );
 }
@@ -111,7 +113,7 @@ function barOptions({ title = '', heading, left = [], right = [cross()] }: Bar, 
   };
 }
 
-export const cross = (onPress: () => void = closeModal, label = 'Close'): BarButton => ({
+export const cross = (onPress: () => void = closeModal, label = t('Close')): BarButton => ({
   label,
   onPress,
   symbol: 'xmark',
@@ -238,7 +240,7 @@ export function DockSearch({
         {!!value && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
+            accessibilityLabel={t('Clear search')}
             hitSlop={12}
             onPress={() => onChange('')}
           >

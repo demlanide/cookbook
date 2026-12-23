@@ -5,6 +5,7 @@ import { Alert, View } from 'react-native';
 import { RecipeEditor } from '@/components/recipe-editor';
 import { getRecipe, updateRecipe } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
+import { t } from '@/i18n';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { ModalBar } from '@/components/modal';
 import { color } from '@/theme';
@@ -24,12 +25,12 @@ export default function EditRecipeScreen() {
   return (
     <RecipeEditor
       key={recipe.id}
-      heading="Edit recipe"
+      heading={t('Edit recipe')}
       initial={recipe}
       initialCover={recipe.imageUri}
       tone={recipe.tone}
       initialCollectionIds={recipe.collectionIds}
-      saveLabel="Save"
+      saveLabel={t('Save')}
       nutritionDefault={!recipe.nutrition}
       onCancel={() => router.back()}
       onSave={async (result) => {
@@ -44,7 +45,10 @@ export default function EditRecipeScreen() {
         });
         router.back();
         if (result.nutritionMissing) {
-          Alert.alert('Nutrition not updated', 'Dinner Shelf couldn’t reach the server. The old numbers are kept.');
+          Alert.alert(
+            t('Nutrition not updated'),
+            t('Dinner Shelf couldn’t reach the server. The old numbers are kept.'),
+          );
         }
       }}
     />

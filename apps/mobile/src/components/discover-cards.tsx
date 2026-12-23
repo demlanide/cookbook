@@ -3,10 +3,13 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { formatCount, toneFor, type DiscoverCard } from '@dinnershelf/shared';
+import { toneFor, type DiscoverCard } from '@dinnershelf/shared';
 
 import { Bookmark } from '@/components/icons';
+import { t } from '@/i18n';
+import { views } from '@/lib/format';
 import { color, font } from '@/theme';
+import { Line } from './line';
 
 /** Creator photo from the post, or the recipe's tone while it loads or when the link has expired. */
 export function DiscoverArt({
@@ -37,7 +40,7 @@ export function Pill({ children }: { children: ReactNode }) {
 }
 
 const meta = (c: DiscoverCard, withCreator = true) =>
-  [withCreator ? c.creator : null, c.kcal !== null ? `${c.kcal} kcal` : null].filter(Boolean).join(' · ');
+  [withCreator ? c.creator : null, c.kcal !== null ? t('{n} kcal', { n: c.kcal }) : null].filter(Boolean).join(' · ');
 
 /** Tall card in the "Trending now" row, with a save button on the photo. */
 export function TrendingCard({ card, saved, onSave }: { card: DiscoverCard; saved: boolean; onSave: () => void }) {
@@ -45,18 +48,20 @@ export function TrendingCard({ card, saved, onSave }: { card: DiscoverCard; save
     <View style={{ width: 148 }}>
       <Pressable accessibilityRole="button" onPress={() => router.push(`/discover/${card.id}`)} style={{ gap: 8 }}>
         <DiscoverArt card={card} style={styles.tall}>
-          {card.viewCount ? <Pill>{formatCount(card.viewCount)} views</Pill> : null}
+          {card.viewCount ? <Pill>{views(card.viewCount)}</Pill> : null}
         </DiscoverArt>
         <Text style={styles.title} numberOfLines={2}>
           {card.title}
         </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {saved ? 'Saved' : meta(card)}
-        </Text>
+        <Line style={styles.meta}>{saved ? t('Saved') : meta(card)}</Line>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={saved ? `${card.title} is saved, open it` : `Save ${card.title} to a collection`}
+        accessibilityLabel={
+          saved
+            ? t('{title} is saved, open it', { title: card.title })
+            : t('Save {title} to a collection', { title: card.title })
+        }
         onPress={onSave}
         style={[styles.saveBtn, saved && { backgroundColor: color.tonal }]}
       >
@@ -70,8 +75,8 @@ export function TrendingCard({ card, saved, onSave }: { card: DiscoverCard; save
 export function GridCard({ card, badge }: { card: DiscoverCard; badge?: string | null }) {
   const sub = [
     card.creator,
-    card.totalMinutes ? `${card.totalMinutes} min` : null,
-    card.kcal !== null ? `${card.kcal} kcal` : null,
+    card.totalMinutes ? t('{n} min', { n: card.totalMinutes }) : null,
+    card.kcal !== null ? t('{n} kcal', { n: card.kcal }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -87,9 +92,7 @@ export function GridCard({ card, badge }: { card: DiscoverCard; badge?: string |
       <Text style={styles.title} numberOfLines={2}>
         {card.title}
       </Text>
-      <Text style={styles.meta} numberOfLines={1}>
-        {sub}
-      </Text>
+      <Line style={styles.meta}>{sub}</Line>
     </Pressable>
   );
 }
@@ -106,11 +109,14 @@ export function ArchCard({ card }: { card: DiscoverCard }) {
       <Text style={[styles.title, { fontSize: 15 }]} numberOfLines={2}>
         {card.title}
       </Text>
-      <Text style={styles.meta}>
-        {[card.totalMinutes ? `${card.totalMinutes} min` : null, card.kcal !== null ? `${card.kcal} kcal` : null]
+      <Line style={styles.meta}>
+        {[
+          card.totalMinutes ? t('{n} min', { n: card.totalMinutes }) : null,
+          card.kcal !== null ? t('{n} kcal', { n: card.kcal }) : null,
+        ]
           .filter(Boolean)
           .join(' · ')}
-      </Text>
+      </Line>
     </Pressable>
   );
 }

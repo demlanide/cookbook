@@ -8,9 +8,11 @@ import { toneFor, type RecipeDraft } from '@dinnershelf/shared';
 
 import { RecipeEditor } from '@/components/recipe-editor';
 import { insertRecipe } from '@/db/repo';
+import { t } from '@/i18n';
 import { dropDraft, getDraft } from '@/lib/draft-store';
 import { saveLocalCover } from '@/lib/images';
 import { color, font } from '@/theme';
+import { Line } from '@/components/line';
 
 const EMPTY: RecipeDraft = {
   title: '',
@@ -32,12 +34,12 @@ export default function NewRecipeScreen() {
 
   return (
     <RecipeEditor
-      heading={fromImport ? 'Check the recipe' : 'Type it in'}
+      heading={fromImport ? t('Check the recipe') : t('Type it in')}
       initial={pending?.draft ?? EMPTY}
       initialCover={pending?.coverUri ?? null}
       tone={toneFor(id)}
       initialCollectionIds={pending?.collectionIds ?? []}
-      saveLabel="Save"
+      saveLabel={t('Save')}
       nutritionDefault={!pending?.draft.nutrition}
       onCancel={() => {
         dropDraft(draftKey);
@@ -46,10 +48,11 @@ export default function NewRecipeScreen() {
       banner={
         fromImport ? (
           <View style={{ padding: 14, borderRadius: 18, backgroundColor: color.surface, gap: 4 }}>
-            <Text style={{ fontFamily: font.semibold, fontSize: 14, color: color.ink }}>Recipe found</Text>
+            <Line style={{ fontFamily: font.semibold, fontSize: 14, color: color.ink }}>{t('Recipe found')}</Line>
             <Text style={{ fontFamily: font.body, fontSize: 13, lineHeight: 19, color: color.muted }}>
-              Read from your {pending!.draft.source.platform === 'cookbook' ? 'photo' : 'screenshots'}. Check the
-              amounts, then save.
+              {pending!.draft.source.platform === 'cookbook'
+                ? t('Read from your photo. Check the amounts, then save.')
+                : t('Read from your screenshots. Check the amounts, then save.')}
             </Text>
           </View>
         ) : undefined
@@ -61,8 +64,8 @@ export default function NewRecipeScreen() {
         router.replace(`/recipe/${id}`);
         if (result.nutritionMissing) {
           Alert.alert(
-            'Saved without nutrition',
-            'Dinner Shelf couldn’t reach the server to estimate calories. Edit the recipe later to try again.',
+            t('Saved without nutrition'),
+            t('Dinner Shelf couldn’t reach the server to estimate calories. Edit the recipe later to try again.'),
           );
         }
       }}

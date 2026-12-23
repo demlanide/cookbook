@@ -128,7 +128,7 @@ describe('importRecipe with a creator site', () => {
     ...NO_RECIPE,
     status: 'recipe',
     servings: 4,
-    ingredients: [{ name: 'Chicken thighs', quantity: 1, unit: 'lb', estimated: false }],
+    ingredients: [{ name: 'Chicken thighs', englishName: 'Chicken thighs', quantity: 1, unit: 'lb', estimated: false }],
     steps: [{ text: 'Air-fry.', timerSeconds: 1200, timerLabel: 'Air fryer' }],
   };
 

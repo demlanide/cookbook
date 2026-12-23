@@ -13,10 +13,11 @@ import { Bookmark, Warning } from '@/components/icons';
 import { PAGE_BAR, PageBar } from '@/components/page-bar';
 import { Display, Eyebrow, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { addRecipeToCollections, createCollection } from '@/db/repo';
+import { t, tn } from '@/i18n';
 import { fetchEdit, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
-import { plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 import { track } from '@/lib/events';
+import { Line } from '@/components/line';
 
 /** The Edit: a numbered, hand-picked collection from Discover. */
 export default function EditScreen() {
@@ -27,11 +28,11 @@ export default function EditScreen() {
   if (!edit.data) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top + PAGE_BAR, paddingHorizontal: space.gutter, gap: 20 }]}>
-        <PageBar label="Back to Discover" />
+        <PageBar label={t('Back to Discover')} />
         {edit.error && (
           <>
             <Text style={type.body}>{edit.error}</Text>
-            <SecondaryButton label="Try again" onPress={edit.reload} />
+            <SecondaryButton label={t('Try again')} onPress={edit.reload} />
           </>
         )}
       </View>
@@ -63,7 +64,7 @@ function EditView({ edit }: { edit: EditDetail }) {
       }
       return ids;
     } catch {
-      Alert.alert('Not everything was saved', 'Check your connection and try again.');
+      Alert.alert(t('Not everything was saved'), t('Check your connection and try again.'));
       return null;
     } finally {
       setSavingAll(false);
@@ -92,28 +93,31 @@ function EditView({ edit }: { edit: EditDetail }) {
         </View>
         <View style={styles.body}>
           <View style={{ gap: 6 }}>
-            <Text style={type.source}>The Edit · No. {edit.number}</Text>
+            <Line style={type.source}>{t('The Edit · No. {n}', { n: edit.number })}</Line>
             <Display size={36}>{edit.title}</Display>
-            <Text style={type.small}>
-              Curated by Dinner Shelf · {plural(edit.recipeCount, 'recipe')} from {plural(edit.creatorCount, 'creator')}
-            </Text>
+            <Line style={type.small}>
+              {t('Curated by Dinner Shelf')} ·{' '}
+              {tn(edit.creatorCount, '{recipes} from {n} creator', '{recipes} from {n} creators', {
+                recipes: tn(edit.recipeCount, '{n} recipe', '{n} recipes'),
+              })}
+            </Line>
           </View>
           {edit.blurb ? <Text style={[type.body, { lineHeight: 22, color: color.body }]}>{edit.blurb}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <PrimaryButton
               label={
                 unsaved.length === 0
-                  ? `All ${edit.recipeCount} saved`
+                  ? t('All {n} saved', { n: edit.recipeCount })
                   : savingAll
-                    ? 'Saving…'
-                    : `Save all ${edit.recipeCount}`
+                    ? t('Saving…')
+                    : t('Save all {n}', { n: edit.recipeCount })
               }
               disabled={unsaved.length === 0 || savingAll}
               onPress={() => setAllSheet(true)}
               style={{ flex: 1, height: 52 }}
             />
             <SecondaryButton
-              label="Plan a week"
+              label={t('Plan a week')}
               onPress={plan}
               disabled={savingAll}
               style={{ flex: 1, borderColor: color.ink, borderWidth: 1.5 }}
@@ -123,7 +127,7 @@ function EditView({ edit }: { edit: EditDetail }) {
             {recipes.map((r, i) => {
               const saved = !!savedId(r);
               // Edits stay whole; what clashes with the cook's diet or allergies is dimmed and says why.
-              const clash = r.conflicts?.length ? r.conflicts.join(' · ') : null;
+              const clash = r.conflicts?.length ? r.conflicts.map((c) => t(c)).join(' · ') : null;
               return (
                 <View key={r.id} style={styles.row}>
                   <Text style={styles.num}>{String(i + 1).padStart(2, '0')}</Text>
@@ -146,15 +150,19 @@ function EditView({ edit }: { edit: EditDetail }) {
                           </Text>
                         </View>
                       ) : (
-                        <Text style={type.small}>
-                          {[r.creator, r.kcal !== null ? `${r.kcal} kcal` : null].filter(Boolean).join(' · ')}
-                        </Text>
+                        <Line style={type.small}>
+                          {[r.creator, r.kcal !== null ? t('{n} kcal', { n: r.kcal }) : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Line>
                       )}
                     </View>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={saved ? `${r.title} is saved, open it` : `Save ${r.title}`}
+                    accessibilityLabel={
+                      saved ? t('{title} is saved, open it', { title: r.title }) : t('Save {title}', { title: r.title })
+                    }
                     onPress={() => save(r)}
                     style={[styles.saveBtn, saved && { backgroundColor: color.tonal, borderColor: color.tonal }]}
                   >
@@ -164,15 +172,15 @@ function EditView({ edit }: { edit: EditDetail }) {
               );
             })}
           </View>
-          <Eyebrow style={{ textAlign: 'center' }}>Every recipe links to its creator</Eyebrow>
+          <Eyebrow style={{ textAlign: 'center' }}>{t('Every recipe links to its creator')}</Eyebrow>
         </View>
       </ScrollView>
-      <PageBar label="Back to Discover" />
+      <PageBar label={t('Back to Discover')} />
       {sheet}
       <CollectionsSheet
         visible={allSheet}
         onClose={() => setAllSheet(false)}
-        recipeTitle={`All ${edit.recipeCount} recipes from this Edit`}
+        recipeTitle={tn(edit.recipeCount, 'All {n} recipes from this Edit', 'All {n} recipes from this Edit')}
         current={[]}
         onSave={async (ids) => {
           await saveAll(ids);

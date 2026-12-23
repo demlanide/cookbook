@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Dinner Shelf käyttää kameraa keittokirjan sivun, aterian tai viivakoodin skannaamiseen.",
+    "NSPhotoLibraryUsageDescription": "Dinner Shelf avaa kuvasi, kun valitset kuvakaappauksia reseptistä tai kansikuvan."
+  }
+}

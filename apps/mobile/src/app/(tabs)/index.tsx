@@ -13,8 +13,10 @@ import { TabHeader } from '@/components/tab-header';
 import { CircleButton, Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
-import { plural, recipeMeta, sourceLabel } from '@/lib/format';
+import { num, rich, t, tn } from '@/i18n';
+import { recipeMeta, sourceLabel } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
@@ -39,11 +41,11 @@ export default function LibraryScreen() {
         }}
       >
         <TabHeader
-          eyebrow={plural(recipes.length, 'recipe')}
-          title="Library"
+          eyebrow={tn(recipes.length, '{n} recipe', '{n} recipes')}
+          title={t('Library')}
           actions={
             recipes.length > 0 && (
-              <CircleButton accessibilityLabel="Search your recipes" onPress={() => router.push('/search')}>
+              <CircleButton accessibilityLabel={t('Search your recipes')} onPress={() => router.push('/search')}>
                 <Search size={18} />
               </CircleButton>
             )
@@ -52,9 +54,9 @@ export default function LibraryScreen() {
 
         <Pressable accessibilityRole="button" onPress={() => router.push('/import')} style={styles.paste}>
           <LinkIcon />
-          <Text style={styles.pasteText}>Paste a link to save a recipe</Text>
+          <Line style={styles.pasteText}>{t('Paste a link to save a recipe')}</Line>
           <View style={styles.pasteBtn}>
-            <Text style={styles.pasteBtnText}>Import</Text>
+            <Line style={styles.pasteBtnText}>{t('Import')}</Line>
           </View>
         </Pressable>
 
@@ -64,9 +66,9 @@ export default function LibraryScreen() {
           <>
             <View style={{ gap: 12 }}>
               <View style={styles.listHead}>
-                <Eyebrow>Collections</Eyebrow>
+                <Eyebrow>{t('Collections')}</Eyebrow>
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push('/collections')}>
-                  <Text style={type.link}>See all</Text>
+                  <Line style={type.link}>{t('See all')}</Line>
                 </Pressable>
               </View>
               <ScrollView
@@ -79,7 +81,7 @@ export default function LibraryScreen() {
                   <Pressable
                     key={c.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`${c.name}, ${plural(c.recipeCount, 'recipe')}`}
+                    accessibilityLabel={`${c.name}, ${tn(c.recipeCount, '{n} recipe', '{n} recipes')}`}
                     onPress={() => router.push(`/collection/${c.id}`)}
                     style={styles.folder}
                   >
@@ -93,31 +95,33 @@ export default function LibraryScreen() {
                 ))}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="New collection"
+                  accessibilityLabel={t('New collection')}
                   onPress={() => setNaming(true)}
                   style={styles.folder}
                 >
                   <View style={[styles.folderRing, styles.folderNew]}>
                     <Plus size={18} />
                   </View>
-                  <Text style={styles.folderName}>New</Text>
+                  <Line style={styles.folderName}>{t('New')}</Line>
                 </Pressable>
               </ScrollView>
             </View>
 
             <View style={{ gap: 12 }}>
-              <Display size={26}>
-                Recently <Italic>saved</Italic>
+              <Display fit size={26}>
+                {rich(t('Recently *saved*'), (s) => (
+                  <Italic>{s}</Italic>
+                ))}
               </Display>
               <View style={styles.grid}>
                 <Pressable onPress={() => openRecipe(hero.id)} style={{ flex: 1.15 }}>
                   <RecipeArt imageUri={hero.imageUri} tone={hero.tone} style={styles.heroCard}>
                     <View style={styles.heroLabel}>
-                      <Text style={type.source}>{sourceLabel(hero)}</Text>
+                      <Line style={type.source}>{sourceLabel(hero)}</Line>
                       <Text style={styles.heroTitle} numberOfLines={3}>
                         {hero.title}
                       </Text>
-                      <Text style={type.small}>{recipeMeta(hero)}</Text>
+                      <Line style={type.small}>{recipeMeta(hero)}</Line>
                     </View>
                   </RecipeArt>
                 </Pressable>
@@ -130,7 +134,9 @@ export default function LibraryScreen() {
                             {r.title}
                           </Text>
                           {r.nutrition && (
-                            <Text style={[type.small, { fontSize: 11 }]}>{Math.round(r.nutrition.kcal)} kcal</Text>
+                            <Line style={[type.small, { fontSize: 11 }]}>
+                              {t('{n} kcal', { n: num(Math.round(r.nutrition.kcal)) })}
+                            </Line>
                           )}
                         </View>
                       </RecipeArt>
@@ -142,10 +148,12 @@ export default function LibraryScreen() {
 
             <View>
               <View style={styles.listHead}>
-                <Display size={26}>
-                  All <Italic>recipes</Italic>
+                <Display fit size={26}>
+                  {rich(t('All *recipes*'), (s) => (
+                    <Italic>{s}</Italic>
+                  ))}
                 </Display>
-                <Text style={[type.small, { fontSize: 13 }]}>Newest first</Text>
+                <Line style={[type.small, { fontSize: 13 }]}>{t('Newest first')}</Line>
               </View>
               {recipes.map((r) => (
                 <RecipeRow key={r.id} recipe={r} />
@@ -165,11 +173,11 @@ function RecipeRow({ recipe: r }: { recipe: Recipe }) {
     <Pressable onPress={() => openRecipe(r.id)} style={styles.row}>
       <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.rowThumb} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={type.source}>{sourceLabel(r)}</Text>
+        <Line style={type.source}>{sourceLabel(r)}</Line>
         <Text style={styles.rowTitle} numberOfLines={2}>
           {r.title}
         </Text>
-        <Text style={type.small}>{recipeMeta(r)}</Text>
+        <Line style={type.small}>{recipeMeta(r)}</Line>
       </View>
       <ChevronRight size={16} color={color.borderStrong} />
     </Pressable>
@@ -180,16 +188,16 @@ function EmptyLibrary() {
   const ways: [ReactNode, string, () => void][] = [
     [
       <Phone key="p" size={20} />,
-      'From screenshots',
+      t('From screenshots'),
       () => router.push({ pathname: '/import', params: { mode: 'photos' } }),
     ],
     [
       <Camera key="c" size={20} />,
-      'Scan a cookbook page',
+      t('Scan a cookbook page'),
       () => router.push({ pathname: '/import', params: { mode: 'cookbook' } }),
     ],
-    [<Pencil key="t" size={20} />, 'Type in a family recipe', () => router.push('/recipe/new')],
-    [<Compass key="d" size={20} />, 'Browse ideas in Discover', () => router.navigate('/discover')],
+    [<Pencil key="t" size={20} />, t('Type in a family recipe'), () => router.push('/recipe/new')],
+    [<Compass key="d" size={20} />, t('Browse ideas in Discover'), () => router.navigate('/discover')],
   ];
   return (
     <View style={{ gap: 20 }}>
@@ -204,30 +212,32 @@ function EmptyLibrary() {
           />
           <View style={[styles.emptyArch, styles.emptyArchDashed]} />
         </View>
-        <Display size={26} style={{ textAlign: 'center' }}>
-          Save your <Italic>first recipe</Italic>
+        <Display size={26} style={{ textAlign: 'center' }} fit>
+          {rich(t('Save your *first recipe*'), (s) => (
+            <Italic>{s}</Italic>
+          ))}
         </Display>
         <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
-          Think of one you keep rewatching on TikTok or Instagram. Copy its link and paste it here.
+          {t('Think of one you keep rewatching on TikTok or Instagram. Copy its link and paste it here.')}
         </Text>
         <PrimaryButton
-          label="Paste a link"
+          label={t('Paste a link')}
           icon={<LinkIcon size={16} color={color.onInk} />}
           onPress={() => router.push('/import')}
           style={{ alignSelf: 'stretch', height: 52 }}
         />
       </View>
       <View>
-        <Eyebrow style={{ paddingBottom: 4 }}>Other ways</Eyebrow>
+        <Eyebrow style={{ paddingBottom: 4 }}>{t('Other ways')}</Eyebrow>
         {ways.map(([icon, label, go], i) => (
           <Pressable
-            key={label}
+            key={i}
             accessibilityRole="button"
             onPress={go}
             style={[styles.wayRow, i === ways.length - 1 && { borderBottomWidth: 0 }]}
           >
             {icon}
-            <Text style={[type.body, { flex: 1 }]}>{label}</Text>
+            <Line style={[type.body, { flex: 1 }]}>{label}</Line>
             <ChevronRight size={16} color={color.borderStrong} />
           </Pressable>
         ))}

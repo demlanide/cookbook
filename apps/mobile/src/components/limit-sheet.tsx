@@ -4,9 +4,11 @@ import { Text, View } from 'react-native';
 
 import { Check } from '@/components/icons';
 import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
+import { rich, t, tn } from '@/i18n';
 import { useOffer } from '@/lib/billing';
 import { shortDay } from '@/lib/plan';
 import { color, font, type } from '@/theme';
+import { Line } from './line';
 
 /**
  * "That's all 10 free AI uses this month". Imports, food logged from a photo or text and calorie
@@ -38,54 +40,61 @@ export function LimitSheet({
         toPaywall.current = false;
         router.push('/paywall');
       }}
-      label="Free AI uses used up"
+      label={t('Free AI uses used up')}
     >
       <View style={{ gap: 8, paddingTop: 6 }}>
-        <Eyebrow>Free plan</Eyebrow>
+        <Eyebrow>{t('Free plan')}</Eyebrow>
         <Display size={30}>
-          That’s all {limit} free AI uses <Italic>this month</Italic>
+          {rich(
+            tn(limit, 'That’s all {n} free AI use *this month*', 'That’s all {n} free AI uses *this month*'),
+            (s) => (
+              <Italic>{s}</Italic>
+            ),
+          )}
         </Display>
       </View>
       <View style={{ gap: 6 }}>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: color.mark }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={type.small}>
-            {limit} of {limit} used
-          </Text>
-          <Text style={type.small}>Resets {day}</Text>
+          <Line style={type.small}>{t('{n} of {total} used', { n: limit, total: limit })}</Line>
+          <Line style={type.small}>{t('Resets {day}', { day })}</Line>
         </View>
       </View>
       {queuedUrl ? (
         <View style={{ padding: 12, borderRadius: 20, backgroundColor: color.surface, gap: 3 }}>
-          <Text style={type.source}>Waiting in your queue</Text>
+          <Line style={type.source}>{t('Waiting in your queue')}</Line>
           <Text style={{ fontFamily: font.medium, fontSize: 14, color: color.ink }} numberOfLines={1}>
             {queuedUrl.replace(/^https?:\/\/(www\.)?/, '')}
           </Text>
-          <Text style={type.small}>We keep the link, nothing is lost</Text>
+          <Line style={type.small}>{t('We keep the link, nothing is lost')}</Line>
         </View>
       ) : null}
       <View style={{ gap: 8 }}>
         {[
-          'Imports, food from a photo or text, and calorie estimates use AI',
-          'Typing recipes or calories in yourself never counts',
-          'Your recipes, Meals, groceries and Discover stay free',
-        ].map((t) => (
-          <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          t('Imports, food from a photo or text, and calorie estimates use AI'),
+          t('Typing recipes or calories in yourself never counts'),
+          t('Your recipes, Meals, groceries and Discover stay free'),
+        ].map((line) => (
+          <View key={line} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Check size={14} />
-            <Text style={[type.body, { fontSize: 14 }]}>{t}</Text>
+            <Text style={[type.body, { fontSize: 14 }]}>{line}</Text>
           </View>
         ))}
       </View>
       {offer !== null && (
         <PrimaryButton
-          label={offer?.trialDays ? `Unlimited AI · try ${offer.trialDays} days free` : 'Unlimited AI with Premium'}
+          label={
+            offer?.trialDays
+              ? tn(offer.trialDays, 'Unlimited AI · try {n} day free', 'Unlimited AI · try {n} days free')
+              : t('Unlimited AI with Premium')
+          }
           onPress={() => {
             toPaywall.current = true;
             onClose();
           }}
         />
       )}
-      <SecondaryButton label={queuedUrl ? `Import it on ${day}` : 'Not now'} onPress={onClose} />
+      <SecondaryButton label={queuedUrl ? t('Import it on {day}', { day }) : t('Not now')} onPress={onClose} />
     </Sheet>
   );
 }

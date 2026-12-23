@@ -1,17 +1,17 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  ALLERGEN_LABEL,
   DIET_LABEL,
   MACRO_SPLIT_LABEL,
   WATER_GLASS_ML,
   clampGoal,
   MIN_KCAL_GOAL,
   macroGoals,
+  type Allergen,
   type MacroSplit,
 } from '@dinnershelf/shared';
 
@@ -35,15 +35,16 @@ import {
 import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings, saveSettings, withdrawHealthData } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { commas, date, gap, num, rich, t, tn } from '@/i18n';
 import { deleteAccount, signInWithApple, signInWithGoogle, signOut } from '@/lib/account';
 import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
 import { setAiConsent } from '@/lib/ai-consent';
 import { openManageSubscription, useOffer } from '@/lib/billing';
 import { useRemote } from '@/lib/discover';
-import { fetchPlan, shortDay } from '@/lib/plan';
+import { fetchPlan, shortDay, type Plan } from '@/lib/plan';
 import { CREATORS_URL, HEALTH_DATA_URL, PRIVACY_URL, TERMS_URL } from '@/lib/config';
-import { PHONE, plural } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 export default function ProfileScreen() {
   const db = useSQLiteContext();
@@ -71,16 +72,16 @@ export default function ProfileScreen() {
   const cooked = recipes.reduce((s, r) => s + r.cookedCount, 0);
   const account = settings.account;
   const displayName = account?.name ?? account?.email?.split('@')[0] ?? null;
-  const fail = (err: unknown) => Alert.alert('That didn’t work', (err as Error).message);
+  const fail = (err: unknown) => Alert.alert(t('That didn’t work'), (err as Error).message);
   const syncAgain = async () => {
     setSyncing(true);
     const result = await syncNow(db);
     setSyncing(false);
     setSyncError(
       result === 'offline'
-        ? 'Can’t reach Dinner Shelf right now.'
+        ? t('Can’t reach Dinner Shelf right now.')
         : result === 'failed'
-          ? 'Sync didn’t finish. Try again.'
+          ? t('Sync didn’t finish. Try again.')
           : null,
     );
   };
@@ -88,40 +89,43 @@ export default function ProfileScreen() {
   const google = () => signInWithGoogle(db).catch(fail);
   const confirmWithdraw = () =>
     Alert.alert(
-      'Turn off calorie and water tracking?',
-      'Your food and water logs and goal will be deleted from your account within 30 days. Recipes and meal plans stay.',
+      t('Turn off calorie and water tracking?'),
+      t(
+        'Your food and water logs and goal will be deleted from your account within 30 days. Recipes and meal plans stay.',
+      ),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Turn off', style: 'destructive', onPress: () => withdrawHealthData(db).catch(fail) },
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Turn off'), style: 'destructive', onPress: () => withdrawHealthData(db).catch(fail) },
       ],
     );
   const openEatingSupport = () =>
-    Alert.alert('Support with eating', 'Free, confidential help from people who understand.', [
+    Alert.alert(t('Support with eating'), t('Free, confidential help from people who understand.'), [
       {
-        text: 'NEDA (United States)',
+        text: t('NEDA (United States)'),
         onPress: () => Linking.openURL('https://www.nationaleatingdisorders.org/get-help/'),
       },
-      { text: 'NEDIC (Canada)', onPress: () => Linking.openURL('https://nedic.ca/contact/') },
-      { text: 'Close', style: 'cancel' },
+      { text: t('NEDIC (Canada)'), onPress: () => Linking.openURL('https://nedic.ca/contact/') },
+      { text: t('Close'), style: 'cancel' },
     ]);
   const confirmDelete = () =>
     Alert.alert(
-      'Delete your account?',
-      `Your backup and account are deleted from Dinner Shelf’s server. ${
-        plan?.premium && plan.provider === 'apple'
-          ? 'Only you can cancel Premium bought through Apple: do it in Manage subscription first, or it keeps renewing.'
-          : 'Premium, if you have it, is cancelled first.'
-      } Recipes on this ${PHONE} stay.`,
+      t('Delete your account?'),
       [
-        { text: 'Keep it', style: 'cancel' },
-        { text: 'Delete account', style: 'destructive', onPress: () => deleteAccount(db).catch(fail) },
+        t('Your backup and account are deleted from Dinner Shelf’s server.'),
+        plan?.premium && plan.provider === 'apple'
+          ? t(
+              'Only you can cancel Premium bought through Apple: do it in Manage subscription first, or it keeps renewing.',
+            )
+          : t('Premium, if you have it, is cancelled first.'),
+        Platform.OS === 'ios' ? t('Recipes on this iPhone stay.') : t('Recipes on this phone stay.'),
+      ].join(gap),
+      [
+        { text: t('Keep it'), style: 'cancel' },
+        { text: t('Delete account'), style: 'destructive', onPress: () => deleteAccount(db).catch(fail) },
       ],
     );
   const m = macroGoals(settings.kcalGoal, settings.macroSplit);
-  const diet = [
-    ...settings.diets.map((d) => DIET_LABEL[d]),
-    ...settings.allergies.map((a) => `No ${ALLERGEN_LABEL[a].toLowerCase()}`),
-  ];
+  const diet = [...settings.diets.map((d) => t(DIET_LABEL[d])), ...settings.allergies.map((a) => NO_ALLERGEN[a])];
 
   return (
     <View style={styles.screen}>
@@ -148,44 +152,58 @@ export default function ProfileScreen() {
             {displayName ? (
               <Display size={30}>{displayName}</Display>
             ) : (
-              <Display size={30}>
-                Your <Italic>kitchen</Italic>
+              <Display fit size={30}>
+                {rich(t('Your *kitchen*'), (s) => (
+                  <Italic>{s}</Italic>
+                ))}
               </Display>
             )}
-            <Text style={type.small}>
-              {plural(recipes.length, 'recipe')} · {plural(collections.length, 'collection')} · {cooked} cooked
-            </Text>
+            <Line style={type.small}>
+              {tn(recipes.length, '{n} recipe', '{n} recipes')} ·{' '}
+              {tn(collections.length, '{n} collection', '{n} collections')} · {tn(cooked, '{n} cooked', '{n} cooked')}
+            </Line>
           </View>
         </View>
 
         {plan && (
           <View style={styles.planCard}>
-            <Text style={type.eyebrow}>{plan.premium ? 'Dinner Shelf Premium' : 'Free plan'}</Text>
+            <Line style={type.eyebrow}>{plan.premium ? t('Dinner Shelf Premium') : t('Free plan')}</Line>
             {plan.premium ? (
               <Text style={[type.body, { lineHeight: 21 }]}>
-                Unlimited AI.{' '}
+                {t('Unlimited AI.')}
+                {gap}
                 {plan.status === 'trialing' && plan.trialEnd
-                  ? `Free trial until ${shortDay(plan.trialEnd)}.`
+                  ? t('Free trial until {day}.', { day: shortDay(plan.trialEnd) })
                   : plan.renewsAt
-                    ? `${plan.interval === 'month' ? 'Monthly. ' : ''}${plan.cancelAtPeriodEnd ? 'Ends' : 'Renews'} ${shortDay(plan.renewsAt)}.`
+                    ? renewalText(plan, shortDay(plan.renewsAt))
                     : ''}
               </Text>
             ) : (
               <View style={{ gap: 4 }}>
                 <Text style={[type.body, { lineHeight: 21 }]}>
-                  {plan.importsUsed} of {plan.importLimit} AI uses this month. Unlimited with{' '}
-                  <Text style={{ fontFamily: font.displayItalic }}>Premium</Text>.
+                  {rich(
+                    tn(
+                      plan.importLimit ?? 0,
+                      '{used} of {n} AI uses this month. Unlimited with *Premium*.',
+                      '{used} of {n} AI uses this month. Unlimited with *Premium*.',
+                      { used: plan.importsUsed },
+                    ),
+                    (s) => (
+                      <Text style={{ fontFamily: font.displayItalic }}>{s}</Text>
+                    ),
+                  )}
                 </Text>
                 <Text style={type.small}>
-                  Imports, food from a photo or text, recipes and answers from the AI, and calorie estimates use one.
-                  Typing things in, search and planning never do.
+                  {t(
+                    'Imports, food from a photo or text, recipes and answers from the AI, and calorie estimates use one. Typing things in, search and planning never do.',
+                  )}
                 </Text>
               </View>
             )}
             {plan.premium ? (
               <View style={{ gap: 10 }}>
                 <SecondaryButton
-                  label="Manage subscription"
+                  label={t('Manage subscription')}
                   onPress={() => openManageSubscription(plan.provider).then(reloadPlan).catch(fail)}
                 />
                 {!plan.cancelAtPeriodEnd && (
@@ -195,15 +213,17 @@ export default function ProfileScreen() {
                     onPress={() => openManageSubscription(plan.provider, 'cancel').then(reloadPlan).catch(fail)}
                     style={{ alignSelf: 'center' }}
                   >
-                    <Text style={[type.link, { color: color.muted }]}>
-                      {plan.status === 'trialing' ? 'Cancel free trial' : 'Cancel subscription'}
-                    </Text>
+                    <Line style={[type.link, { color: color.muted }]}>
+                      {plan.status === 'trialing' ? t('Cancel free trial') : t('Cancel subscription')}
+                    </Line>
                   </Pressable>
                 )}
               </View>
             ) : offer !== null ? (
               <PrimaryButton
-                label={offer?.trialDays ? `Try ${offer.trialDays} days free` : 'Get Premium'}
+                label={
+                  offer?.trialDays ? tn(offer.trialDays, 'Try {n} day free', 'Try {n} days free') : t('Get Premium')
+                }
                 onPress={() => router.push('/paywall')}
                 style={{ height: 52 }}
               />
@@ -213,29 +233,37 @@ export default function ProfileScreen() {
 
         <View style={styles.row}>
           <View style={{ flex: 1, gap: 1 }}>
-            <Text style={type.bodyMedium}>Cooking for</Text>
-            <Text style={type.small}>
+            <Line style={type.bodyMedium}>{t('Cooking for')}</Line>
+            <Line style={type.small} numberOfLines={settings.household === 1 ? 1 : 2}>
               {settings.household === 1
-                ? 'Just you · a portion a meal'
-                : `${settings.household} people, you included · your log counts your portion`}
-            </Text>
+                ? t('Just you · a portion a meal')
+                : tn(
+                    settings.household,
+                    '{n} person, you included · your log counts your portion',
+                    '{n} people, you included · your log counts your portion',
+                  )}
+            </Line>
           </View>
           <Stepper
             value={String(settings.household)}
             onLess={() => saveSettings(db, { household: Math.max(1, settings.household - 1) })}
             onMore={() => saveSettings(db, { household: Math.min(16, settings.household + 1) })}
-            lessLabel="Fewer people"
-            moreLabel="More people"
+            lessLabel={t('Fewer people')}
+            moreLabel={t('More people')}
           />
         </View>
 
         <View style={{ gap: 12 }}>
-          <Display size={22}>
-            Daily <Italic>goals</Italic>
+          <Display fit size={22}>
+            {rich(t('Daily *goals*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           <SwitchRow
-            title="Track calories"
-            note={settings.tracking ? 'Meals shows what is left for the day' : 'Calories still show on every recipe'}
+            title={t('Track calories')}
+            note={
+              settings.tracking ? t('Meals shows what is left for the day') : t('Calories still show on every recipe')
+            }
             value={settings.tracking}
             onChange={async (tracking) => {
               if (tracking && !(await health.ensure())) return;
@@ -246,54 +274,60 @@ export default function ProfileScreen() {
             <>
               <View style={styles.row}>
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={type.bodyMedium}>Calories</Text>
+                  <Line style={type.bodyMedium}>{t('Calories')}</Line>
                   <Pressable
                     accessibilityRole="button"
                     hitSlop={6}
                     onPress={() => router.push('/onboarding/goal?edit=1')}
                   >
-                    <Text style={[type.link, { fontSize: 12, color: color.muted }]}>Recalculate from body stats</Text>
+                    <Line style={[type.link, { fontSize: 12, color: color.muted }]}>
+                      {t('Recalculate from body stats')}
+                    </Line>
                   </Pressable>
                 </View>
                 <Stepper
-                  value={settings.kcalGoal.toLocaleString('en-US')}
+                  value={num(settings.kcalGoal)}
                   onLess={() => saveSettings(db, { kcalGoal: clampGoal(settings.kcalGoal - 50) })}
                   onMore={() => saveSettings(db, { kcalGoal: clampGoal(settings.kcalGoal + 50) })}
-                  lessLabel="Lower calorie goal"
-                  moreLabel="Raise calorie goal"
+                  lessLabel={t('Lower calorie goal')}
+                  moreLabel={t('Raise calorie goal')}
                 />
               </View>
               {settings.kcalGoal <= MIN_KCAL_GOAL && (
                 <Text style={[type.small, { lineHeight: 17 }]}>
-                  {MIN_KCAL_GOAL.toLocaleString('en-US')} kcal is the lowest goal Dinner Shelf sets. Please talk to a
-                  health professional before going lower.
+                  {t(
+                    '{n} kcal is the lowest goal Dinner Shelf sets. Please talk to a health professional before going lower.',
+                    { n: num(MIN_KCAL_GOAL) },
+                  )}
                 </Text>
               )}
               <View style={{ gap: 8 }}>
-                <Text style={type.small}>Macro split</Text>
+                <Line style={type.small}>{t('Macro split')}</Line>
                 <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {(Object.keys(MACRO_SPLIT_LABEL) as MacroSplit[]).map((k) => (
                     <Chip
                       key={k}
-                      label={MACRO_SPLIT_LABEL[k]}
+                      label={t(MACRO_SPLIT_LABEL[k])}
                       size={40}
                       selected={settings.macroSplit === k}
                       onPress={() => saveSettings(db, { macroSplit: k })}
                     />
                   ))}
                 </View>
-                <Text style={type.small}>
-                  Protein {m.protein} g · Carbs {m.carbs} g · Fat {m.fat} g
-                </Text>
+                <Line style={type.small}>{t('Protein {protein} g · Carbs {carbs} g · Fat {fat} g', m)}</Line>
               </View>
             </>
           )}
           <SwitchRow
-            title="Track water"
+            title={t('Track water')}
             note={
               settings.trackWater
-                ? `${settings.waterGoal} glasses a day, in Meals under each day`
-                : 'A glass counter for each day in Meals'
+                ? tn(
+                    settings.waterGoal,
+                    '{n} glass a day, in Meals under each day',
+                    '{n} glasses a day, in Meals under each day',
+                  )
+                : t('A glass counter for each day in Meals')
             }
             value={settings.trackWater}
             onChange={async (trackWater) => {
@@ -304,46 +338,48 @@ export default function ProfileScreen() {
           {settings.trackWater && (
             <View style={styles.row}>
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={type.bodyMedium}>Water a day</Text>
-                <Text style={type.small}>Glasses of {WATER_GLASS_ML} ml</Text>
+                <Line style={type.bodyMedium}>{t('Water a day')}</Line>
+                <Line style={type.small}>{t('Glasses of {n} ml', { n: WATER_GLASS_ML })}</Line>
               </View>
               <Stepper
                 value={String(settings.waterGoal)}
                 onLess={() => saveSettings(db, { waterGoal: Math.max(4, settings.waterGoal - 1) })}
                 onMore={() => saveSettings(db, { waterGoal: Math.min(16, settings.waterGoal + 1) })}
-                lessLabel="Fewer glasses"
-                moreLabel="More glasses"
+                lessLabel={t('Fewer glasses')}
+                moreLabel={t('More glasses')}
               />
             </View>
           )}
         </View>
 
         <View style={{ gap: 4 }}>
-          <Display size={22}>Preferences</Display>
+          <Display fit size={22}>
+            {t('Preferences')}
+          </Display>
           <LinkRow
-            title="Diet & allergies"
-            note={diet.length ? diet.join(', ') : 'Anything, no allergies'}
+            title={t('Diet & allergies')}
+            note={diet.length ? commas(diet) : t('Anything, no allergies')}
             onPress={() => router.push('/onboarding/diet?edit=1')}
           />
           <LinkRow
-            title="Save from other apps"
-            note="How to use Save to Dinner Shelf in the Share menu"
+            title={t('Save from other apps')}
+            note={t('How to use Save to Dinner Shelf in the Share menu')}
             onPress={() => router.push('/onboarding/share?edit=1')}
           />
           {/* The selector gets the full width under its label, so "As written" fits whole. */}
           <View style={{ paddingVertical: 12, gap: 10, borderBottomWidth: 1, borderBottomColor: color.line }}>
             <View style={{ gap: 1 }}>
-              <Text style={type.bodyMedium}>Units</Text>
-              <Text style={type.small}>Amounts and oven temperatures</Text>
+              <Line style={type.bodyMedium}>{t('Units')}</Line>
+              <Line style={type.small}>{t('Amounts and oven temperatures')}</Line>
             </View>
             <View>
               <Segmented<'as_written' | 'metric' | 'us'>
-                label="Units"
+                label={t('Units')}
                 height={36}
                 options={[
-                  ['as_written', 'As written'],
-                  ['metric', 'Metric'],
-                  ['us', 'US'],
+                  ['as_written', t('As written')],
+                  ['metric', t('Metric')],
+                  ['us', t('US')],
                 ]}
                 value={settings.units ?? 'as_written'}
                 onChange={(u) => saveSettings(db, { units: u === 'as_written' ? null : u })}
@@ -352,19 +388,21 @@ export default function ProfileScreen() {
           </View>
           <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }}>
             <SwitchRow
-              title="Share link imports to Discover"
-              note="Recipes you save from public posts appear in Discover, credited to their creator. Nobody sees who saved them."
+              title={t('Share link imports to Discover')}
+              note={t(
+                'Recipes you save from public posts appear in Discover, credited to their creator. Nobody sees who saved them.',
+              )}
               value={settings.shareImports}
               onChange={(shareImports) => saveSettings(db, { shareImports })}
             />
           </View>
           <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line }}>
             <SwitchRow
-              title="AI reading"
+              title={t('AI reading')}
               note={
                 aiAllowed
-                  ? 'Links, screenshots, photos and meals you describe are read by Anthropic’s Claude AI.'
-                  : 'Off. Nothing you share is sent to AI; importing or counting calories asks first.'
+                  ? t('Links, screenshots, photos and meals you describe are read by Anthropic’s Claude AI.')
+                  : t('Off. Nothing you share is sent to AI; importing or counting calories asks first.')
               }
               value={aiAllowed}
               // On shows what it means and asks; off takes effect right away.
@@ -372,106 +410,141 @@ export default function ProfileScreen() {
             />
           </View>
           <LinkRow
-            title="Always at home"
-            note={settings.staples.length ? settings.staples.join(', ') : 'Nothing skipped on grocery lists'}
+            title={t('Always at home')}
+            note={
+              settings.staples.length
+                ? commas(settings.staples.map((s) => t(s)))
+                : t('Nothing skipped on grocery lists')
+            }
             onPress={() => router.navigate('/groceries')}
           />
         </View>
 
         <View style={{ gap: 0 }}>
-          <Display size={22} style={{ marginBottom: 6 }}>
-            Health <Italic>&amp; legal</Italic>
+          <Display fit size={22} style={{ marginBottom: 6 }}>
+            {rich(t('Health *& legal*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           {settings.healthConsentAt ? (
             <LinkRow
-              title="Health data"
-              note={`Calorie and water tracking allowed since ${new Date(settings.healthConsentAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. Tap to withdraw.`}
+              title={t('Health data')}
+              note={t('Calorie and water tracking allowed since {date}. Tap to withdraw.', {
+                date: date(settings.healthConsentAt, { month: 'short', day: 'numeric', year: 'numeric' }),
+              })}
               onPress={confirmWithdraw}
             />
           ) : (
             <LinkRow
-              title="Health data"
-              note="Not shared. Calorie and water tracking ask first."
+              title={t('Health data')}
+              note={t('Not shared. Calorie and water tracking ask first.')}
               onPress={() => Linking.openURL(`${PRIVACY_URL}#health`)}
             />
           )}
           <LinkRow
-            title="Worried about your eating?"
-            note="You can turn off calorie tracking above. Support: NEDA (US) and NEDIC (Canada)."
+            title={t('Worried about your eating?')}
+            note={t('You can turn off calorie tracking above. Support: NEDA (US) and NEDIC (Canada).')}
             onPress={openEatingSupport}
           />
-          <LinkRow title="Terms of Use" note="dinnershelf.com/terms" onPress={() => Linking.openURL(TERMS_URL)} />
-          <LinkRow title="Privacy Policy" note="dinnershelf.com/privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
+          <LinkRow title={t('Terms of Use')} note="dinnershelf.com/terms" onPress={() => Linking.openURL(TERMS_URL)} />
           <LinkRow
-            title="Consumer Health Data"
+            title={t('Privacy Policy')}
+            note="dinnershelf.com/privacy"
+            onPress={() => Linking.openURL(PRIVACY_URL)}
+          />
+          <LinkRow
+            title={t('Consumer Health Data')}
             note="dinnershelf.com/health-data"
             onPress={() => Linking.openURL(HEALTH_DATA_URL)}
           />
           <LinkRow
-            title="Creators & copyright"
-            note="Remove, credit or claim a recipe"
+            title={t('Creators & copyright')}
+            note={t('Remove, credit or claim a recipe')}
             onPress={() => Linking.openURL(CREATORS_URL)}
           />
         </View>
 
         <View style={{ gap: 10 }}>
-          <Display size={22}>Account</Display>
+          <Display fit size={22}>
+            {t('Account')}
+          </Display>
           {account ? (
             <>
-              <Text style={type.small}>
-                Signed in{account.email ? ` as ${account.email}` : ''}
-                {account.hasApple ? ' with Apple' : ''}.
-              </Text>
+              <Text style={type.small}>{signedInText(account.email, account.hasApple)}</Text>
               <View style={styles.row}>
                 <Text style={[type.body, { flex: 1, fontSize: 14 }]}>
                   {syncing
-                    ? 'Syncing…'
+                    ? t('Syncing…')
                     : (syncError ??
                       (pending > 0
-                        ? `${plural(pending, 'change')} waiting to sync`
+                        ? tn(pending, '{n} change waiting to sync', '{n} changes waiting to sync')
                         : synced
-                          ? `Backed up · synced ${sinceText(synced)}`
-                          : 'Not synced yet'))}
+                          ? syncedText(synced)
+                          : t('Not synced yet')))}
                 </Text>
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={syncAgain} disabled={syncing}>
-                  <Text style={type.link}>Sync now</Text>
+                  <Line style={type.link}>{t('Sync now')}</Line>
                 </Pressable>
               </View>
-              <SecondaryButton label="Sign out" onPress={() => signOut(db).catch(fail)} />
+              <SecondaryButton label={t('Sign out')} onPress={() => signOut(db).catch(fail)} />
               <Pressable accessibilityRole="button" onPress={confirmDelete} hitSlop={6} style={{ alignSelf: 'center' }}>
-                <Text style={[type.link, { color: color.accent, lineHeight: 32 }]}>Delete account</Text>
+                <Line style={[type.link, { color: color.accent, lineHeight: 32 }]}>{t('Delete account')}</Line>
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={type.small}>Sign in to back up your recipes and use them on your other devices.</Text>
+              <Text style={type.small}>{t('Sign in to back up your recipes and use them on your other devices.')}</Text>
               <AppleButton onPress={apple} />
               <GoogleButton onPress={google} />
-              <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
+              <SecondaryButton label={t('Continue with email')} onPress={() => router.push('/account/email')} />
             </>
           )}
         </View>
         {ai.sheet}
         {health.sheet}
       </ScrollView>
-      <PageBar label="Back to library" center={<Eyebrow>Profile</Eyebrow>} />
+      <PageBar label={t('Back to library')} center={<Eyebrow>{t('Profile')}</Eyebrow>} />
     </View>
   );
 }
 
-function sinceText(iso: string): string {
+function syncedText(iso: string): string {
   const min = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return t('Backed up · synced just now');
+  if (min < 60) return t('Backed up · synced {n} min ago', { n: min });
   const h = Math.round(min / 60);
-  return h < 24 ? `${h} h ago` : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return h < 24
+    ? t('Backed up · synced {n} h ago', { n: h })
+    : t('Backed up · synced {date}', { date: date(iso, { month: 'short', day: 'numeric' }) });
 }
+
+function signedInText(email: string | null, apple: boolean): string {
+  if (email) return apple ? t('Signed in as {email} with Apple.', { email }) : t('Signed in as {email}.', { email });
+  return apple ? t('Signed in with Apple.') : t('Signed in.');
+}
+
+function renewalText(plan: Plan, day: string): string {
+  if (plan.interval === 'month')
+    return plan.cancelAtPeriodEnd ? t('Monthly. Ends {day}.', { day }) : t('Monthly. Renews {day}.', { day });
+  return plan.cancelAtPeriodEnd ? t('Ends {day}.', { day }) : t('Renews {day}.', { day });
+}
+
+const NO_ALLERGEN: Record<Allergen, string> = {
+  peanuts: t('No peanuts'),
+  tree_nuts: t('No tree nuts'),
+  gluten: t('No gluten'),
+  dairy: t('No dairy'),
+  eggs: t('No eggs'),
+  shellfish: t('No shellfish'),
+  soy: t('No soy'),
+  sesame: t('No sesame'),
+};
 
 function LinkRow({ title, note, onPress }: { title: string; note: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.linkRow}>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text style={type.bodyMedium}>{title}</Text>
+        <Line style={type.bodyMedium}>{title}</Line>
         <Text style={type.small} numberOfLines={2}>
           {note}
         </Text>

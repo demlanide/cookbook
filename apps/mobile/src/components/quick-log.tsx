@@ -1,10 +1,12 @@
 import { router, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Camera, Drop, Link, Pencil, Plus } from '@/components/icons';
+import { rich, t } from '@/i18n';
 import { snapMeal } from '@/lib/quick-start';
 import { color, font } from '@/theme';
+import { Line } from './line';
 
 const ADD = 56;
 /** The open menu: title and four rows; the + that turned into × sits beside the last one. */
@@ -71,7 +73,7 @@ export function QuickLog({
             { opacity: morph.interpolate({ inputRange: [0, 1], outputRange: [0, 0.28] }) },
           ]}
         >
-          <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={() => closeMenu()} />
+          <Pressable accessibilityLabel={t('Close')} style={StyleSheet.absoluteFill} onPress={() => closeMenu()} />
         </Animated.View>
       )}
       <Animated.View
@@ -97,38 +99,42 @@ export function QuickLog({
               },
             ]}
           >
-            <Text style={styles.menuTitle}>
-              What are you <Text style={{ fontFamily: font.displayItalic }}>adding?</Text>
-            </Text>
+            <Line style={styles.menuTitle}>
+              {rich(t('What are you *adding?*'), (s) => (
+                <Line style={{ fontFamily: font.displayItalic }}>{s}</Line>
+              ))}
+            </Line>
             <Action
               icon={<Pencil size={18} color={color.onInk} />}
-              title="Log what you ate"
-              note="Describe it and we count it"
+              title={t('Log what you ate')}
+              note={t('Describe it and we count it')}
               onPress={() => closeMenu('/meals/quick')}
             />
             <Action
               icon={<Camera size={18} color={color.onInk} />}
-              title="Snap a meal"
-              note="A photo of your plate, counted"
+              title={t('Snap a meal')}
+              note={t('A photo of your plate, counted')}
               onPress={() => closeMenu(snapMeal)}
             />
             <Action
               icon={<Drop size={18} color={color.onInk} />}
-              title={poured ? 'Glass added' : 'A glass of water'}
-              note={`${glasses} of ${goal} today${poured ? '' : ' · + 250 ml'}`}
+              title={poured ? t('Glass added') : t('A glass of water')}
+              note={[t('{n} of {goal} today', { n: glasses, goal }), poured ? '' : t('+ {n} ml', { n: 250 })]
+                .filter(Boolean)
+                .join(' · ')}
               onPress={addWater}
             />
             <Action
               icon={<Link size={18} color={color.onInk} />}
-              title="Save a recipe"
-              note="A link, screenshots or your own"
+              title={t('Save a recipe')}
+              note={t('A link, screenshots or your own')}
               onPress={() => closeMenu('/import')}
             />
           </Animated.View>
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={open ? 'Close' : 'Add: log food or save a recipe'}
+          accessibilityLabel={open ? t('Close') : t('Add: log food or save a recipe')}
           onPress={() => (open ? closeMenu() : openMenu())}
           style={styles.addBtn}
         >
@@ -166,8 +172,8 @@ function Action({
     <Pressable accessibilityRole="button" accessibilityHint={note} onPress={onPress} style={styles.action}>
       <View style={styles.actionIcon}>{icon}</View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.actionTitle}>{title}</Text>
-        <Text style={styles.actionNote}>{note}</Text>
+        <Line style={styles.actionTitle}>{title}</Line>
+        <Line style={styles.actionNote}>{note}</Line>
       </View>
     </Pressable>
   );

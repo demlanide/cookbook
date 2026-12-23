@@ -6,15 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   SOURCE_LABEL,
-  conflictSummary,
   convertTemperatures,
   findConflicts,
   formatClock,
-  formatCount,
-  ingredientAmount,
   type DiscoverRecipe,
 } from '@dinnershelf/shared';
 
+import { conflictSummary } from '@/lib/diet-copy';
 import { CreatorAvatar } from '@/components/creator-avatar';
 import { DietWarning } from '@/components/diet-warning';
 import { ArchCard, DiscoverArt, Pill } from '@/components/discover-cards';
@@ -27,10 +25,12 @@ import { SystemButton } from '@/components/system-button';
 import { Display, Italic, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { date, rich, t, tn } from '@/i18n';
 import { fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
-import { plural, splitTitle } from '@/lib/format';
+import { ingredientAmount, splitTitle, views } from '@/lib/format';
 import { useCompact } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 type Tab = 'ing' | 'steps' | 'nut';
 
@@ -43,11 +43,11 @@ export default function DiscoverRecipeScreen() {
   if (!r) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top + PAGE_BAR, paddingHorizontal: space.gutter, gap: 20 }]}>
-        <PageBar label="Back to Discover" />
+        <PageBar label={t('Back to Discover')} />
         {remote.error && (
           <>
             <Text style={type.body}>{remote.error}</Text>
-            <SecondaryButton label="Try again" onPress={remote.reload} />
+            <SecondaryButton label={t('Try again')} onPress={remote.reload} />
           </>
         )}
       </View>
@@ -68,12 +68,18 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
   const underButtons = Math.max(insets.bottom - 6, 12);
   const local = savedId(r);
   const [head, tail] = splitTitle(r.title);
-  const platform = SOURCE_LABEL[r.platform];
+  const platform = t(SOURCE_LABEL[r.platform]);
   const isVideo = ['tiktok', 'instagram', 'youtube'].includes(r.platform);
   const warning = settings ? conflictSummary(findConflicts(r.ingredients, settings)) : null;
-  const posted = r.postedAt
-    ? new Date(r.postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    : null;
+  const posted = r.postedAt ? date(r.postedAt, { month: 'short', day: 'numeric' }) : null;
+  const name = r.creator ?? new URL(r.sourceUrl).hostname;
+  const credit = isVideo
+    ? posted
+      ? t('Recipe by *{name}*, from their {platform} post of {date}.', { name, platform, date: posted })
+      : t('Recipe by *{name}*, from their {platform} post.', { name, platform })
+    : r.platform === 'pinterest'
+      ? t('Recipe by *{name}*, from pinterest.', { name })
+      : t('Recipe by *{name}*, from website.', { name });
   // Straight to the system: iOS hands TikTok, Instagram and YouTube links to their apps, else Safari.
   const open = (url: string) => Linking.openURL(url).catch(() => undefined);
 
@@ -92,7 +98,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
         <DiscoverArt card={r} style={[styles.hero, compact && { height: 220 }]}>
           {r.viewCount ? (
             <View style={{ position: 'absolute', left: 8, bottom: 36 }}>
-              <Pill>{formatCount(r.viewCount)} views</Pill>
+              <Pill>{views(r.viewCount)}</Pill>
             </View>
           ) : null}
         </DiscoverArt>
@@ -121,7 +127,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
                     {r.verified ? ' ✓' : ''}
                   </Text>
                   <Text style={type.small}>
-                    {platform} · {plural(r.creatorRecipeCount, 'recipe')} in Discover
+                    {platform} · {tn(r.creatorRecipeCount, '{n} recipe in Discover', '{n} recipes in Discover')}
                   </Text>
                 </View>
               </Pressable>
@@ -129,10 +135,10 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
           </View>
 
           <View style={styles.stats}>
-            <Stat value={r.totalMinutes ? String(r.totalMinutes) : '–'} label="min" />
-            <Stat value={String(r.servings)} label="servings" />
-            <Stat value={r.kcal !== null ? String(r.kcal) : '–'} label="kcal" />
-            <Stat value={r.protein !== null ? `${r.protein} g` : '–'} label="protein" last />
+            <Stat value={r.totalMinutes ? String(r.totalMinutes) : '–'} label={t('min')} />
+            <Stat value={String(r.servings)} label={tn(r.servings, 'servings', 'servings')} />
+            <Stat value={r.kcal !== null ? String(r.kcal) : '–'} label={t('kcal')} />
+            <Stat value={r.protein !== null ? t('{n} g', { n: r.protein }) : '–'} label={t('protein')} last />
           </View>
 
           {warning && <DietWarning title={warning.title} detail={warning.detail} />}
@@ -140,9 +146,9 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
           <View accessibilityRole="tablist" style={styles.tabs}>
             {(
               [
-                ['ing', 'Ingredients'],
-                ['steps', 'Method'],
-                ['nut', 'Nutrition'],
+                ['ing', t('Ingredients')],
+                ['steps', t('Method')],
+                ['nut', t('Nutrition')],
               ] as [Tab, string][]
             ).map(([key, label]) => (
               <Pressable
@@ -152,7 +158,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
                 onPress={() => setTab(key)}
                 style={[styles.tab, tab === key && { backgroundColor: color.tonal }]}
               >
-                <Text style={[styles.tabLabel, tab === key && { color: color.onTonal }]}>{label}</Text>
+                <Line style={[styles.tabLabel, tab === key && { color: color.onTonal }]}>{label}</Line>
               </Pressable>
             ))}
           </View>
@@ -177,53 +183,62 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
             {tab === 'nut' &&
               (r.nutrition ? (
                 <>
-                  <Row a="Calories" b={`${Math.round(r.nutrition.kcal)} kcal`} />
-                  <Row a="Protein" b={`${Math.round(r.nutrition.protein)} g`} />
-                  <Row a="Carbohydrates" b={`${Math.round(r.nutrition.carbs)} g`} />
-                  <Row a="Fat" b={`${Math.round(r.nutrition.fat)} g`} />
-                  {r.nutrition.fiber !== null && <Row a="Fiber" b={`${Math.round(r.nutrition.fiber)} g`} />}
-                  {r.nutrition.sodium !== null && <Row a="Sodium" b={`${Math.round(r.nutrition.sodium)} mg`} />}
+                  <Row a={t('Calories')} b={t('{n} kcal', { n: Math.round(r.nutrition.kcal) })} />
+                  <Row a={t('Protein')} b={t('{n} g', { n: Math.round(r.nutrition.protein) })} />
+                  <Row a={t('Carbohydrates')} b={t('{n} g', { n: Math.round(r.nutrition.carbs) })} />
+                  <Row a={t('Fat')} b={t('{n} g', { n: Math.round(r.nutrition.fat) })} />
+                  {r.nutrition.fiber !== null && (
+                    <Row a={t('Fiber')} b={t('{n} g', { n: Math.round(r.nutrition.fiber) })} />
+                  )}
+                  {r.nutrition.sodium !== null && (
+                    <Row a={t('Sodium')} b={t('{n} mg', { n: Math.round(r.nutrition.sodium) })} />
+                  )}
                 </>
               ) : (
-                <Text style={type.small}>No nutrition for this recipe yet.</Text>
+                <Line style={type.small}>{t('No nutrition for this recipe yet.')}</Line>
               ))}
           </View>
 
-          <View accessibilityLabel="Credit" style={styles.credit}>
-            <Text style={type.source}>Credit</Text>
+          <View accessibilityLabel={t('Credit')} style={styles.credit}>
+            <Line style={type.source}>{t('Credit')}</Line>
             <Text style={[type.body, { fontSize: 14, lineHeight: 20 }]}>
-              Recipe by <Text style={{ fontFamily: font.semibold }}>{r.creator ?? new URL(r.sourceUrl).hostname}</Text>
-              {isVideo
-                ? `, from their ${platform} post${posted ? ` of ${posted}` : ''}`
-                : `, from ${platform.toLowerCase()}`}
-              .{r.nutrition ? ' Nutrition estimated by Dinner Shelf.' : ''}
+              {rich(credit, (s) => (
+                <Text style={{ fontFamily: font.semibold }}>{s}</Text>
+              ))}
+              {r.nutrition ? ` ${t('Nutrition estimated by Dinner Shelf.')}` : ''}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, paddingTop: 2 }}>
               <Pressable accessibilityRole="link" hitSlop={6} onPress={() => open(r.creditUrl)}>
-                <Text style={[type.link, { lineHeight: 24 }]}>
-                  {r.creditUrl === r.sourceUrl ? 'See the original post' : `Visit ${r.creator ?? 'the creator'}`}
-                </Text>
+                <Line style={[type.link, { lineHeight: 24 }]}>
+                  {r.creditUrl === r.sourceUrl
+                    ? t('See the original post')
+                    : r.creator
+                      ? t('Visit {name}', { name: r.creator })
+                      : t('Visit the creator')}
+                </Line>
               </Pressable>
               {r.recipeUrl ? (
                 <Pressable accessibilityRole="link" hitSlop={6} onPress={() => open(r.recipeUrl!)}>
-                  <Text style={[type.link, { lineHeight: 24 }]}>
-                    Full recipe on {new URL(r.recipeUrl).hostname.replace(/^www\./, '')}
-                  </Text>
+                  <Line style={[type.link, { lineHeight: 24 }]}>
+                    {t('Full recipe on {site}', { site: new URL(r.recipeUrl).hostname.replace(/^www\./, '') })}
+                  </Line>
                 </Pressable>
               ) : null}
               <Pressable accessibilityRole="link" hitSlop={6} onPress={() => router.push(`/discover/claim/${r.id}`)}>
-                <Text style={[type.link, { lineHeight: 24, color: color.muted }]}>Is this your recipe?</Text>
+                <Line style={[type.link, { lineHeight: 24, color: color.muted }]}>{t('Is this your recipe?')}</Line>
               </Pressable>
               <Pressable accessibilityRole="button" hitSlop={6} onPress={() => setReporting(true)}>
-                <Text style={[type.link, { lineHeight: 24, color: color.muted }]}>Report</Text>
+                <Line style={[type.link, { lineHeight: 24, color: color.muted }]}>{t('Report')}</Line>
               </Pressable>
             </View>
           </View>
 
           {r.moreFromCreator.length > 0 && (
             <View style={{ gap: 10 }}>
-              <Display size={22}>
-                More from <Italic>{r.creator}</Italic>
+              <Display fit size={22}>
+                {rich(t('More from *{name}*', { name: r.creator ?? '' }), (s) => (
+                  <Italic>{s}</Italic>
+                ))}
               </Display>
               <ScrollView
                 horizontal
@@ -241,22 +256,30 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
       </ScrollView>
 
       <PageBar
-        label="Back to Discover"
+        label={t('Back to Discover')}
         fade={pastPhoto}
         right={
           <>
             <PagePill
               role="link"
-              label="Original"
-              a11y={`Original ${isVideo ? 'video' : 'recipe'} on ${platform}`}
+              label={t('Original')}
+              a11y={
+                isVideo
+                  ? t('Original video on {platform}', { platform })
+                  : t('Original recipe on {platform}', { platform })
+              }
               icon={<Play size={11} />}
               onPress={() => open(r.sourceUrl)}
             />
             <SystemButton
               kind="share"
-              label="Share recipe"
+              label={t('Share recipe')}
               onPress={() =>
-                Share.share({ message: `${r.title}${r.creator ? ` by ${r.creator}` : ''}: ${r.sourceUrl}` })
+                Share.share({
+                  message: r.creator
+                    ? t('{title} by {creator}: {url}', { title: r.title, creator: r.creator, url: r.sourceUrl })
+                    : `${r.title}: ${r.sourceUrl}`,
+                })
               }
             />
           </>
@@ -264,10 +287,10 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
       />
       <View style={[styles.bottomBar, { paddingBottom: underButtons }]}>
         <EdgeGlass style={[styles.bottomGlass, { height: underButtons + 28 }]} />
-        <GlassButton label="Add to Meals" onPress={addToMeals} style={{ flex: 1 }} />
+        <GlassButton label={t('Add to Meals')} onPress={addToMeals} style={{ flex: 1 }} />
         <GlassButton
           main
-          label={local ? 'Saved · Open' : 'Save to collection'}
+          label={local ? t('Saved · Open') : t('Save to collection')}
           icon={<Bookmark size={14} filled={!!local} color={color.onInk} />}
           // Saved: swap this Discover page for the library copy instead of stacking the same recipe on top.
           onPress={() => (local ? router.replace(`/recipe/${local}`) : save(r))}
@@ -289,8 +312,8 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
 function Stat({ value, label, last }: { value: string; label: string; last?: boolean }) {
   return (
     <View style={[styles.stat, !last && { borderRightWidth: 1, borderRightColor: color.border }]}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={[type.small, { fontSize: 11 }]}>{label}</Text>
+      <Line style={styles.statValue}>{value}</Line>
+      <Line style={[type.small, { fontSize: 11 }]}>{label}</Line>
     </View>
   );
 }
@@ -298,7 +321,7 @@ function Stat({ value, label, last }: { value: string; label: string; last?: boo
 function Row({ a, b }: { a: string; b: string }) {
   return (
     <View style={styles.row}>
-      <Text style={[type.body, { flex: 1, lineHeight: 21 }]}>{a}</Text>
+      <Line style={[type.body, { flex: 1, lineHeight: 21 }]}>{a}</Line>
       {b ? <Text style={[type.body, { color: color.muted }]}>{b}</Text> : null}
     </View>
   );

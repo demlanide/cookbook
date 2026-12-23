@@ -17,6 +17,7 @@ import { RecipeArt } from '@/components/recipe-art';
 import { Display, Italic, PrimaryButton } from '@/components/ui';
 import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
+import { date, num, rich, t, tn } from '@/i18n';
 import { OfflineError, startImportJob } from '@/lib/api';
 import {
   followJob,
@@ -29,7 +30,7 @@ import {
   waitForJob,
 } from '@/lib/import-jobs';
 import { clearSharedImages, peekSharedImages } from '@/lib/shared-images';
-import { collectionsLabel, recipeMeta, sourceLabel } from '@/lib/format';
+import { recipeMeta, sourceLabel } from '@/lib/format';
 import { publishImport } from '@/lib/discover';
 import { saveCoverImage } from '@/lib/images';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
@@ -37,6 +38,7 @@ import { listQueue, queueLink, unqueueLink } from '@/lib/plan';
 import { takePhoto, type PickedImage } from '@/lib/photos';
 import { track } from '@/lib/events';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 type Phase =
   | { kind: 'idle' }
@@ -294,19 +296,27 @@ export default function ImportScreen() {
 
   const top = (
     <View style={styles.top}>
-      <Display size={38}>
-        Save from{' '}
-        <Italic>{mode === 'link' ? 'a link' : photos.kind === 'cookbook' ? 'a cookbook' : 'screenshots'}</Italic>
+      <Display size={38} fit>
+        {rich(
+          mode === 'link'
+            ? t('Save from *a link*')
+            : photos.kind === 'cookbook'
+              ? t('Save from *a cookbook*')
+              : t('Save from *screenshots*'),
+          (s) => (
+            <Italic>{s}</Italic>
+          ),
+        )}
       </Display>
       <View accessibilityRole="tablist" style={styles.segment}>
         <SegmentTab
-          label="Link"
+          label={t('Link')}
           icon={<LinkIcon size={15} color={mode === 'link' ? color.onTonal : color.muted} />}
           on={mode === 'link'}
           onPress={() => setMode('link')}
         />
         <SegmentTab
-          label="Screenshot"
+          label={t('Screenshot')}
           icon={<Phone size={15} color={mode === 'photos' ? color.onTonal : color.muted} />}
           on={mode === 'photos'}
           onPress={() => {
@@ -323,7 +333,7 @@ export default function ImportScreen() {
 
   return (
     <View style={styles.screen}>
-      <ModalBar title="New recipe" />
+      <ModalBar title={t('New recipe')} />
       {mode === 'photos' ? (
         <PhotoImport
           key={photos.run}
@@ -343,20 +353,20 @@ export default function ImportScreen() {
                 value={text}
                 onChangeText={setText}
                 onSubmitEditing={() => text.trim() && read(text)}
-                placeholder="Paste a TikTok, Instagram or web link"
+                placeholder={t('Paste a TikTok, Instagram or web link')}
                 placeholderTextColor={color.muted}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
                 returnKeyType="go"
                 editable={!busy}
-                accessibilityLabel="Recipe link"
+                accessibilityLabel={t('Recipe link')}
                 style={styles.input}
               />
               {text ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Clear link"
+                  accessibilityLabel={t('Clear link')}
                   onPress={clear}
                   style={styles.clearBtn}
                 >
@@ -364,7 +374,7 @@ export default function ImportScreen() {
                 </Pressable>
               ) : (
                 <Pressable accessibilityRole="button" onPress={paste} style={styles.pasteBtn}>
-                  <Text style={styles.pasteText}>Paste</Text>
+                  <Line style={styles.pasteText}>{t('Paste')}</Line>
                 </Pressable>
               )}
             </View>
@@ -372,17 +382,20 @@ export default function ImportScreen() {
             {phase.kind === 'idle' && (
               <>
                 <Text style={styles.hint}>
-                  Copy a link in TikTok, Instagram, YouTube or any recipe site, then tap Paste. We find the recipe for
-                  you.
+                  {t(
+                    'Copy a link in TikTok, Instagram, YouTube or any recipe site, then tap Paste. We find the recipe for you.',
+                  )}
                 </Text>
                 {queue.length > 0 && (
                   <View style={styles.queue}>
-                    <Text style={type.source}>Waiting in your queue · {queue.length}</Text>
+                    <Line style={type.source}>
+                      {t('Waiting in your queue')} · {queue.length}
+                    </Line>
                     {queue.map((q) => (
                       <View key={q} style={styles.queueRow}>
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`Import ${q}`}
+                          accessibilityLabel={t('Import {url}', { url: q })}
                           onPress={() => {
                             setText(q);
                             read(q);
@@ -395,7 +408,7 @@ export default function ImportScreen() {
                         </Pressable>
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`Remove ${q} from the queue`}
+                          accessibilityLabel={t('Remove {url} from the queue', { url: q })}
                           hitSlop={8}
                           onPress={() => unqueueLink(db, q)}
                         >
@@ -407,7 +420,7 @@ export default function ImportScreen() {
                 )}
                 {unsorted.length > 0 && (
                   <View style={{ gap: 4 }}>
-                    <Text style={type.source}>From your library · not in a collection</Text>
+                    <Line style={type.source}>{t('From your library · not in a collection')}</Line>
                     {unsorted.map((r) => {
                       const on = added.has(r.id);
                       return (
@@ -415,13 +428,15 @@ export default function ImportScreen() {
                           key={r.id}
                           accessibilityRole="button"
                           accessibilityState={{ selected: on }}
-                          accessibilityLabel={on ? `${r.title}, added` : `Add ${r.title}`}
+                          accessibilityLabel={
+                            on ? t('{title}, added', { title: r.title }) : t('Add {title}', { title: r.title })
+                          }
                           onPress={() => addExisting(r.id)}
                           style={styles.libraryRow}
                         >
                           <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.libraryThumb} />
                           <View style={{ flex: 1, gap: 2 }}>
-                            <Text style={type.source}>{sourceLabel(r)}</Text>
+                            <Line style={type.source}>{sourceLabel(r)}</Line>
                             <Text style={styles.libraryTitle} numberOfLines={2}>
                               {r.title}
                             </Text>
@@ -437,14 +452,14 @@ export default function ImportScreen() {
                 <View>
                   <OtherWay
                     icon={<Camera size={20} />}
-                    label="Scan a cookbook page"
-                    note="Take a photo, we type it up"
+                    label={t('Scan a cookbook page')}
+                    note={t('Take a photo, we type it up')}
                     onPress={scanCookbook}
                   />
                   <OtherWay
                     icon={<Pencil size={20} />}
-                    label="Type it in"
-                    note="Your own or family recipes"
+                    label={t('Type it in')}
+                    note={t('Your own or family recipes')}
                     onPress={() => router.replace('/recipe/new')}
                     last
                   />
@@ -461,7 +476,7 @@ export default function ImportScreen() {
                 collections={collections}
                 picked={picked}
                 onToggle={toggle}
-                label={phase.kind === 'duplicate' ? 'Also add to' : 'Save to collections'}
+                label={phase.kind === 'duplicate' ? t('Also add to') : t('Save to collections')}
               />
             )}
           </ModalScroll>
@@ -469,36 +484,36 @@ export default function ImportScreen() {
           <ModalFooter onHeight={setFoot}>
             {phase.kind === 'found' && (
               <PrimaryButton
-                label={saving ? 'Saving…' : `Save to ${collectionsLabel(pickedNames)}`}
+                label={saving ? t('Saving…') : saveToLabel(pickedNames)}
                 onPress={save}
                 disabled={saving}
               />
             )}
             {phase.kind === 'duplicate' && (
               <>
-                <PrimaryButton label="Open my recipe" onPress={openExisting} />
+                <PrimaryButton label={t('Open my recipe')} onPress={openExisting} />
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => read(phase.url, { allowDuplicate: true })}
                   hitSlop={8}
                 >
-                  <Text style={[type.link, { textAlign: 'center' }]}>Save a separate copy anyway</Text>
+                  <Line style={[type.link, { textAlign: 'center' }]}>{t('Save a separate copy anyway')}</Line>
                 </Pressable>
               </>
             )}
             {phase.kind === 'error' && (
               <PrimaryButton
-                label={IMPORT_PROBLEMS[phase.problem].retry ? 'Try again' : 'Paste another link'}
+                label={IMPORT_PROBLEMS[phase.problem].retry ? t('Try again') : t('Paste another link')}
                 onPress={() => (IMPORT_PROBLEMS[phase.problem].retry ? read(phase.url) : clear())}
               />
             )}
-            {phase.kind === 'limit' && <PrimaryButton label="Paste another link" onPress={clear} />}
+            {phase.kind === 'limit' && <PrimaryButton label={t('Paste another link')} onPress={clear} />}
             {busy && (
               <View style={styles.busyBtn}>
-                <Text style={styles.busyText}>Reading…</Text>
+                <Line style={styles.busyText}>{t('Reading…')}</Line>
               </View>
             )}
-            {phase.kind === 'idle' && <PrimaryButton label="Paste link" onPress={paste} />}
+            {phase.kind === 'idle' && <PrimaryButton label={t('Paste link')} onPress={paste} />}
           </ModalFooter>
         </>
       )}
@@ -533,7 +548,7 @@ function SegmentTab({
       style={[styles.segTab, on && { backgroundColor: color.tonal }]}
     >
       {icon}
-      <Text style={[styles.segLabel, on && { color: color.onTonal }]}>{label}</Text>
+      <Line style={[styles.segLabel, on && { color: color.onTonal }]}>{label}</Line>
     </Pressable>
   );
 }
@@ -555,8 +570,8 @@ function OtherWay({
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.otherRow, last && { borderBottomWidth: 0 }]}>
       {icon}
       <View style={{ flex: 1, gap: 1 }}>
-        <Text style={type.bodyMedium}>{label}</Text>
-        <Text style={type.small}>{note}</Text>
+        <Line style={type.bodyMedium}>{label}</Line>
+        <Line style={type.small}>{note}</Line>
       </View>
     </Pressable>
   );
@@ -577,19 +592,44 @@ function normalize(input: string): string | null {
   }
 }
 
+/** The save button: the collections by name, or how many there are. */
+function saveToLabel(names: string[]): string {
+  if (names.length === 0) return t('Save to Library');
+  if (names.length === 1) return t('Save to {name}', { name: names[0] });
+  if (names.length === 2) return t('Save to {a} & {b}', { a: names[0], b: names[1] });
+  return tn(names.length, 'Save to {n} collection', 'Save to {n} collections');
+}
+
+/** What closing the screen does while the server reads, with where the recipe will go. */
+function closeNote(names: string[]): string {
+  if (names.length === 0) return t('You can close this. We’ll save it to your Library when it’s ready.');
+  if (names.length === 1)
+    return t('You can close this. We’ll save it to your Library and {name} when it’s ready.', { name: names[0] });
+  if (names.length === 2)
+    return t('You can close this. We’ll save it to your Library and {a} & {b} when it’s ready.', {
+      a: names[0],
+      b: names[1],
+    });
+  return tn(
+    names.length,
+    'You can close this. We’ll save it to your Library and {n} collection when it’s ready.',
+    'You can close this. We’ll save it to your Library and {n} collections when it’s ready.',
+  );
+}
+
 /** Rough stages so a minute-long video read doesn't look stuck. The server doesn't report progress yet. */
 const READING_HINTS: [after: number, label: string][] = [
-  [0, 'Reading the post'],
-  [8, 'Looking for the recipe in the caption'],
-  [16, 'Watching the video for ingredients'],
-  [45, 'Almost there. Videos take a minute'],
+  [0, t('Reading the post…')],
+  [8, t('Looking for the recipe in the caption…')],
+  [16, t('Watching the video for ingredients…')],
+  [45, t('Almost there. Videos take a minute…')],
 ];
 
 function Reading({ url, into }: { url: string; into: string[] }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
   }, []);
   const hint = [...READING_HINTS].reverse().find(([after]) => seconds >= after)![1];
   return (
@@ -598,14 +638,11 @@ function Reading({ url, into }: { url: string; into: string[] }) {
         <ActivityIndicator color={color.ink} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-        <Text style={styles.status}>{hint}…</Text>
+        <Line style={styles.status}>{hint}</Line>
         <Text style={type.small} numberOfLines={2}>
           {url.replace(/^https:\/\/(www\.)?/, '')}
         </Text>
-        <Text style={[type.small, { color: color.body, paddingTop: 2 }]}>
-          You can close this. We’ll save it to your Library{into.length ? ` and ${collectionsLabel(into)}` : ''} when
-          it’s ready.
-        </Text>
+        <Text style={[type.small, { color: color.body, paddingTop: 2 }]}>{closeNote(into)}</Text>
       </View>
     </View>
   );
@@ -614,8 +651,8 @@ function Reading({ url, into }: { url: string; into: string[] }) {
 function Found({ draft, thumbnailUrl }: { draft: RecipeDraft; thumbnailUrl: string | null }) {
   const meta = [
     draft.source.author,
-    draft.totalMinutes ? `${draft.totalMinutes} min` : null,
-    draft.nutrition ? `${Math.round(draft.nutrition.kcal)} kcal` : null,
+    draft.totalMinutes ? t('{n} min', { n: draft.totalMinutes }) : null,
+    draft.nutrition ? t('{n} kcal', { n: num(draft.nutrition.kcal) }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -625,15 +662,19 @@ function Found({ draft, thumbnailUrl }: { draft: RecipeDraft; thumbnailUrl: stri
       <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Check size={12} />
-          <Text style={styles.status}>Recipe found</Text>
+          <Line style={styles.status}>{t('Recipe found')}</Line>
         </View>
         <Text style={styles.foundTitle} numberOfLines={3}>
           {draft.title}
         </Text>
-        <Text style={type.small}>{meta}</Text>
-        <Text style={type.small}>
-          {draft.ingredients.length} ingredients · {draft.steps.length} steps · {SOURCE_LABEL[draft.source.platform]}
-        </Text>
+        <Line style={type.small}>{meta}</Line>
+        <Line style={type.small}>
+          {[
+            tn(draft.ingredients.length, '{n} ingredient', '{n} ingredients'),
+            tn(draft.steps.length, '{n} step', '{n} steps'),
+            t(SOURCE_LABEL[draft.source.platform]),
+          ].join(' · ')}
+        </Line>
       </View>
     </View>
   );
@@ -645,7 +686,7 @@ function Problem({ problem }: { problem: ImportProblem }) {
     <View accessibilityRole="alert" style={styles.problem}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Warning size={14} color={color.accent} strokeWidth={2} />
-        <Text style={type.source}>{p.tag}</Text>
+        <Line style={type.source}>{p.tag}</Line>
       </View>
       <Display size={26}>{p.title}</Display>
       <Text style={styles.problemBody}>{p.body}</Text>
@@ -654,26 +695,26 @@ function Problem({ problem }: { problem: ImportProblem }) {
 }
 
 function Duplicate({ existing }: { existing: Recipe }) {
-  const saved = new Date(existing.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const saved = date(existing.createdAt, { month: 'short', day: 'numeric' });
   return (
     <View style={{ gap: 14 }}>
-      <Display size={30}>
-        You saved <Italic>this one</Italic>
+      <Display fit size={30}>
+        {rich(t('You saved *this one*'), (s) => (
+          <Italic>{s}</Italic>
+        ))}
       </Display>
       <View style={[styles.card, styles.cardOutlined]}>
         <RecipeArt imageUri={existing.imageUri} tone={existing.tone} style={styles.dupThumb} />
         <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-          <Text style={type.source}>In your library</Text>
+          <Line style={type.source}>{t('In your library')}</Line>
           <Text style={styles.foundTitle} numberOfLines={3}>
             {existing.title}
           </Text>
-          <Text style={type.small}>
-            Saved {saved}
+          <Line style={type.small}>
+            {t('Saved {date}', { date: saved })}
             {recipeMeta(existing) ? ` · ${recipeMeta(existing)}` : ''}
-            {existing.cookedCount
-              ? `\nCooked ${existing.cookedCount} ${existing.cookedCount === 1 ? 'time' : 'times'}`
-              : ''}
-          </Text>
+            {existing.cookedCount ? `\n${tn(existing.cookedCount, 'Cooked {n} time', 'Cooked {n} times')}` : ''}
+          </Line>
         </View>
       </View>
     </View>

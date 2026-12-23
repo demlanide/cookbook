@@ -1,0 +1,55 @@
+NAME: Dinner Shelf: Vaše recepty
+SUBTITLE: Jídelníček a počítání kalorií
+KEYWORDS: kuchařka,nákupní seznam,vaření,makra,dieta,hubnutí,plánovač jídel,import receptů,voda,tiktok,strava
+WHATS NEW: Dinner Shelf teď mluví vaším jazykem.
+DESCRIPTION:
+Uložte každý recept. Zapište každé jídlo.
+
+Dinner Shelf promění recepty, které najdete na TikToku, Instagramu, YouTube a webech o jídle, v přehledné recepty krok za krokem. Pak vám pomůže naplánovat týden, nakoupit podle jednoho seznamu a spočítat, co jíte. Sešit na recepty a počítadlo kalorií v jedné aplikaci.
+
+UKLÁDEJTE RECEPTY ODKUDKOLI
+• Sdílejte video nebo odkaz do Dinner Shelf a získáte suroviny, množství a kroky, bez životních příběhů a reklam
+• Fungují i snímky obrazovky a stránky kuchařek: vyfoťte je a vznikne recept, který můžete upravit
+• Rodinné recepty zadáte ručně, vždy zdarma
+• Každý recept si drží odkaz na tvůrce a původní příspěvek
+
+VAŠE VLASTNÍ KUCHAŘKA
+• Kolekce jako Všední den, Bílkoviny nebo Dezerty a k nim chytré, třeba Do 30 min
+• Prohledejte knihovnu, nebo zadejte, co máte v lednici, a uvidíte, co se z toho dá uvařit
+• Přepočítejte porce, změňte jednotky a vyměňte suroviny
+
+NAPLÁNUJTE TÝDEN
+• Přiřaďte recepty ke snídani, obědu, večeři a svačině na každý den v týdnu
+• Uvařte jednou, jezte víckrát: rozplánujte porce do zásoby na celý týden
+• Vaříte pro rodinu? Nastavte počet lidí a porce se přizpůsobí
+
+JEDEN NÁKUPNÍ SEZNAM
+• Suroviny ze všech naplánovaných jídel, sloučené a seřazené podle oddělení
+• Co máte vždy doma, se na seznam nedostane
+• Sdílejte seznam s tím, kdo jde nakoupit
+
+KALORIE A MAKRA
+• Každý recept ukazuje kalorie, bílkoviny, sacharidy a tuky na porci
+• Zapište jídlo jedním klepnutím, nebo ho popište či vyfoťte a získejte odhad
+• Denní cíl, zbývající kalorie a počítadlo vody
+• Údaje o kaloriích jsou odhady, ne lékařské doporučení
+
+REŽIM VAŘENÍ
+• Velký text, vždy jeden krok a suroviny, které k němu patří
+• Vestavěné minutky, které běží dál i na zamčené obrazovce
+• Obrazovka při vaření nezhasne
+
+OBJEVY
+• Procházejte recepty, které si uložili ostatní, vždy s uvedením tvůrce
+• Naplánujte celý týden z jedné kolekce najednou
+
+ZDARMA A PREMIUM
+Dinner Shelf můžete používat zdarma: knihovna, kolekce, jídelníček, nákupní seznam, režim vaření, Objevy a ruční zadávání nikdy nic nestojí. Bezplatný tarif zahrnuje 10 použití AI měsíčně, společných pro import receptů, zápis jídla z fotky nebo textu, odhady nutričních hodnot a náhrady surovin.
+
+Dinner Shelf Premium vám dá AI bez omezení. Roční tarif začíná 7denním zkušebním obdobím zdarma a k dispozici je i měsíční tarif. Cenu ve své měně uvidíte ještě před objednáním předplatného a zrušit ho můžete kdykoli.
+
+Vaše recepty zůstávají ve vašem iPhonu. Přihlaste se, jen pokud chcete zálohu a synchronizaci mezi zařízeními.
+
+Podmínky používání: https://dinnershelf.com/terms
+Zásady ochrany osobních údajů: https://dinnershelf.com/privacy
+Dotazy: hello@dinnershelf.com

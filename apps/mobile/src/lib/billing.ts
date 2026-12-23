@@ -3,6 +3,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 
+import { t } from '@/i18n';
+
 import AppleIap, { type SignedTransaction } from '../../modules/apple-iap/src/AppleIapModule';
 import PlayExternalLinks, { PlayCode } from '../../modules/play-external-links/src/PlayExternalLinksModule';
 
@@ -46,7 +48,7 @@ const APPLE_PRODUCT: Record<BillingPlan, string> = {
 
 export class BillingError extends Error {}
 
-const UNAVAILABLE = 'Premium can’t be bought in this app right now.';
+const UNAVAILABLE = t('Premium can’t be bought in this app right now.');
 
 /**
  * What can be bought on this device; null when nothing can, and then the app doesn't point to where
@@ -105,23 +107,26 @@ export async function buyPremium(offer: Offer, plan: BillingPlan, account: strin
  * Gives Apple's signed transaction to our server, which turns Premium on, then marks it finished.
  * Until then StoreKit keeps it, and it's tried again on the next launch.
  */
-async function confirm(t: SignedTransaction): Promise<void> {
-  const { status, json } = await request<{ plan: Plan }>('POST', '/billing/apple', { body: { transaction: t.jws } });
+async function confirm(bought: SignedTransaction): Promise<void> {
+  const { status, json } = await request<{ plan: Plan }>('POST', '/billing/apple', {
+    body: { transaction: bought.jws },
+  });
   // 409: another Dinner Shelf account's subscription renewed; its own account already has the news.
-  if (status === 200 || status === 409) await AppleIap!.finish(t.id);
-  if (status !== 200) throw new BillingError(json?.message ?? 'Couldn’t confirm the purchase. Try again.');
+  if (status === 200 || status === 409) await AppleIap!.finish(bought.id);
+  if (status !== 200)
+    throw new BillingError(json?.message ? t(json.message) : t('Couldn’t confirm the purchase. Try again.'));
 }
 
 /** Purchases the server hasn't confirmed yet: made offline, approved later, renewed. Needs an account. */
 export async function settleApplePurchases(): Promise<void> {
   if (!AppleIap || !(await getToken())) return;
-  for (const t of await AppleIap.unfinished()) await confirm(t).catch(() => undefined);
+  for (const bought of await AppleIap.unfinished()) await confirm(bought).catch(() => undefined);
 }
 
 /** Confirms purchases that arrive while the app is open. Returns how to stop. */
 export function watchApplePurchases(): () => void {
-  const sub = AppleIap?.addListener('onTransaction', async (t) => {
-    if (await getToken()) await confirm(t).catch(() => undefined);
+  const sub = AppleIap?.addListener('onTransaction', async (bought) => {
+    if (await getToken()) await confirm(bought).catch(() => undefined);
   });
   return () => sub?.remove();
 }
@@ -129,7 +134,7 @@ export function watchApplePurchases(): () => void {
 /** "Restore" through Apple: what this Apple Account has bought goes to the signed-in account. */
 export async function restoreApple(): Promise<void> {
   if (!AppleIap) return;
-  for (const t of await AppleIap.restore()) await confirm(t);
+  for (const bought of await AppleIap.restore()) await confirm(bought);
 }
 
 /**
@@ -140,7 +145,7 @@ export async function restoreApple(): Promise<void> {
  */
 async function stripeCheckout(plan: BillingPlan): Promise<boolean> {
   const token = await getToken();
-  if (!token) throw new BillingError('Sign in first, so Premium works on all your devices.');
+  if (!token) throw new BillingError(t('Sign in first, so Premium works on all your devices.'));
   let playToken: string | undefined;
   if (Platform.OS === 'android') {
     const prepared = PlayExternalLinks ? await PlayExternalLinks.prepare() : null;
@@ -151,7 +156,8 @@ async function stripeCheckout(plan: BillingPlan): Promise<boolean> {
     token,
     body: playToken ? { plan, playToken } : { plan },
   });
-  if (status !== 200 || !json?.url) throw new BillingError(json?.message ?? 'Couldn’t open checkout. Try again.');
+  if (status !== 200 || !json?.url)
+    throw new BillingError(json?.message ? t(json.message) : t('Couldn’t open checkout. Try again.'));
   if (Platform.OS === 'android') {
     const code = await PlayExternalLinks!.launch(json.url);
     if (code === PlayCode.USER_CANCELED) return false;
@@ -178,7 +184,7 @@ export async function openManageSubscription(provider: Plan['provider'], flow?: 
     body: flow ? { flow } : {},
   });
   if (status !== 200 || !json?.url)
-    throw new BillingError(json?.message ?? 'Couldn’t open your subscription. Try again.');
+    throw new BillingError(json?.message ? t(json.message) : t('Couldn’t open your subscription. Try again.'));
   await WebBrowser.openAuthSessionAsync(json.url, 'dinnershelf://billing');
 }
 
@@ -192,8 +198,10 @@ export async function scheduleTrialReminder(trialEnd: string, yearPrice: string)
     await Notifications.scheduleNotificationAsync({
       identifier: 'trial-reminder',
       content: {
-        title: 'Your Dinner Shelf trial ends in 2 days',
-        body: `Then it’s ${yearPrice} for a year. Cancel any time in Profile › Manage subscription.`,
+        title: t('Your Dinner Shelf trial ends in 2 days'),
+        body: t('Then it’s {price} for a year. Cancel any time in Profile › Manage subscription.', {
+          price: yearPrice,
+        }),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
     });

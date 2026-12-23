@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Display, Eyebrow, Italic } from '@/components/ui';
+import { t } from '@/i18n';
 import { color, font, space } from '@/theme';
 
 /** Stand-in for screens scheduled in a later build step, so navigation can be tried end to end. */
@@ -17,7 +18,7 @@ export function ComingSoon({ title, italic, note }: { title: string; italic: str
         gap: 10,
       }}
     >
-      <Eyebrow>Coming soon</Eyebrow>
+      <Eyebrow>{t('Coming soon')}</Eyebrow>
       <Display size={50}>
         {title}
         <Italic>{italic}</Italic>

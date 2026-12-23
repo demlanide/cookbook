@@ -42,8 +42,16 @@ export const Ingredient = z.object({
   unit: z.string(),
   /** The source gave no amount, so this one is our estimate; shown as "≈ 600 g". */
   estimated: z.boolean().optional(),
+  /**
+   * The English name, when the recipe is in another language. Never shown: allergens, aisles and staples
+   * are looked up by it.
+   */
+  en: z.string().optional(),
 });
 export type Ingredient = z.infer<typeof Ingredient>;
+
+/** The name to look an ingredient up by. */
+export const knownName = (i: Pick<Ingredient, 'name' | 'en'>): string => i.en || i.name;
 
 export const Step = z.object({
   text: z.string().min(1),

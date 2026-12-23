@@ -50,7 +50,7 @@ describe('POST /food/estimate', () => {
       estimate: { title: 'Latte' },
     });
     expect(await (await post(app, { text: 'a chair' })).json()).toMatchObject({ ok: false, error: 'not_food' });
-    expect(estimateFood).toHaveBeenCalledWith({ text: 'oat latte', images: [] });
+    expect(estimateFood).toHaveBeenCalledWith({ text: 'oat latte', images: [], lang: null });
   });
 
   it('needs text or a photo', async () => {

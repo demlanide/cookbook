@@ -18,6 +18,8 @@ struct ShareConfig: Decodable {
   let deviceId: String
   let collections: [ShareCollection]
   let savedUrls: [String]
+  /// The language the app speaks; missing until the updated app has been opened once.
+  let lang: String?
 }
 
 /// What the server read, plus the few facts the sheet shows.
@@ -40,15 +42,15 @@ struct FoundRecipe {
     self.draft = draft
     self.thumbnailUrl = thumbnailUrl
     self.shared = shared
-    title = draft["title"] as? String ?? "Recipe"
+    title = draft["title"] as? String ?? t("Recipe")
     let source = draft["source"] as? [String: Any] ?? [:]
     let platform = source["platform"] as? String ?? "website"
     let labels = [
       "tiktok": "TikTok", "instagram": "Instagram", "youtube": "YouTube", "pinterest": "Pinterest",
-      "website": "Website", "screenshot": "Screenshot", "cookbook": "Cookbook",
+      "website": t("Website"), "screenshot": t("Screenshot"), "cookbook": t("Cookbook"),
     ]
     let author = source["author"] as? String
-    eyebrow = [labels[platform] ?? "Website", author].compactMap { $0 }.joined(separator: " · ")
+    eyebrow = [labels[platform] ?? t("Website"), author].compactMap { $0 }.joined(separator: " · ")
     isVideo = ["tiktok", "instagram", "youtube"].contains(platform)
     sourceUrl = source["url"] as? String
     minutes = draft["totalMinutes"] as? Int
@@ -106,10 +108,10 @@ final class ShareModel: ObservableObject {
   var pickedNames: String {
     let names = collections.filter { picked.contains($0.id) }.map(\.name)
     switch names.count {
-    case 0: return "Library"
+    case 0: return t("Library")
     case 1: return names[0]
-    case 2: return "\(names[0]) & \(names[1])"
-    default: return "\(names.count) collections"
+    case 2: return t("{a} & {b}", ["a": names[0], "b": names[1]])
+    default: return tn(names.count, "{n} collection", "{n} collections")
     }
   }
 
@@ -128,6 +130,7 @@ final class ShareModel: ObservableObject {
       return
     }
     config = cfg
+    if let lang = cfg.lang { L10n.lang = lang }
     if let url = link?.absoluteString ?? Self.firstLink(in: text) {
       sharedUrl = url
       if cfg.savedUrls.contains(where: { Self.sameLink($0, url) }) {
@@ -144,8 +147,8 @@ final class ShareModel: ObservableObject {
       }
     } else {
       phase = .failed(
-        title: "Nothing to save here",
-        body: "Share a link to a recipe video or page, or screenshots of a recipe.",
+        title: t("Nothing to save here"),
+        body: t("Share a link to a recipe video or page, or screenshots of a recipe."),
         url: nil)
     }
   }
@@ -210,8 +213,8 @@ final class ShareModel: ObservableObject {
           return
         }
         phase = .failed(
-          title: "Can’t reach Dinner Shelf",
-          body: "Check your connection and try again, or open Dinner Shelf and paste the link there.",
+          title: t("Can’t reach Dinner Shelf"),
+          body: t("Check your connection and try again, or open Dinner Shelf and paste the link there."),
           url: sharedUrl)
       }
     }
@@ -239,8 +242,8 @@ final class ShareModel: ObservableObject {
       // Couldn't hand it over: the app sends it when the server is back, so nothing is lost.
       self.leaveForApp(jobId: nil, url: url)
       self.phase = .failed(
-        title: "Saved for later",
-        body: "Dinner Shelf couldn’t be reached just now. The recipe goes to your Library once it’s back.",
+        title: t("Saved for later"),
+        body: t("Dinner Shelf couldn’t be reached just now. The recipe goes to your Library once it’s back."),
         url: nil)
     }
   }
@@ -403,17 +406,19 @@ final class ShareModel: ObservableObject {
     return resized.jpegData(compressionQuality: 0.7)?.base64EncodedString()
   }
 
-  static let problems: [String: (String, String)] = [
+  static var problems: [String: (String, String)] {
+    [
     "no_recipe": (
-      "This post has no written recipe",
-      "We couldn’t find ingredients in the caption or the video. Try the link in the creator’s comment or bio, or share a screenshot of the recipe."
+      t("This post has no written recipe"),
+      t("We couldn’t find ingredients in the caption or the video. Try the link in the creator’s comment or bio, or share a screenshot of the recipe.")
     ),
-    "private": ("This post is private or needs a login", "We can only read public posts."),
-    "not_found": ("This post was removed", "The page no longer exists. Check that the link is complete."),
-    "unsupported": ("We couldn’t read this page", "The page needs a login or blocks apps from reading it."),
-    "too_long": ("This video is over 10 minutes", "Long videos usually hold several recipes. Try the creator’s website."),
-    "invalid_link": ("That doesn’t look like a recipe link", "Share a TikTok, Instagram, YouTube or recipe page."),
-    "failed": ("We couldn’t finish reading this one", "It’s on our side, not yours. Try again in a minute."),
-    "removed": ("The creator asked us not to save this recipe", "We respect their wish. You can still watch it in the app it came from."),
-  ]
+    "private": (t("This post is private or needs a login"), t("We can only read public posts.")),
+    "not_found": (t("This post was removed"), t("The page no longer exists. Check that the link is complete.")),
+    "unsupported": (t("We couldn’t read this page"), t("The page needs a login or blocks apps from reading it.")),
+    "too_long": (t("This video is over 10 minutes"), t("Long videos usually hold several recipes. Try the creator’s website.")),
+    "invalid_link": (t("That doesn’t look like a recipe link"), t("Share a TikTok, Instagram, YouTube or recipe page.")),
+    "failed": (t("We couldn’t finish reading this one"), t("It’s on our side, not yours. Try again in a minute.")),
+    "removed": (t("The creator asked us not to save this recipe"), t("We respect their wish. You can still watch it in the app it came from.")),
+    ]
+  }
 }

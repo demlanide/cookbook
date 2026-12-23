@@ -26,9 +26,14 @@ function recipe(id: string, title: string, ingredients: string[], extra: Partial
   };
 }
 
-const shawarma = recipe('a', 'Sheet-Pan Chicken Shawarma', ['Chicken thighs', 'Garlic', 'Lemons, juiced', 'Olive oil', 'Salt'], {
-  collectionIds: ['wk'],
-});
+const shawarma = recipe(
+  'a',
+  'Sheet-Pan Chicken Shawarma',
+  ['Chicken thighs', 'Garlic', 'Lemons, juiced', 'Olive oil', 'Salt'],
+  {
+    collectionIds: ['wk'],
+  },
+);
 const orzo = recipe('b', 'Lemon Garlic Orzo', ['Orzo', 'Lemon zest', 'Garlic', 'Parmesan', 'Salt']);
 const chickpeas = recipe('c', 'Creamy Tuscan Chickpeas', ['Chickpeas', 'Spinach', 'Crème fraîche'], {
   source: { platform: 'instagram', url: null, author: '@nutrientmatters' },

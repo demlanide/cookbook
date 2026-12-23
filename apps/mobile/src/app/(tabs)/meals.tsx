@@ -10,12 +10,9 @@ import {
   SLOT_LABEL,
   addDays,
   dayKey,
-  dayTitle,
   macroGoals,
   parseDay,
-  shortDow,
   weekDays,
-  weekLabel,
   weekStart,
   type MealSlot,
 } from '@dinnershelf/shared';
@@ -31,14 +28,38 @@ import { WaterCard } from '@/components/water-card';
 import { groceriesFromMeal, listMeals, removeMeal, setMealLogged, type MealEntry } from '@/db/meals';
 import { getSettings, saveSettings, setWater } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
-import { plural } from '@/lib/format';
+import { capital, date, gap, num, rich, t, tn } from '@/i18n';
+import { weekRange } from '@/lib/plan-choice';
 import { snapMeal } from '@/lib/quick-start';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const fmt = (n: number) => num(Math.round(n));
 const sum = (xs: MealEntry[], k: 'kcal' | 'protein' | 'carbs' | 'fat') => xs.reduce((s, m) => s + (m[k] ?? 0), 0);
 
-const couldntRemove = () => Alert.alert('Couldn’t remove the meal', 'Please try again.');
+const couldntRemove = () => Alert.alert(t('Couldn’t remove the meal'), t('Please try again.'));
+
+/** "Tuesday, Nov 3", or "Today, Tuesday Nov 3". */
+const dayTitle = (d: Date, today: Date) =>
+  dayKey(d) === dayKey(today)
+    ? t('Today, {weekday} {date}', {
+        weekday: date(d, { weekday: 'long' }),
+        date: date(d, { month: 'short', day: 'numeric' }),
+      })
+    : capital(date(d, { weekday: 'long', month: 'short', day: 'numeric' }));
+
+const ADD_FROM_LIBRARY: Record<MealSlot, string> = {
+  breakfast: t('Add breakfast from Library'),
+  lunch: t('Add lunch from Library'),
+  snack: t('Add snack from Library'),
+  dinner: t('Add dinner from Library'),
+};
+const QUICK_ADD: Record<MealSlot, string> = {
+  breakfast: t('Quick add breakfast'),
+  lunch: t('Quick add lunch'),
+  snack: t('Quick add snack'),
+  dinner: t('Quick add dinner'),
+};
 
 export default function MealsScreen() {
   const db = useSQLiteContext();
@@ -138,7 +159,7 @@ export default function MealsScreen() {
   const thisWeek = weekStart(new Date());
   const weeksAway = Math.round((week.getTime() - thisWeek.getTime()) / (7 * 86_400_000));
   const relative =
-    weeksAway === 0 ? 'This week' : weeksAway === 1 ? 'Next week' : weeksAway === -1 ? 'Last week' : null;
+    weeksAway === 0 ? t('This week') : weeksAway === 1 ? t('Next week') : weeksAway === -1 ? t('Last week') : null;
 
   return (
     <View style={styles.screen}>
@@ -151,13 +172,13 @@ export default function MealsScreen() {
         }}
       >
         <TabHeader
-          title="Meals"
-          eyebrow={relative ?? `Week of ${weekLabel(week)}`}
+          title={t('Meals')}
+          eyebrow={relative ?? t('Week of {dates}', { dates: weekRange(week) })}
           actions={
             !weekEmpty && (
               <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')} style={styles.shop}>
                 <Basket size={15} />
-                <Text style={styles.shopText}>Shop week</Text>
+                <Line style={styles.shopText}>{t('Shop week')}</Line>
               </Pressable>
             )
           }
@@ -166,17 +187,17 @@ export default function MealsScreen() {
         <View style={styles.weekRow}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Previous week"
+            accessibilityLabel={t('Previous week')}
             hitSlop={8}
             onPress={() => shiftWeek(-1)}
             style={styles.weekBtn}
           >
             <ChevronLeft size={16} />
           </Pressable>
-          <Text style={styles.weekText}>{weekLabel(week)}</Text>
+          <Line style={styles.weekText}>{weekRange(week)}</Line>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Next week"
+            accessibilityLabel={t('Next week')}
             hitSlop={8}
             onPress={() => shiftWeek(1)}
             style={styles.weekBtn}
@@ -185,7 +206,7 @@ export default function MealsScreen() {
           </Pressable>
           {weeksAway !== 0 && (
             <Pressable accessibilityRole="button" hitSlop={8} onPress={backToThisWeek} style={{ marginLeft: 'auto' }}>
-              <Text style={type.link}>This week</Text>
+              <Line style={type.link}>{t('This week')}</Line>
             </Pressable>
           )}
         </View>
@@ -194,7 +215,7 @@ export default function MealsScreen() {
           week={week}
           onWeek={(w) => shiftWeek(Math.round((w.getTime() - week.getTime()) / (7 * 86_400_000)))}
           renderWeek={(start) => (
-            <View accessibilityRole="tablist" accessibilityLabel="Days" style={styles.days}>
+            <View accessibilityRole="tablist" accessibilityLabel={t('Days')} style={styles.days}>
               {weekDays(start).map((d) => {
                 const key = dayKey(d);
                 // The neighbours show the same weekday picked, so the strip doesn't jump on landing.
@@ -207,7 +228,11 @@ export default function MealsScreen() {
                     key={key}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${dayTitle(d, today)}, ${list.length ? `${fmt(total)} kcal planned` : 'nothing planned'}`}
+                    accessibilityLabel={
+                      list.length
+                        ? t('{day}, {n} kcal planned', { day: dayTitle(d, today), n: fmt(total) })
+                        : t('{day}, nothing planned', { day: dayTitle(d, today) })
+                    }
                     onPress={() => setPicked(key)}
                     style={[
                       styles.day,
@@ -215,7 +240,7 @@ export default function MealsScreen() {
                       key === todayKey && !on && { borderColor: color.ink },
                     ]}
                   >
-                    <Text style={[styles.dayDow, on && { color: color.onTonal }]}>{shortDow(d)}</Text>
+                    <Line style={[styles.dayDow, on && { color: color.onTonal }]}>{date(d, { weekday: 'short' })}</Line>
                     <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
                     <View style={[styles.dayTrack, { backgroundColor: on ? '#CFC7B7' : color.borderSoft }]}>
                       <View
@@ -236,22 +261,26 @@ export default function MealsScreen() {
         {weekEmpty ? (
           <>
             <View style={styles.leftRow}>
-              <Text style={[type.small, { fontSize: 13 }]}>{dayTitle(selDate, today)}</Text>
+              <Line style={[type.small, { fontSize: 13 }]}>{dayTitle(selDate, today)}</Line>
               {settings.tracking && (
-                <Text style={[type.body, { fontSize: 13 }]}>
-                  <Text style={{ fontFamily: font.display, fontSize: 22 }}>{fmt(goal)}</Text> kcal left
-                </Text>
+                <Line style={[type.body, { fontSize: 13 }]}>
+                  {rich(t('*{n}* kcal left', { n: fmt(goal) }), (s) => (
+                    <Text style={{ fontFamily: font.display, fontSize: 22 }}>{s}</Text>
+                  ))}
+                </Line>
               )}
             </View>
             <View style={styles.emptyCard}>
-              <Display size={26} style={{ textAlign: 'center' }}>
-                Nothing <Italic>planned yet</Italic>
+              <Display fit size={26} style={{ textAlign: 'center' }}>
+                {rich(t('Nothing *planned yet*'), (s) => (
+                  <Italic>{s}</Italic>
+                ))}
               </Display>
               <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
-                We fill the week with recipes for you, and the grocery list too. Or just log what you eat.
+                {t('We fill the week with recipes for you, and the grocery list too. Or just log what you eat.')}
               </Text>
               <PrimaryButton
-                label="Plan my week"
+                label={t('Plan my week')}
                 onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
                 style={{ alignSelf: 'stretch', height: 52 }}
               />
@@ -298,13 +327,13 @@ export default function MealsScreen() {
 
         {!weekEmpty && daysLeft && (
           <SecondaryButton
-            label="Plan the rest of the week"
+            label={t('Plan the rest of the week')}
             onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
             style={{ height: 48 }}
           />
         )}
         <SecondaryButton
-          label="Quick add: snack, coffee, eating out"
+          label={t('Quick add: snack, coffee, eating out')}
           icon={<Plus size={15} />}
           onPress={() => router.push({ pathname: '/meals/quick', params: { day: selected } })}
           style={{ height: 48 }}
@@ -315,35 +344,38 @@ export default function MealsScreen() {
         visible={actions !== null}
         onClose={() => closeActions()}
         afterClose={afterActionsClose}
-        label={removing ? 'Remove from Meals' : 'Meal actions'}
+        label={removing ? t('Remove from Meals') : t('Meal actions')}
       >
         {removing ? (
           <View style={{ gap: 12, paddingTop: 6 }}>
-            <Display size={26}>
-              {removing.count > 0 ? (
-                <>
-                  Its groceries are <Italic>on your list</Italic>
-                </>
-              ) : (
-                <>
-                  Remove this <Italic>cooking?</Italic>
-                </>
-              )}
+            <Display size={26} fit>
+              {rich(removing.count > 0 ? t('Its groceries are *on your list*') : t('Remove this *cooking?*'), (s) => (
+                <Italic>{s}</Italic>
+              ))}
             </Display>
             <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
               {[
                 removing.meal.laterMeals > 0
-                  ? `Its ${plural(removing.meal.laterMeals, 'meal')} of leftovers go too.`
+                  ? tn(
+                      removing.meal.laterMeals,
+                      'Its {n} meal of leftovers go too.',
+                      'Its {n} meals of leftovers go too.',
+                    )
                   : null,
                 removing.count > 0
-                  ? `${removing.meal.title} added ${plural(removing.count, 'ingredient')} to Groceries. Take them off the list too, or keep them for something else?`
+                  ? tn(
+                      removing.count,
+                      '{title} added {n} ingredient to Groceries. Take them off the list too, or keep them for something else?',
+                      '{title} added {n} ingredients to Groceries. Take them off the list too, or keep them for something else?',
+                      { title: removing.meal.title },
+                    )
                   : null,
               ]
                 .filter(Boolean)
-                .join(' ')}
+                .join(gap)}
             </Text>
             <PrimaryButton
-              label={removing.count > 0 ? 'Remove meal and its groceries' : 'Remove meal and leftovers'}
+              label={removing.count > 0 ? t('Remove meal and its groceries') : t('Remove meal and leftovers')}
               tone="danger"
               onPress={() => {
                 const id = removing.meal.id;
@@ -353,7 +385,7 @@ export default function MealsScreen() {
             />
             {removing.count > 0 && (
               <SecondaryButton
-                label="Remove meal, keep groceries"
+                label={t('Remove meal, keep groceries')}
                 onPress={() => {
                   const id = removing.meal.id;
                   closeActions();
@@ -362,18 +394,18 @@ export default function MealsScreen() {
               />
             )}
             <Pressable accessibilityRole="button" onPress={() => closeActions()} style={{ alignSelf: 'center' }}>
-              <Text style={type.link}>Keep it in Meals</Text>
+              <Line style={type.link}>{t('Keep it in Meals')}</Line>
             </Pressable>
           </View>
         ) : actions ? (
           <>
-            <Text style={[type.small, { fontSize: 13 }]}>
-              {SLOT_LABEL[actions.slot]} · {actions.title}
-            </Text>
+            <Line style={[type.small, { fontSize: 13 }]}>
+              {t(SLOT_LABEL[actions.slot])} · {actions.title}
+            </Line>
             <View>
               {actions.recipeId && (
                 <SheetRow
-                  label="Open recipe"
+                  label={t('Open recipe')}
                   onPress={() => {
                     const id = actions.recipeId!;
                     closeActions(() => router.push(`/recipe/${id}`));
@@ -382,7 +414,7 @@ export default function MealsScreen() {
               )}
               {!actions.recipeId && (
                 <SheetRow
-                  label="See what's in it"
+                  label={t("See what's in it")}
                   onPress={() => {
                     const id = actions.id;
                     closeActions(() => router.push({ pathname: '/meals/quick', params: { id } }));
@@ -391,7 +423,7 @@ export default function MealsScreen() {
               )}
               {actions.recipeId && !actions.cookId && (
                 <SheetRow
-                  label="Cook it now"
+                  label={t('Cook it now')}
                   onPress={() => {
                     const params = { id: actions.recipeId!, servings: String(actions.servings) };
                     closeActions(() => router.push({ pathname: '/recipe/[id]/cook', params }));
@@ -399,15 +431,15 @@ export default function MealsScreen() {
                 />
               )}
               <SheetRow
-                label={actions.logged ? 'Mark as not eaten' : 'Mark as eaten'}
+                label={actions.logged ? t('Mark as not eaten') : t('Mark as eaten')}
                 onPress={() => {
                   closeActions();
                   setMealLogged(db, actions, !actions.logged);
                 }}
               />
-              <SheetRow label="Remove from Meals" danger onPress={() => remove(actions)} />
+              <SheetRow label={t('Remove from Meals')} danger onPress={() => remove(actions)} />
             </View>
-            <SecondaryButton label="Cancel" onPress={() => closeActions()} />
+            <SecondaryButton label={t('Cancel')} onPress={() => closeActions()} />
           </>
         ) : null}
       </Sheet>
@@ -436,11 +468,15 @@ function DaySummary({
   if (!tracking) {
     return (
       <View style={[styles.summary, { flexDirection: 'row', justifyContent: 'space-between' }]}>
-        <Text style={[type.small, { fontSize: 13 }]}>{title}</Text>
-        <Text style={[type.small, { fontSize: 13 }]}>
-          <Text style={{ color: color.ink, fontFamily: font.medium }}>{fmt(eatenKcal)}</Text> eaten ·{' '}
-          <Text style={{ color: color.ink, fontFamily: font.medium }}>{fmt(plannedKcal)}</Text> planned kcal
-        </Text>
+        <Line style={[type.small, { fontSize: 13 }]}>{title}</Line>
+        <Line style={[type.small, { fontSize: 13 }]}>
+          {rich(
+            t('*{eaten}* eaten · *{planned}* planned kcal', { eaten: fmt(eatenKcal), planned: fmt(plannedKcal) }),
+            (s) => (
+              <Line style={{ color: color.ink, fontFamily: font.medium }}>{s}</Line>
+            ),
+          )}
+        </Line>
       </View>
     );
   }
@@ -450,16 +486,20 @@ function DaySummary({
   const pFrac = Math.min(1, (eatenKcal + plannedKcal) / goal);
   const left = goal - eatenKcal;
   const macroRows: [string, number, number][] = [
-    ['Protein', sum(eaten, 'protein'), macros.protein],
-    ['Carbs', sum(eaten, 'carbs'), macros.carbs],
-    ['Fat', sum(eaten, 'fat'), macros.fat],
+    [t('Protein'), sum(eaten, 'protein'), macros.protein],
+    [t('Carbs'), sum(eaten, 'carbs'), macros.carbs],
+    [t('Fat'), sum(eaten, 'fat'), macros.fat],
   ];
   return (
     <View style={styles.summary}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View
           accessible
-          accessibilityLabel={`${fmt(eatenKcal)} kcal eaten and ${fmt(plannedKcal)} planned of ${fmt(goal)}`}
+          accessibilityLabel={t('{eaten} kcal eaten and {planned} planned of {goal}', {
+            eaten: fmt(eatenKcal),
+            planned: fmt(plannedKcal),
+            goal: fmt(goal),
+          })}
           style={{ width: 108, height: 108 }}
         >
           <Svg width={108} height={108} viewBox="0 0 108 108">
@@ -492,30 +532,32 @@ function DaySummary({
             )}
           </Svg>
           <View style={styles.ringCenter}>
-            <Text style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30, color: color.ink }}>
+            <Line style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30, color: color.ink }}>
               {fmt(Math.abs(left))}
+            </Line>
+            <Text style={styles.ringLabel} numberOfLines={2}>
+              {left >= 0 ? t('kcal left') : t('kcal over')}
             </Text>
-            <Text style={styles.ringLabel}>{left >= 0 ? 'kcal left' : 'kcal over'}</Text>
           </View>
         </View>
         <View style={{ flex: 1, gap: 8 }}>
-          <Text style={{ fontFamily: font.displayItalic, fontSize: 17, color: color.ink }}>{title}</Text>
-          <Legend dot={color.mark} label="Eaten" value={fmt(eatenKcal)} />
-          <Legend dot="#D8B79A" label="Planned" value={fmt(plannedKcal)} />
+          <Line style={{ fontFamily: font.displayItalic, fontSize: 17, color: color.ink }}>{title}</Line>
+          <Legend dot={color.mark} label={t('Eaten')} value={fmt(eatenKcal)} />
+          <Legend dot="#D8B79A" label={t('Planned')} value={fmt(plannedKcal)} />
           <View style={[styles.legendRow, { paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E2E1DC' }]}>
-            <Text style={[type.small, { fontSize: 13 }]}>Goal</Text>
-            <Text style={styles.legendValue}>{fmt(goal)}</Text>
+            <Line style={[type.small, { fontSize: 13 }]}>{t('Goal')}</Line>
+            <Line style={styles.legendValue}>{fmt(goal)}</Line>
           </View>
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {macroRows.map(([name, val, g]) => (
-          <View key={name} style={{ flex: 1, gap: 6 }}>
+        {macroRows.map(([name, val, g], i) => (
+          <View key={i} style={{ flex: 1, gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={[type.small, { fontSize: 11 }]}>{name}</Text>
-              <Text style={{ fontFamily: font.medium, fontSize: 11, color: color.ink }}>
-                {Math.round(val)}/{g}g
-              </Text>
+              <Line style={[type.small, { fontSize: 11 }]}>{name}</Line>
+              <Line style={{ fontFamily: font.medium, fontSize: 11, color: color.ink }}>
+                {t('{n}/{goal}g', { n: Math.round(val), goal: g })}
+              </Line>
             </View>
             <View style={styles.macroTrack}>
               <View
@@ -539,9 +581,9 @@ function Legend({ dot, label, value }: { dot: string; label: string; value: stri
     <View style={styles.legendRow}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-        <Text style={[type.small, { fontSize: 13 }]}>{label}</Text>
+        <Line style={[type.small, { fontSize: 13 }]}>{label}</Line>
       </View>
-      <Text style={styles.legendValue}>{value}</Text>
+      <Line style={styles.legendValue}>{value}</Line>
     </View>
   );
 }
@@ -561,8 +603,8 @@ function MealRow({
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityHint="Long press for more"
-        accessibilityActions={[{ name: 'longpress', label: 'More actions' }]}
+        accessibilityHint={t('Long press for more')}
+        accessibilityActions={[{ name: 'longpress', label: t('More actions') }]}
         onAccessibilityAction={onMore}
         onPress={onOpen}
         onLongPress={onMore}
@@ -574,12 +616,17 @@ function MealRow({
           <View style={[styles.thumb, { backgroundColor: color.surface }]} />
         )}
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.rowEyebrow} numberOfLines={1}>
-            {SLOT_LABEL[meal.slot]}
-            {meal.cookId ? ` · Leftovers${meal.cookDay ? ` · ${shortDow(parseDay(meal.cookDay))}` : ''}` : ''}
-            {!meal.cookId && meal.laterMeals > 0 ? ` · +${meal.laterMeals} later` : ''}
-            {meal.kcal !== null ? ` · ${Math.round(meal.kcal)} kcal` : ''}
-          </Text>
+          <Line style={styles.rowEyebrow}>
+            {[
+              t(SLOT_LABEL[meal.slot]),
+              meal.cookId ? t('Leftovers') : '',
+              meal.cookId && meal.cookDay ? date(parseDay(meal.cookDay), { weekday: 'short' }) : '',
+              !meal.cookId && meal.laterMeals > 0 ? t('+{n} later', { n: meal.laterMeals }) : '',
+              meal.kcal !== null ? t('{n} kcal', { n: Math.round(meal.kcal) }) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Line>
           <Text style={styles.rowTitle} numberOfLines={1}>
             {meal.title}
           </Text>
@@ -588,12 +635,16 @@ function MealRow({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected: meal.logged }}
-        accessibilityLabel={meal.logged ? `Eaten: ${meal.title}. Tap to undo` : `Log ${meal.title} as eaten`}
+        accessibilityLabel={
+          meal.logged
+            ? t('Eaten: {title}. Tap to undo', { title: meal.title })
+            : t('Log {title} as eaten', { title: meal.title })
+        }
         onPress={onToggle}
         hitSlop={6}
         style={[styles.logBtn, meal.logged && { backgroundColor: color.tonal }]}
       >
-        {meal.logged ? <Check size={14} color={color.onTonal} /> : <Text style={styles.logText}>Log</Text>}
+        {meal.logged ? <Check size={14} color={color.onTonal} /> : <Line style={styles.logText}>{t('Log')}</Line>}
       </Pressable>
     </View>
   );
@@ -604,7 +655,7 @@ function EmptySlot({ slot, day }: { slot: MealSlot; day: string }) {
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Add ${SLOT_LABEL[slot].toLowerCase()} from Library`}
+        accessibilityLabel={ADD_FROM_LIBRARY[slot]}
         onPress={() => router.push({ pathname: '/meals/add', params: { day, slot } })}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
@@ -612,17 +663,17 @@ function EmptySlot({ slot, day }: { slot: MealSlot; day: string }) {
           <Plus size={16} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.rowEyebrow}>{SLOT_LABEL[slot]}</Text>
-          <Text style={[type.link, { fontSize: 14 }]}>Add from Library</Text>
+          <Line style={styles.rowEyebrow}>{t(SLOT_LABEL[slot])}</Line>
+          <Line style={[type.link, { fontSize: 14 }]}>{t('Add from Library')}</Line>
         </View>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Quick add ${SLOT_LABEL[slot].toLowerCase()}`}
+        accessibilityLabel={QUICK_ADD[slot]}
         hitSlop={8}
         onPress={() => router.push({ pathname: '/meals/quick', params: { day, slot } })}
       >
-        <Text style={[type.small, { fontSize: 13 }]}>Quick add</Text>
+        <Line style={[type.small, { fontSize: 13 }]}>{t('Quick add')}</Line>
       </Pressable>
     </View>
   );
@@ -641,8 +692,8 @@ function SheetRow({
 }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.sheetRow}>
-      <Text style={[type.bodyMedium, danger && { color: color.accent }]}>{label}</Text>
-      {note ? <Text style={type.small}>{note}</Text> : null}
+      <Line style={[type.bodyMedium, danger && { color: color.accent }]}>{label}</Line>
+      {note ? <Line style={type.small}>{note}</Line> : null}
     </Pressable>
   );
 }
@@ -717,8 +768,12 @@ const styles = StyleSheet.create({
   ringLabel: {
     fontFamily: font.medium,
     fontSize: 10,
+    lineHeight: 12,
     letterSpacing: 1,
     textTransform: 'uppercase',
+    textAlign: 'center',
+    // Inside the ring; longer words than the English go on two lines.
+    maxWidth: 80,
     color: color.muted,
   },
   legendRow: { flexDirection: 'row', justifyContent: 'space-between' },

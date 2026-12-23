@@ -15,11 +15,13 @@ import { logCookedMeal, plannedToday } from '@/db/meals';
 import { getRecipe, logCook, setRecipeImage } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { num, rich, t, tn } from '@/i18n';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { pickPhoto, takePhoto } from '@/lib/photos';
 import { clearTimers } from '@/lib/timers';
 import { color, font, space, type } from '@/theme';
 import { track } from '@/lib/events';
+import { Line } from '@/components/line';
 
 /** After the last step: a photo of the dish, a rating, and the cook goes into the history. */
 export default function CookDoneScreen() {
@@ -45,11 +47,12 @@ export default function CookDoneScreen() {
   const cover = useAsCover ?? !recipe.imageUri;
   // Counted by default when it was planned for today or the cook tracks calories.
   const log = logMeal ?? (planned !== null || settings.tracking);
-  const kcal = recipe.nutrition ? `, ${Math.round(recipe.nutrition.kcal)} kcal` : '';
+  const meal = t(SLOT_LABEL[planned?.slot ?? slotForTime(new Date())]);
   const logNote = log
-    ? `Today · ${SLOT_LABEL[planned?.slot ?? slotForTime(new Date())]} · 1 serving${kcal}.` +
-      (planned ? ' Marks the planned meal as eaten' : '')
-    : 'Not counted in today';
+    ? (recipe.nutrition
+        ? t('Today · {meal} · 1 serving, {n} kcal.', { meal, n: num(Math.round(recipe.nutrition.kcal)) })
+        : t('Today · {meal} · 1 serving.', { meal })) + (planned ? ` ${t('Marks the planned meal as eaten')}` : '')
+    : t('Not counted in today');
 
   const addPhoto = async (from: 'camera' | 'library') => {
     const p = from === 'camera' ? await takePhoto() : await pickPhoto();
@@ -84,7 +87,7 @@ export default function CookDoneScreen() {
       <View style={styles.header}>
         <SystemButton
           kind="back"
-          label="Back to steps"
+          label={t('Back to steps')}
           onPress={() =>
             router.replace({
               pathname: '/recipe/[id]/cook',
@@ -92,7 +95,7 @@ export default function CookDoneScreen() {
             })
           }
         />
-        <Eyebrow>{minutes ? `Cooked in ${minutes} min` : 'Cooked'}</Eyebrow>
+        <Eyebrow>{minutes ? t('Cooked in {n} min', { n: minutes }) : t('Cooked')}</Eyebrow>
         <View style={{ width: 44 }} />
       </View>
 
@@ -103,12 +106,12 @@ export default function CookDoneScreen() {
               <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
             </View>
             <View style={styles.switchRow}>
-              <Text style={[type.bodyMedium, { flex: 1 }]}>Use as the recipe photo</Text>
+              <Line style={[type.bodyMedium, { flex: 1 }]}>{t('Use as the recipe photo')}</Line>
               <Switch
                 value={cover}
                 onValueChange={setUseAsCover}
                 trackColor={{ true: color.ink, false: '#D8D7D2' }}
-                accessibilityLabel="Use as the recipe photo"
+                accessibilityLabel={t('Use as the recipe photo')}
               />
             </View>
           </View>
@@ -119,29 +122,37 @@ export default function CookDoneScreen() {
             style={[styles.photo, styles.photoEmpty]}
           >
             <Camera size={24} />
-            <Text style={styles.photoTitle}>Add a photo of your dish</Text>
+            <Line style={styles.photoTitle}>{t('Add a photo of your dish')}</Line>
             <Pressable accessibilityRole="button" onPress={() => addPhoto('library')} hitSlop={8}>
-              <Text style={[type.small, { textDecorationLine: 'underline' }]}>or choose one from your photos</Text>
+              <Line style={[type.small, { textDecorationLine: 'underline' }]}>
+                {t('or choose one from your photos')}
+              </Line>
             </Pressable>
           </Pressable>
         )}
 
         <View style={{ gap: 6 }}>
-          <Display size={44}>
-            Bon <Italic>appétit</Italic>
+          <Display fit size={44}>
+            {rich(t('Bon *appétit*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           <Text style={[type.body, { color: color.muted, fontSize: 14 }]}>{recipe.title}</Text>
         </View>
 
         <View style={{ gap: 8 }}>
-          <Eyebrow>How did it turn out?</Eyebrow>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Rating" style={{ flexDirection: 'row', gap: 6 }}>
+          <Eyebrow>{t('How did it turn out?')}</Eyebrow>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('Rating')}
+            style={{ flexDirection: 'row', gap: 6 }}
+          >
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable
                 key={n}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: rating === n }}
-                accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}`}
+                accessibilityLabel={tn(n, '{n} star', '{n} stars')}
                 onPress={() => setRating(rating === n ? null : n)}
                 style={styles.star}
               >
@@ -151,11 +162,11 @@ export default function CookDoneScreen() {
           </View>
         </View>
 
-        <SwitchRow title="Log to Meals" note={logNote} value={log} onChange={setLogMeal} />
+        <SwitchRow title={t('Log to Meals')} note={logNote} value={log} onChange={setLogMeal} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
-        <PrimaryButton label={saving ? 'Saving…' : 'Done'} onPress={finish} disabled={saving} />
+        <PrimaryButton label={saving ? t('Saving…') : t('Done')} onPress={finish} disabled={saving} />
         <Pressable
           accessibilityRole="button"
           hitSlop={8}
@@ -164,7 +175,7 @@ export default function CookDoneScreen() {
             router.replace({ pathname: '/recipe/[id]/cook', params: { id: recipe.id, servings: String(servings) } });
           }}
         >
-          <Text style={[type.link, { textAlign: 'center' }]}>Cook it again</Text>
+          <Line style={[type.link, { textAlign: 'center' }]}>{t('Cook it again')}</Line>
         </Pressable>
       </View>
     </View>

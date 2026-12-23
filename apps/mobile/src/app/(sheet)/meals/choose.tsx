@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native';
 
-import { SLOT_LABEL, longDow, parseDay } from '@dinnershelf/shared';
+import { parseDay } from '@dinnershelf/shared';
 
 import { Check } from '@/components/icons';
 import { DockSearch, ModalBar, ModalDock, ModalScroll, SCROLL_TOP, closeModal } from '@/components/modal';
@@ -9,11 +9,13 @@ import { RecipeArt } from '@/components/recipe-art';
 import { Display, Italic } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
+import { capital, commas, date, gap, rich, t } from '@/i18n';
 import { fetchList, useRemote } from '@/lib/discover';
 import { norm, searchText } from '@/lib/library-search';
-import { currentChoice, fromDiscover, fromLibrary, type PlanItem } from '@/lib/plan-choice';
+import { SLOT_INLINE, currentChoice, fromDiscover, fromLibrary, type PlanItem } from '@/lib/plan-choice';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 /**
  * Pick the recipe for one meal of the plan; ones already in the week say on which day. The search looks
@@ -71,8 +73,18 @@ export default function ChooseRecipeScreen() {
     <View ref={root} style={styles.screen}>
       <ModalBar />
       <ModalScroll ref={list} under={dock} keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 0 }}>
-        <Display size={36}>
-          {longDow(parseDay(choice.day))} <Italic>{SLOT_LABEL[choice.slot].toLowerCase()}</Italic>
+        <Display fit size={36}>
+          {rich(
+            capital(
+              t('{day} *{meal}*', {
+                day: date(parseDay(choice.day), { weekday: 'long' }),
+                meal: SLOT_INLINE[choice.slot],
+              }),
+            ),
+            (s) => (
+              <Italic>{s}</Italic>
+            ),
+          )}
         </Display>
         <View style={{ height: 10 }} />
         {items.map((i) => {
@@ -95,7 +107,11 @@ export default function ChooseRecipeScreen() {
                   {i.title}
                 </Text>
                 <Text style={type.small} numberOfLines={1}>
-                  {[i.recipe ? 'In your library' : 'Discover', i.meta, used.length ? `also on ${used.join(', ')}` : '']
+                  {[
+                    i.recipe ? t('In your library') : t('Discover'),
+                    i.meta,
+                    used.length ? t('also on {days}', { days: commas(used) }) : '',
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </Text>
@@ -106,19 +122,20 @@ export default function ChooseRecipeScreen() {
         })}
         {failed ? (
           <Text style={styles.note}>
-            {remote.error}{' '}
+            {remote.error}
+            {gap}
             <Text accessibilityRole="button" style={type.link} onPress={remote.reload}>
-              Try again
+              {t('Try again')}
             </Text>
           </Text>
         ) : q && !answered ? (
-          <Text style={styles.note}>Searching Discover…</Text>
+          <Line style={styles.note}>{t('Searching Discover…')}</Line>
         ) : (
           items.length === 0 && (
             <Text style={styles.note}>
               {q
-                ? 'No recipe matches that.'
-                : 'No recipes for this meal here. Search all recipes, or try another source under “Recipes from”.'}
+                ? t('No recipe matches that.')
+                : t('No recipes for this meal here. Search all recipes, or try another source under “Recipes from”.')}
             </Text>
           )
         )}
@@ -130,7 +147,7 @@ export default function ChooseRecipeScreen() {
             setQuery(text);
             list.current?.scrollTo({ y: SCROLL_TOP, animated: false });
           }}
-          placeholder="Search all recipes"
+          placeholder={t('Search all recipes')}
         />
       </ModalDock>
     </View>

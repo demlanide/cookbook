@@ -18,7 +18,7 @@ const RECIPE: Extraction = {
   title: 'Paprika Chicken',
   servings: 2,
   totalMinutes: 30,
-  ingredients: [{ name: 'Chicken thighs', quantity: 4, unit: '', estimated: false }],
+  ingredients: [{ name: 'Chicken thighs', englishName: 'Chicken thighs', quantity: 4, unit: '', estimated: false }],
   steps: [{ text: 'Roast the chicken.', timerSeconds: null, timerLabel: null }],
   nutritionPerServing: { kcal: 480, protein: 40, carbs: 5, fat: 30, fiber: null, sodium: null },
 };

@@ -6,6 +6,8 @@ import { MEAL_SLOTS, type AssistantAnswer, type AssistantTurn, type RecipeDraft 
 
 import { config } from './config';
 import { cleanEstimate } from './food';
+import { englishOf } from './import/extract';
+import { languageNote } from './languages';
 
 const Answer = z.object({
   /** Decided first: whether this is what the app is for. When it isn't, nothing else here is used. */
@@ -36,7 +38,9 @@ const Answer = z.object({
       title: z.string(),
       servings: z.number(),
       totalMinutes: z.number(),
-      ingredients: z.array(z.object({ name: z.string(), quantity: z.number().nullable(), unit: z.string() })),
+      ingredients: z.array(
+        z.object({ name: z.string(), englishName: z.string(), quantity: z.number().nullable(), unit: z.string() }),
+      ),
       steps: z.array(z.object({ text: z.string(), timerSeconds: z.number().nullable() })),
       perServing: z.object({ kcal: z.number(), protein: z.number(), carbs: z.number(), fat: z.number() }),
     })
@@ -63,6 +67,7 @@ Work out what they want and fill only the fields it needs; leave the rest null, 
 - groceries: things to buy, each a short name, with an amount only if they gave one ("milk", "2 lemons"). Only when they ask to add to the list.
 - recipe: they ask you to create, write or invent a recipe, or show a photo of a written recipe. Complete and cookable;
   quantity is a number for the given servings, null for "to taste"; unit like "g", "tbsp", "cup", "" when countable.
+  englishName: the ingredient's plain English name (repeat name when it is English).
   timerSeconds only for steps with a wait. Never use what the person avoids.
 - search: they look for a recipe or ideas ("something with chicken", "my lasagna"). 1-3 plain ENGLISH words that would
   appear in a recipe's title or ingredients; leave out words like quick, easy or healthy. The app shows the matches; do not name recipes you can't see.
@@ -82,6 +87,8 @@ export type AssistantInput = {
   diets: string[];
   allergies: string[];
   household: number;
+  /** The app's language. */
+  lang?: string | null;
 };
 
 let client: Anthropic | null = null;
@@ -108,7 +115,7 @@ export async function askAssistant(input: AssistantInput): Promise<AssistantAnsw
   const response = await (client ??= new Anthropic()).messages.parse({
     model: config.extractModel,
     max_tokens: 12_000,
-    system: `${SYSTEM}\n\nAbout the person: ${about}`,
+    system: `${SYSTEM}\n\nAbout the person: ${about} ${languageNote(input.lang)}`.trim(),
     output_config: { effort: 'low', format: zodOutputFormat(Answer) },
     messages,
   });
@@ -168,6 +175,7 @@ function toDraft(r: NonNullable<z.infer<typeof Answer>['recipe']>, fromPhoto: bo
       quantity: i.quantity && i.quantity > 0 ? i.quantity : null,
       // Said by the missing amount already.
       unit: /^(to taste|as needed|none)$/i.test(i.unit.trim()) ? '' : i.unit.trim(),
+      ...englishOf(i.name, i.englishName),
     }));
   const steps = r.steps
     .filter((s) => s.text.trim())

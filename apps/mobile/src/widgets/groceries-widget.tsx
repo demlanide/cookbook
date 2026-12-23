@@ -7,6 +7,7 @@ import {
   foregroundStyle,
   frame,
   lineLimit,
+  minimumScaleFactor,
   resizable,
   strikethrough,
   widgetURL,
@@ -14,6 +15,14 @@ import {
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type GroceryRow = { id: string; name: string; qty: string; checked: boolean };
+
+export type GroceriesText = {
+  groceries: string;
+  allDone: string;
+  nothing: string;
+  /** "3 to go" for every count ticking can lead to, by count: plurals can't be worked out in here. */
+  toGo: Record<string, string>;
+};
 
 export type GroceriesProps = {
   items: GroceryRow[];
@@ -24,6 +33,8 @@ export type GroceriesProps = {
    * widget (it runs without the app); the app copies them to the list next time it opens.
    */
   changed: string[];
+  /** Translated by the app; English until it has sent them. */
+  text?: GroceriesText;
 };
 
 /** The shopping list, ticked off right on the home screen. Widget rules: no hooks, nothing from outside. */
@@ -44,6 +55,15 @@ const GroceriesWidget = (props: GroceriesProps, env: WidgetEnvironment) => {
       ]}
     />
   );
+  // Props saved before the app was translated have no texts.
+  const text: GroceriesText = {
+    groceries: 'Groceries',
+    allDone: 'All in the cart',
+    nothing: 'Plan a few meals and the list fills itself.',
+    toGo: {},
+    ...props.text,
+  };
+  const toGo = text.toGo[props.left] ?? `${props.left} to go`;
   const toggle = (id: string) => {
     const items = props.items.map((it) => (it.id === id ? { ...it, checked: !it.checked } : it));
     const changed = props.changed.includes(id) ? props.changed.filter((c) => c !== id) : [...props.changed, id];
@@ -58,17 +78,21 @@ const GroceriesWidget = (props: GroceriesProps, env: WidgetEnvironment) => {
     >
       <HStack spacing={8}>
         {logo}
-        <Text modifiers={[font({ design: 'serif', size: 19 }), foregroundStyle(ink)]}>Groceries</Text>
+        <Text
+          modifiers={[font({ design: 'serif', size: 19 }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.6)]}
+        >
+          {text.groceries}
+        </Text>
         <Spacer />
-        <Text modifiers={[font({ size: 12 }), foregroundStyle(muted)]}>
-          {props.left > 0 ? `${props.left} to go` : 'All in the cart'}
+        <Text modifiers={[font({ size: 12 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+          {props.left > 0 ? toGo : text.allDone}
         </Text>
       </HStack>
       {props.items.length === 0 ? (
         <>
           <Spacer />
-          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted)]}>
-            Plan a few meals and the list fills itself.
+          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+            {text.nothing}
           </Text>
         </>
       ) : (

@@ -20,8 +20,9 @@ import {
 } from '@/db/groceries';
 import { getSettings, saveSettings, type Settings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
-import { plural } from '@/lib/format';
+import { rich, t, tn } from '@/i18n';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 export default function GroceriesScreen() {
   const db = useSQLiteContext();
@@ -39,27 +40,27 @@ export default function GroceriesScreen() {
   const { items } = list;
   const done = items.filter((i) => i.checked).length;
   const eyebrow = !items.length
-    ? 'Nothing planned yet'
+    ? t('Nothing planned yet')
     : list.recipeCount === 0
-      ? plural(items.length, 'item')
+      ? tn(items.length, '{n} item', '{n} items')
       : list.mealCount === list.recipeCount
-        ? `From ${plural(list.mealCount, 'planned meal')}`
-        : `From ${plural(list.recipeCount, 'recipe')}`;
+        ? tn(list.mealCount, 'From {n} planned meal', 'From {n} planned meals')
+        : tn(list.recipeCount, 'From {n} recipe', 'From {n} recipes');
 
   const share = () => {
     const lines: string[] = [];
     for (const aisle of AISLES) {
       const left = items.filter((i) => i.aisle === aisle && !i.checked);
       if (!left.length) continue;
-      lines.push(aisle.toUpperCase(), ...left.map((i) => `• ${i.name}${i.qty ? ` — ${i.qty}` : ''}`), '');
+      lines.push(t(aisle.toUpperCase()), ...left.map((i) => `• ${i.name}${i.qty ? ` — ${i.qty}` : ''}`), '');
     }
-    Share.share({ message: lines.join('\n').trim() || 'All done!' });
+    Share.share({ message: lines.join('\n').trim() || t('All done!') });
   };
 
   const confirmClear = () =>
-    Alert.alert('Clear the whole list?', 'Planned meals stay in Meals.', [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Clear list', style: 'destructive', onPress: () => clearGroceries(db) },
+    Alert.alert(t('Clear the whole list?'), t('Planned meals stay in Meals.'), [
+      { text: t('Keep it'), style: 'cancel' },
+      { text: t('Clear list'), style: 'destructive', onPress: () => clearGroceries(db) },
     ]);
 
   return (
@@ -75,10 +76,10 @@ export default function GroceriesScreen() {
       >
         <TabHeader
           eyebrow={eyebrow}
-          title="Groceries"
+          title={t('Groceries')}
           actions={
             items.length > 0 && (
-              <CircleButton onPress={share} accessibilityLabel="Share list">
+              <CircleButton onPress={share} accessibilityLabel={t('Share list')}>
                 <ShareIcon />
               </CircleButton>
             )
@@ -88,10 +89,10 @@ export default function GroceriesScreen() {
         {items.length > 0 && (
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={[type.bodyMedium, { fontSize: 13 }]}>
-                {done} of {items.length} in cart
-              </Text>
-              <Text style={[type.small, { fontSize: 13 }]}>{items.length - done} to go</Text>
+              <Line style={[type.bodyMedium, { fontSize: 13 }]}>
+                {t('{done} of {total} in cart', { done, total: items.length })}
+              </Line>
+              <Line style={[type.small, { fontSize: 13 }]}>{tn(items.length - done, '{n} to go', '{n} to go')}</Line>
             </View>
             <View style={styles.progress}>
               <View
@@ -104,14 +105,16 @@ export default function GroceriesScreen() {
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
             <Basket size={28} strokeWidth={1.4} />
-            <Display size={26} style={{ textAlign: 'center' }}>
-              Your list <Italic>fills itself</Italic>
+            <Display size={26} style={{ textAlign: 'center' }} fit>
+              {rich(t('Your list *fills itself*'), (s) => (
+                <Italic>{s}</Italic>
+              ))}
             </Display>
             <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
-              Plan meals for the week and every ingredient lands here, merged and sorted by aisle.
+              {t('Plan meals for the week and every ingredient lands here, merged and sorted by aisle.')}
             </Text>
             <PrimaryButton
-              label="Plan meals"
+              label={t('Plan meals')}
               onPress={() => router.navigate('/meals')}
               style={{ alignSelf: 'stretch', height: 52 }}
             />
@@ -124,8 +127,8 @@ export default function GroceriesScreen() {
               return (
                 <View key={aisle}>
                   <View style={styles.aisleHead}>
-                    <Text style={styles.aisleName}>{aisle}</Text>
-                    <Text style={type.small}>{plural(inAisle.length, 'item')}</Text>
+                    <Line style={styles.aisleName}>{t(aisle)}</Line>
+                    <Line style={type.small}>{tn(inAisle.length, '{n} item', '{n} items')}</Line>
                   </View>
                   {inAisle.map((it) => (
                     <Item
@@ -140,9 +143,13 @@ export default function GroceriesScreen() {
             })}
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {done > 0 && (
-                <SecondaryButton label="Clear checked" onPress={() => clearChecked(db, items)} style={{ flex: 1 }} />
+                <SecondaryButton
+                  label={t('Clear checked')}
+                  onPress={() => clearChecked(db, items)}
+                  style={{ flex: 1 }}
+                />
               )}
-              <SecondaryButton label="Clear list" onPress={confirmClear} style={{ flex: 1 }} />
+              <SecondaryButton label={t('Clear list')} onPress={confirmClear} style={{ flex: 1 }} />
             </View>
           </View>
         )}
@@ -150,22 +157,22 @@ export default function GroceriesScreen() {
         <Staples settings={settings} />
       </ScrollView>
 
-      <Sheet visible={selected !== null} onClose={() => setSelected(null)} label="Item actions">
+      <Sheet visible={selected !== null} onClose={() => setSelected(null)} label={t('Item actions')}>
         {selected && (
           <>
             <View style={{ gap: 2 }}>
               <Text style={type.bodyMedium}>{selected.name}</Text>
-              {selected.from ? <Text style={type.small}>For {selected.from}</Text> : null}
+              {selected.from ? <Line style={type.small}>{t('For {recipes}', { recipes: selected.from })}</Line> : null}
             </View>
             <PrimaryButton
-              label="Remove from list"
+              label={t('Remove from list')}
               tone="danger"
               onPress={() => {
                 removeItem(db, selected);
                 setSelected(null);
               }}
             />
-            <SecondaryButton label="Cancel" onPress={() => setSelected(null)} />
+            <SecondaryButton label={t('Cancel')} onPress={() => setSelected(null)} />
           </>
         )}
       </Sheet>
@@ -179,7 +186,7 @@ function Item({ item, onToggle, onMore }: { item: ListItem; onToggle: () => void
       accessibilityRole="checkbox"
       accessibilityState={{ checked: item.checked }}
       accessibilityLabel={`${item.name}${item.qty ? `, ${item.qty}` : ''}`}
-      accessibilityActions={[{ name: 'longpress', label: 'Remove from list' }]}
+      accessibilityActions={[{ name: 'longpress', label: t('Remove from list') }]}
       onAccessibilityAction={onMore}
       onPress={onToggle}
       onLongPress={onMore}
@@ -196,7 +203,7 @@ function Item({ item, onToggle, onMore }: { item: ListItem; onToggle: () => void
           </Text>
         ) : null}
       </View>
-      {item.qty ? <Text style={[type.body, { fontSize: 14, color: color.muted }]}>{item.qty}</Text> : null}
+      {item.qty ? <Line style={[type.body, { fontSize: 14, color: color.muted }]}>{item.qty}</Line> : null}
     </Pressable>
   );
 }
@@ -207,10 +214,14 @@ function Staples({ settings }: { settings: Settings }) {
   return (
     <View style={{ gap: 10 }}>
       <View style={{ gap: 2 }}>
-        <Display size={22}>
-          Always <Italic>at home</Italic>
+        <Display fit size={22}>
+          {rich(t('Always *at home*'), (s) => (
+            <Italic>{s}</Italic>
+          ))}
         </Display>
-        <Text style={type.small}>We skip these on your lists. {on.length} selected</Text>
+        <Line style={type.small}>
+          {t('We skip these on your lists.')} {tn(on.length, '{n} selected', '{n} selected')}
+        </Line>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {STAPLES.map(({ label }) => {
@@ -218,7 +229,7 @@ function Staples({ settings }: { settings: Settings }) {
           return (
             <Chip
               key={label}
-              label={label}
+              label={t(label)}
               selected={sel}
               size={40}
               onPress={() => saveSettings(db, { staples: sel ? on.filter((s) => s !== label) : [...on, label] })}

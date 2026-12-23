@@ -14,11 +14,18 @@ private enum C {
 }
 
 private enum F {
-  static func display(_ size: CGFloat) -> Font { .custom("BodoniModa-Medium", size: size) }
-  static func italic(_ size: CGFloat) -> Font { .custom("BodoniModa-MediumItalic", size: size) }
-  static func body(_ size: CGFloat) -> Font { .custom("Jost-Regular", size: size) }
-  static func medium(_ size: CGFloat) -> Font { .custom("Jost-Medium", size: size) }
-  static func semibold(_ size: CGFloat) -> Font { .custom("Jost-SemiBold", size: size) }
+  // Bodoni has no Cyrillic and Jost lacks some Ukrainian letters: same choice as the app's theme.ts.
+  private static var cyrillic: Bool { ["ru", "uk"].contains(L10n.lang) }
+  private static var sans: String { L10n.lang == "uk" ? "Manrope" : "Jost" }
+  static func display(_ size: CGFloat) -> Font {
+    .custom(cyrillic ? "PlayfairDisplay-Medium" : "BodoniModa-Medium", size: size)
+  }
+  static func italic(_ size: CGFloat) -> Font {
+    .custom(cyrillic ? "PlayfairDisplay-MediumItalic" : "BodoniModa-MediumItalic", size: size)
+  }
+  static func body(_ size: CGFloat) -> Font { .custom("\(sans)-Regular", size: size) }
+  static func medium(_ size: CGFloat) -> Font { .custom("\(sans)-Medium", size: size) }
+  static func semibold(_ size: CGFloat) -> Font { .custom("\(sans)-SemiBold", size: size) }
 }
 
 extension Color {
@@ -64,10 +71,10 @@ struct ShareView: View {
     }
     .animation(.spring(response: 0.38, dampingFraction: 0.9), value: model.visible)
     .onAppear { model.visible = true }
-    .alert("New collection", isPresented: $naming) {
-      TextField("e.g. Sunday brunch", text: $newName)
-      Button("Cancel", role: .cancel) { newName = "" }
-      Button("Create") {
+    .alert(t("New collection"), isPresented: $naming) {
+      TextField(t("e.g. Sunday brunch"), text: $newName)
+      Button(t("Cancel"), role: .cancel) { newName = "" }
+      Button(t("Create")) {
         model.addCollection(named: newName)
         newName = ""
       }
@@ -106,7 +113,7 @@ struct ShareView: View {
         .scaledToFit()
         .frame(width: 44, height: 28)
         .accessibilityHidden(true)
-      (Text("Save to ").font(F.display(24)) + Text("Dinner Shelf").font(F.italic(24)))
+      rich(t("Save to *Dinner Shelf*"), F.display(24), F.italic(24))
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityAddTraits(.isHeader)
       Button(action: model.dismiss) {
@@ -114,7 +121,7 @@ struct ShareView: View {
           .frame(width: 40, height: 40)
           .overlay(Circle().stroke(C.border, lineWidth: 1))
       }
-      .accessibilityLabel("Close")
+      .accessibilityLabel(t("Close"))
     }
   }
 
@@ -132,50 +139,50 @@ struct ShareView: View {
       saved(r)
     case .duplicate:
       message(
-        title: "Already in your library",
-        body: "You saved this one before. Open Dinner Shelf to cook it or add it to Meals.",
-        primary: ("Open Dinner Shelf", { model.open("") }))
+        title: t("Already in your library"),
+        body: t("You saved this one before. Open Dinner Shelf to cook it or add it to Meals."),
+        primary: (t("Open Dinner Shelf"), { model.open("") }))
     case .limit(let limit, let resetsAt, let url):
       limitView(limit: limit, resetsAt: resetsAt, url: url)
     case .failed(let title, let body, let url):
       message(
         title: title, body: body,
         primary: url.map { u in
-          ("Try in Dinner Shelf", { model.open("import?url=\(u.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")") })
+          (t("Try in Dinner Shelf"), { model.open("import?url=\(u.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")") })
         })
     case .askAI:
       askAI
     case .notSetUp:
       message(
-        title: "Open Dinner Shelf once first",
-        body: "Open the app and finish setting up, then share recipes from anywhere.",
-        primary: ("Open Dinner Shelf", { model.open("") }))
+        title: t("Open Dinner Shelf once first"),
+        body: t("Open the app and finish setting up, then share recipes from anywhere."),
+        primary: (t("Open Dinner Shelf"), { model.open("") }))
     }
   }
 
   /// Same words as the app's "Reading recipes with AI" sheet.
   private var askAI: some View {
     VStack(alignment: .leading, spacing: 12) {
-      (Text("Reading recipes ").font(F.display(26)) + Text("with AI").font(F.italic(26)))
+      rich(t("Reading recipes *with AI*"), F.display(26), F.italic(26))
         .accessibilityAddTraits(.isHeader)
       Text(
-        "To read a recipe from a link, screenshot or photo, and to estimate calories, Dinner Shelf sends what you share to Anthropic’s Claude AI. Anthropic uses it only to answer us and doesn’t train its models on it."
+        t("To read a recipe from a link, screenshot or photo, and to estimate calories, Dinner Shelf sends what you share to Anthropic’s Claude AI. Anthropic uses it only to answer us and doesn’t train its models on it.")
       )
       .font(F.body(15)).foregroundStyle(C.muted).fixedSize(horizontal: false, vertical: true)
-      Text("Typing recipes and calories yourself never uses AI.")
+      Text(t("Typing recipes and calories yourself never uses AI."))
         .font(F.body(15)).foregroundStyle(C.muted).fixedSize(horizontal: false, vertical: true)
-      bigButton("Allow AI reading", action: model.allowAI)
+      bigButton(t("Allow AI reading"), action: model.allowAI)
         .padding(.top, 4)
       HStack(spacing: 24) {
-        linkButton("Not now", action: model.dismiss)
-        linkButton("Privacy Policy", action: model.openPrivacy)
+        linkButton(t("Not now"), action: model.dismiss)
+        linkButton(t("Privacy Policy"), action: model.openPrivacy)
           .foregroundStyle(C.muted)
       }
     }
   }
 
   private func reading(images: Bool) -> some View {
-    let steps = images ? ["Screenshots", "Nutrition"] : ["Caption", "Video audio", "Nutrition"]
+    let steps = images ? [t("Screenshots"), t("Nutrition")] : [t("Caption"), t("Video audio"), t("Nutrition")]
     return VStack(alignment: .leading, spacing: 16) {
       VStack(alignment: .leading, spacing: 14) {
         RoundedRectangle(cornerRadius: 14).fill(Color(hex: 0x8A5A40).opacity(0.25)).frame(height: 150)
@@ -191,9 +198,9 @@ struct ShareView: View {
 
       VStack(alignment: .leading, spacing: 10) {
         HStack {
-          Text("Reading the recipe…").font(F.medium(13))
+          Text(t("Reading the recipe…")).font(F.medium(13)).lineLimit(1).minimumScaleFactor(0.6)
           Spacer()
-          Text("\(min(model.step + 1, steps.count)) of \(steps.count)").font(F.body(13)).foregroundStyle(C.muted)
+          Text(t("{n} of {total}", ["n": "\(min(model.step + 1, steps.count))", "total": "\(steps.count)"])).font(F.body(13)).foregroundStyle(C.muted)
         }
         GeometryReader { geo in
           ZStack(alignment: .leading) {
@@ -220,12 +227,13 @@ struct ShareView: View {
         }
       }
       if !images {
-        (Text("You can close this. ").font(F.medium(13))
-          + Text("We’ll save it to \(model.pickedNames) when it’s ready.").font(F.body(13)))
+        rich(
+          t("*You can close this.* We’ll save it to {where} when it’s ready.", ["where": model.pickedNames]),
+          F.body(13), F.medium(13))
           .foregroundStyle(C.muted)
       }
-      bigButton("Save", enabled: false) {}
-      linkButton(images ? "Cancel" : "Close", action: model.dismiss)
+      bigButton(t("Save"), enabled: false) {}
+      linkButton(images ? t("Cancel") : t("Close"), action: model.dismiss)
     }
   }
 
@@ -236,21 +244,21 @@ struct ShareView: View {
           cover(r.thumbnailUrl).frame(height: 150).clipShape(RoundedRectangle(cornerRadius: 14))
           HStack(spacing: 6) {
             Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
-            Text("Recipe found").font(F.semibold(11))
+            Text(t("Recipe found")).font(F.semibold(11)).lineLimit(1).minimumScaleFactor(0.6)
           }
           .padding(.horizontal, 10).frame(height: 26)
           .background(Capsule().fill(Color.white))
           .padding(10)
         }
         VStack(alignment: .leading, spacing: 4) {
-          Text(r.eyebrow.uppercased()).font(F.semibold(10)).tracking(1.8).foregroundStyle(C.accent).lineLimit(1)
+          Text(r.eyebrow.uppercased()).font(F.semibold(10)).tracking(1.8).foregroundStyle(C.accent).lineLimit(1).minimumScaleFactor(0.6)
           Text(r.title).font(F.display(24)).lineLimit(2)
         }
         .padding(.horizontal, 4)
         HStack(spacing: 6) {
-          if let m = r.minutes { chip("\(m) min") }
-          if let k = r.kcal { chip("\(k) kcal") }
-          chip("\(r.ingredientCount) ingredients")
+          if let m = r.minutes { chip(t("{n} min", ["n": "\(m)"])) }
+          if let k = r.kcal { chip(t("{n} kcal", ["n": "\(k)"])) }
+          chip(tn(r.ingredientCount, "{n} ingredient", "{n} ingredients"))
         }
         .padding(.horizontal, 4).padding(.bottom, 4)
       }
@@ -258,7 +266,7 @@ struct ShareView: View {
       .background(RoundedRectangle(cornerRadius: 22).fill(C.surface))
 
       VStack(alignment: .leading, spacing: 10) {
-        (Text("SAVE TO").font(F.medium(11)).tracking(2.4) + Text("  · pick any").font(F.body(12)))
+        (Text(t("SAVE TO")).font(F.medium(11)).tracking(2.4) + Text(verbatim: "  · " + t("pick any")).font(F.body(12))).lineLimit(1).minimumScaleFactor(0.6)
           .foregroundStyle(C.muted)
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(alignment: .top, spacing: 14) {
@@ -283,18 +291,18 @@ struct ShareView: View {
                   .frame(width: 48, height: 48)
                   .overlay(Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3])).foregroundStyle(C.borderStrong))
                   .padding(2)
-                Text("New").font(F.medium(11))
+                Text(t("New")).font(F.medium(11)).lineLimit(1).minimumScaleFactor(0.6)
               }
             }
-            .accessibilityLabel("New collection")
+            .accessibilityLabel(t("New collection"))
           }
           .padding(.vertical, 2)
         }
       }
       .buttonStyle(.plain)
 
-      bigButton("Save to \(model.pickedNames)") { model.save() }
-      linkButton("Not right? Edit details") { model.save(thenOpen: { "recipe/\($0)/edit" }) }
+      bigButton(t("Save to {where}", ["where": model.pickedNames])) { model.save() }
+      linkButton(t("Not right? Edit details")) { model.save(thenOpen: { "recipe/\($0)/edit" }) }
     }
   }
 
@@ -309,15 +317,21 @@ struct ShareView: View {
             .offset(x: 4, y: 4)
         }
         VStack(alignment: .leading, spacing: 4) {
-          (Text("Saved to ").font(F.display(26)) + Text(model.pickedNames).font(F.italic(26))).lineLimit(2)
-          Text([r.title, r.kcal.map { "\($0) kcal" }].compactMap { $0 }.joined(separator: " · "))
+          rich(t("Saved to *{where}*", ["where": model.pickedNames]), F.display(26), F.italic(26)).lineLimit(2)
+          Text([r.title, r.kcal.map { t("{n} kcal", ["n": "\($0)"]) }].compactMap { $0 }.joined(separator: " · "))
             .font(F.body(13)).foregroundStyle(C.muted).lineLimit(1)
         }
       }
       VStack(alignment: .leading, spacing: 10) {
-        tick("\(r.ingredientCount) ingredients & \(r.stepCount) steps extracted")
-        if r.hasNutrition { tick("Calories & macros calculated") }
-        if r.sourceUrl != nil { tick(r.isVideo ? "Original video linked" : "Original recipe linked") }
+        tick(
+          t(
+            "{ingredients} & {steps} extracted",
+            [
+              "ingredients": tn(r.ingredientCount, "{n} ingredient", "{n} ingredients"),
+              "steps": tn(r.stepCount, "{n} step", "{n} steps"),
+            ]))
+        if r.hasNutrition { tick(t("Calories & macros calculated")) }
+        if r.sourceUrl != nil { tick(r.isVideo ? t("Original video linked") : t("Original recipe linked")) }
       }
       .padding(.vertical, 14).padding(.horizontal, 16)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -325,49 +339,51 @@ struct ShareView: View {
 
       Toggle(isOn: $model.groceries) {
         VStack(alignment: .leading, spacing: 2) {
-          Text("Add ingredients to Groceries").font(F.medium(14))
-          Text("\(r.ingredientCount) items to your list").font(F.body(12)).foregroundStyle(C.muted)
+          Text(t("Add ingredients to Groceries")).font(F.medium(14)).lineLimit(1).minimumScaleFactor(0.6)
+          Text(tn(r.ingredientCount, "{n} item to your list", "{n} items to your list")).font(F.body(12)).foregroundStyle(C.muted).lineLimit(1).minimumScaleFactor(0.6)
         }
       }
       .tint(C.ink)
       .padding(.horizontal, 4)
 
       HStack(spacing: 10) {
-        bigButton("Add to Meals") { if let id = model.savedId { model.open("meals/add?recipeId=\(id)") } }
+        bigButton(t("Add to Meals")) { if let id = model.savedId { model.open("meals/add?recipeId=\(id)") } }
         Button {
           if let id = model.savedId { model.open("recipe/\(id)") }
         } label: {
-          Text("Open in app").font(F.medium(15)).frame(maxWidth: .infinity).frame(height: 56)
+          Text(t("Open in app")).font(F.medium(15)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).frame(height: 56)
             .overlay(Capsule().stroke(C.ink, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
       }
-      linkButton("Done", action: model.dismiss)
+      linkButton(t("Done"), action: model.dismiss)
     }
   }
 
   private func limitView(limit: Int, resetsAt: String, url: String?) -> some View {
     let day = Self.shortDay(resetsAt)
     return VStack(alignment: .leading, spacing: 16) {
-      Text("FREE PLAN").font(F.medium(11)).tracking(2.4).foregroundStyle(C.muted)
-      (Text("That’s all \(limit) free AI uses ").font(F.display(30)) + Text("this month").font(F.italic(30)))
+      Text(t("FREE PLAN")).font(F.medium(11)).tracking(2.4).foregroundStyle(C.muted).lineLimit(1).minimumScaleFactor(0.6)
+      rich(
+        tn(limit, "That’s all {n} free AI use *this month*", "That’s all {n} free AI uses *this month*"),
+        F.display(30), F.italic(30))
       VStack(alignment: .leading, spacing: 6) {
         Capsule().fill(C.ink).frame(height: 8)
         HStack {
-          Text("\(limit) of \(limit) used")
+          Text(t("{n} of {total} used", ["n": "\(limit)", "total": "\(limit)"]))
           Spacer()
-          Text("Resets \(day)")
+          Text(t("Resets {day}", ["day": day]))
         }
         .font(F.body(12)).foregroundStyle(C.muted)
       }
-      tick("Your recipes, Meals, groceries and Discover stay free")
-      tick("Typing a recipe in never counts")
-      bigButton("Unlimited AI · try 7 days free") { model.open("paywall") }
+      tick(t("Your recipes, Meals, groceries and Discover stay free"))
+      tick(t("Typing a recipe in never counts"))
+      bigButton(t("Unlimited AI · try 7 days free")) { model.open("paywall") }
       if let url {
         Button {
           model.queueForLater(url)
         } label: {
-          Text("Import it on \(day)").font(F.medium(15)).frame(maxWidth: .infinity).frame(height: 52)
+          Text(t("Import it on {day}", ["day": day])).font(F.medium(15)).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).frame(height: 52)
             .overlay(Capsule().stroke(C.border, lineWidth: 1))
         }
         .buttonStyle(.plain)
@@ -380,7 +396,7 @@ struct ShareView: View {
       Text(title).font(F.display(28)).fixedSize(horizontal: false, vertical: true)
       Text(body).font(F.body(15)).foregroundStyle(C.muted).fixedSize(horizontal: false, vertical: true)
       if let primary { bigButton(primary.0, action: primary.1) }
-      linkButton("Close", action: model.dismiss)
+      linkButton(t("Close"), action: model.dismiss)
     }
   }
 
@@ -400,7 +416,7 @@ struct ShareView: View {
   }
 
   private func chip(_ text: String) -> some View {
-    Text(text).font(F.medium(12)).padding(.horizontal, 12).frame(height: 30).background(Capsule().fill(Color.white))
+    Text(text).font(F.medium(12)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 12).frame(height: 30).background(Capsule().fill(Color.white))
   }
 
   private func tick(_ text: String) -> some View {
@@ -412,7 +428,7 @@ struct ShareView: View {
 
   private func bigButton(_ title: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      Text(title).font(F.medium(16)).foregroundStyle(enabled ? Color.white : C.muted)
+      Text(title).font(F.medium(16)).foregroundStyle(enabled ? Color.white : C.muted).lineLimit(1).minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity).frame(height: 56)
         .background(Capsule().fill(enabled ? C.ink : C.line))
     }
@@ -422,7 +438,7 @@ struct ShareView: View {
 
   private func linkButton(_ title: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      Text(title).font(F.medium(13)).underline().frame(maxWidth: .infinity).frame(minHeight: 32)
+      Text(title).font(F.medium(13)).underline().lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity).frame(minHeight: 32)
     }
     .buttonStyle(.plain)
   }
@@ -431,9 +447,10 @@ struct ShareView: View {
   static func shortDay(_ iso: String) -> String {
     let parser = ISO8601DateFormatter()
     parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    guard let date = parser.date(from: iso) else { return "next month" }
+    guard let date = parser.date(from: iso) else { return t("next month") }
     let f = DateFormatter()
-    f.dateFormat = "MMM d"
+    f.locale = Locale(identifier: L10n.lang)
+    f.setLocalizedDateFormatFromTemplate("MMMd")
     f.timeZone = TimeZone(identifier: "UTC")
     return f.string(from: date)
   }

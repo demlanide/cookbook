@@ -20,6 +20,8 @@ const Extraction = z.object({
   ingredients: z.array(
     z.object({
       name: z.string(),
+      /** For allergens and grocery aisles; the same as name in an English recipe. */
+      englishName: z.string(),
       quantity: z.number().nullable(),
       unit: z.string(),
       /** The material gave no amount and this is an estimate. */
@@ -52,6 +54,7 @@ When there is a recipe:
 - Keep the recipe's own language and units. Do not convert metric to imperial or the reverse.
 - title: the dish name, without emojis, hashtags or the creator's name. Title case.
 - ingredients: one entry per ingredient. quantity is a number for the base servings (0.5 for "½"); unit is the unit word ("cup", "tbsp", "g", "cloves"), or "" for countable items like "2 eggs". Put preparation notes in the name ("Garlic, minced").
+- englishName: the ingredient's plain English name, precise about what it contains ("Mehl, gesiebt" is "flour", "Сливочное масло" is "butter", "醤油" is "soy sauce"). For an English recipe repeat name.
 - Every ingredient needs an amount a cook can shop and cook with. Use the amount written in the material, said in the transcript or shown on screen, and set estimated to false. When the material gives none for an ingredient, estimate a realistic amount for the stated servings from the dish, the video frames and typical recipes, and set estimated to true: grams for meat, fish, vegetables, cheese and dry goods ("600 g chicken thighs"), ml for liquids and stock, a count for whole items (eggs, lemons, onions, garlic cloves), tbsp or tsp for oil, butter, sauces and spices. Only salt, pepper and similar seasonings may stay unmeasured: quantity null and unit "to taste".
 - steps: short imperative sentences in order. Merge filler and drop chit-chat. When a step has a duration (bake 20 min, simmer 10 min), set timerSeconds and a 1-3 word timerLabel ("Oven", "Rice", "Air fryer · 200°C").
 - servings: as stated, otherwise estimate from the amounts.
@@ -113,6 +116,12 @@ export async function extractRecipe(input: ExtractInput): Promise<Extraction> {
   return response.parsed_output;
 }
 
+/** Kept only when it says something the name doesn't. */
+export const englishOf = (name: string, english?: string): { en?: string } => {
+  const en = english?.trim();
+  return en && en.toLowerCase() !== name.trim().toLowerCase() ? { en } : {};
+};
+
 /** Cleans model output into the shared recipe shapes, dropping empty rows and impossible numbers. */
 export function toDraftParts(x: Extraction): {
   title: string;
@@ -137,6 +146,7 @@ export function toDraftParts(x: Extraction): {
           name: i.name.trim(),
           quantity,
           unit: i.unit.trim(),
+          ...englishOf(i.name, i.englishName),
           ...(i.estimated && quantity ? { estimated: true } : {}),
         };
       }),

@@ -11,18 +11,20 @@ import { BarFade, ModalBar } from '@/components/modal';
 import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { gap, rich, t, tn } from '@/i18n';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
 import { buyPremium, restoreApple, scheduleTrialReminder, useOffer, type BillingPlan } from '@/lib/billing';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { useCompact } from '@/lib/screen';
 import { fetchPlan } from '@/lib/plan';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 const PERKS = [
-  'Unlimited imports from TikTok, Instagram, YouTube and any site',
-  'Log food from a photo or a few words',
-  'Calories counted for the recipes you type in',
-  'Meals, groceries and Discover stay free for everyone',
+  t('Unlimited imports from TikTok, Instagram, YouTube and any site'),
+  t('Log food from a photo or a few words'),
+  t('Calories counted for the recipes you type in'),
+  t('Meals, groceries and Discover stay free for everyone'),
 ];
 
 /** Dinner Shelf Premium: paid on Stripe's page in the US, through Apple in every other App Store. */
@@ -64,27 +66,27 @@ export default function PaywallScreen() {
     try {
       const outcome = await buyPremium(offer, choice, settings.account.id);
       if (outcome === 'pending')
-        Alert.alert('Waiting for approval', 'Premium turns on by itself once the purchase is approved.');
+        Alert.alert(t('Waiting for approval'), t('Premium turns on by itself once the purchase is approved.'));
       if (outcome === 'done' && !(await afterPurchase())) {
         // Stripe's webhook can lag the return by a moment.
         setTimeout(afterPurchase, 2500);
       }
     } catch (err) {
-      Alert.alert('The purchase didn’t go through', (err as Error).message);
+      Alert.alert(t('The purchase didn’t go through'), (err as Error).message);
     } finally {
       setBusy(false);
     }
   };
 
   const restore = async () => {
-    if (!signedIn) return setRestoreNote('Sign in with the account you subscribed with');
+    if (!signedIn) return setRestoreNote(t('Sign in with the account you subscribed with'));
     if (await afterPurchase()) return;
     try {
       if (byApple) await restoreApple();
     } catch (err) {
       return setRestoreNote((err as Error).message);
     }
-    if (!(await afterPurchase())) setRestoreNote('No subscription on this account');
+    if (!(await afterPurchase())) setRestoreNote(t('No subscription on this account'));
   };
 
   // Sign-in or buy, the price terms and links. Pinned under the scroll on tall screens; on short
@@ -98,19 +100,19 @@ export default function PaywallScreen() {
       }}
     >
       {signedIn && offer === null ? (
-        <SecondaryButton label="Restore Premium" onPress={restore} />
+        <SecondaryButton label={t('Restore Premium')} onPress={restore} />
       ) : signedIn ? (
         <PrimaryButton
           label={
             busy
-              ? 'One moment…'
+              ? t('One moment…')
               : !offer
-                ? 'Premium'
+                ? t('Premium')
                 : !yearly
-                  ? `Subscribe for ${offer.month}/month`
+                  ? t('Subscribe for {price}/month', { price: offer.month })
                   : trialDays
-                    ? 'Start free trial'
-                    : `Subscribe for ${offer.year}/year`
+                    ? t('Start free trial')
+                    : t('Subscribe for {price}/year', { price: offer.year })
           }
           onPress={buy}
           disabled={busy || !offer}
@@ -119,39 +121,49 @@ export default function PaywallScreen() {
       ) : (
         <>
           <Text style={[type.small, { textAlign: 'center' }]}>
-            Sign in first, so Premium works on all your devices.
+            {t('Sign in first, so Premium works on all your devices.')}
           </Text>
           <AppleButton
-            onPress={() => signInWithApple(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
+            onPress={() =>
+              signInWithApple(db).catch((e) => Alert.alert(t('Sign in didn’t work'), (e as Error).message))
+            }
           />
           <GoogleButton
-            onPress={() => signInWithGoogle(db).catch((e) => Alert.alert('Sign in didn’t work', (e as Error).message))}
+            onPress={() =>
+              signInWithGoogle(db).catch((e) => Alert.alert(t('Sign in didn’t work'), (e as Error).message))
+            }
           />
-          <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
+          <SecondaryButton label={t('Continue with email')} onPress={() => router.push('/account/email')} />
         </>
       )}
       {offer && (
         <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
-          {yearly
-            ? trialDays
-              ? `Free for ${trialDays} days, then ${offer.year}/year. `
-              : `${offer.year} a year from today. `
-            : `${offer.month} a month from today. `}
-          {byApple
-            ? 'Charged to your Apple Account and renews by itself until you cancel, at least a day before the period ends, in Profile › Manage subscription.'
-            : 'Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.'}
-          {android ? ' You’ll pay on Stripe’s secure checkout page, outside Google Play.' : ''}
+          {[
+            yearly
+              ? trialDays
+                ? tn(trialDays, 'Free for {n} day, then {price}/year.', 'Free for {n} days, then {price}/year.', {
+                    price: offer.year,
+                  })
+                : t('{price} a year from today.', { price: offer.year })
+              : t('{price} a month from today.', { price: offer.month }),
+            byApple
+              ? t(
+                  'Charged to your Apple Account and renews by itself until you cancel, at least a day before the period ends, in Profile › Manage subscription.',
+                )
+              : t('Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.'),
+            ...(android ? [t('You’ll pay on Stripe’s secure checkout page, outside Google Play.')] : []),
+          ].join(gap)}
         </Text>
       )}
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
         <Pressable accessibilityRole="button" hitSlop={8} onPress={restore}>
-          <Text style={styles.footLink}>{restoreNote ?? 'Restore'}</Text>
+          <Line style={styles.footLink}>{restoreNote ?? t('Restore')}</Line>
         </Pressable>
         <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(TERMS_URL)}>
-          <Text style={styles.footLink}>Terms</Text>
+          <Line style={styles.footLink}>{t('Terms')}</Line>
         </Pressable>
         <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(PRIVACY_URL)}>
-          <Text style={styles.footLink}>Privacy</Text>
+          <Line style={styles.footLink}>{t('Privacy')}</Line>
         </Pressable>
       </View>
     </View>
@@ -180,11 +192,19 @@ export default function PaywallScreen() {
         {/* Room for the button pinned over the scroll's top corner. */}
         <View style={{ height: 44 }} />
         <View style={{ gap: 8 }}>
-          <Text style={[type.source, { fontSize: 11 }]}>Dinner Shelf Premium</Text>
-          <Display size={46}>
-            Cook more.{'\n'}
-            <Italic>Scroll less.</Italic>
-          </Display>
+          <Line style={[type.source, { fontSize: 11 }]}>{t('Dinner Shelf Premium')}</Line>
+          {/* A line each, clear of the arches: long words get smaller letters instead of a third line. */}
+          <View accessible accessibilityRole="header" style={{ maxWidth: '73%' }}>
+            {t('Cook more.\n*Scroll less.*')
+              .split('\n')
+              .map((line) => (
+                <Display key={line} size={46} fit>
+                  {rich(line, (s) => (
+                    <Italic>{s}</Italic>
+                  ))}
+                </Display>
+              ))}
+          </View>
         </View>
 
         <View>
@@ -199,15 +219,17 @@ export default function PaywallScreen() {
         </View>
 
         {offer && yearly && trialDays > 2 && (
-          <View accessibilityLabel="How your free trial works" style={{ flexDirection: 'row', gap: 10 }}>
+          <View accessibilityLabel={t('How your free trial works')} style={{ flexDirection: 'row', gap: 10 }}>
             {[
-              ['Today', 'Full access, free', true],
-              [`Day ${trialDays - 2}`, 'Reminder before it ends', false],
-              [`Day ${trialDays}`, `${offer.year} for 1 year`, false],
-            ].map(([t, note, on]) => (
-              <View key={String(t)} style={[styles.step, { borderTopColor: on ? color.ink : color.border }]}>
-                <Text style={styles.stepTitle}>{t}</Text>
-                <Text style={[type.small, { lineHeight: 16 }]}>{note}</Text>
+              [t('Today'), t('Full access, free'), true],
+              [t('Day {n}', { n: trialDays - 2 }), t('Reminder before it ends'), false, 2],
+              [t('Day {n}', { n: trialDays }), t('{price} for 1 year', { price: offer.year }), false],
+            ].map(([day, note, on, lines]) => (
+              <View key={String(day)} style={[styles.step, { borderTopColor: on ? color.ink : color.border }]}>
+                <Line style={styles.stepTitle}>{day}</Line>
+                <Line numberOfLines={lines ? 2 : 1} style={[type.small, { lineHeight: 16 }]}>
+                  {note}
+                </Line>
               </View>
             ))}
           </View>
@@ -215,9 +237,11 @@ export default function PaywallScreen() {
 
         {offer === null ? (
           <View style={styles.unavailable}>
-            <Text style={[type.body, { textAlign: 'center' }]}>Premium can’t be bought in this app right now.</Text>
+            <Text style={[type.body, { textAlign: 'center' }]}>
+              {t('Premium can’t be bought in this app right now.')}
+            </Text>
             <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
-              Already have Premium? Sign in with that account and it’s on here too.
+              {t('Already have Premium? Sign in with that account and it’s on here too.')}
             </Text>
           </View>
         ) : !offer ? null : (
@@ -225,19 +249,21 @@ export default function PaywallScreen() {
             <PlanCard
               selected={yearly}
               onPress={() => setChoice('year')}
-              badge={trialDays ? `${trialDays}-DAY FREE TRIAL` : undefined}
-              name="Annual"
-              note={`${offer.yearPerMonth} / month, billed yearly`}
+              badge={trialDays ? tn(trialDays, '{n}-DAY FREE TRIAL', '{n}-DAY FREE TRIAL') : undefined}
+              name={t('Annual')}
+              note={t('{price} / month, billed yearly', { price: offer.yearPerMonth })}
               price={offer.year}
-              per="per year"
+              a11y={t('Annual, {price} per year', { price: offer.year })}
+              per={t('per year')}
             />
             <PlanCard
               selected={!yearly}
               onPress={() => setChoice('month')}
-              name="Monthly"
-              note="Billed every month, no trial"
+              name={t('Monthly')}
+              note={t('Billed every month, no trial')}
               price={offer.month}
-              per="per month"
+              a11y={t('Monthly, {price} per month', { price: offer.month })}
+              per={t('per month')}
             />
           </View>
         )}
@@ -258,31 +284,33 @@ function PlanCard(p: {
   note: string;
   price: string;
   per: string;
+  /** The whole card in one sentence, for VoiceOver. */
+  a11y: string;
 }) {
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: p.selected }}
-      accessibilityLabel={`${p.name}, ${p.price} ${p.per}`}
+      accessibilityLabel={p.a11y}
       onPress={p.onPress}
       style={[styles.planCard, !p.selected && { borderColor: color.border, borderWidth: 1 }]}
     >
       {p.badge ? (
         <View style={[styles.badge, !p.selected && { backgroundColor: color.muted }]}>
-          <Text style={styles.badgeText}>{p.badge}</Text>
+          <Line style={styles.badgeText}>{p.badge}</Line>
         </View>
       ) : null}
       <View style={[styles.radio, p.selected && { borderColor: color.ink }]}>
         {p.selected ? <View style={styles.radioDot} /> : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: font.semibold, fontSize: 16, color: color.ink }}>{p.name}</Text>
-        <Text style={[type.small, { fontSize: 13 }]}>{p.note}</Text>
+        <Line style={{ fontFamily: font.semibold, fontSize: 16, color: color.ink }}>{p.name}</Line>
+        <Line style={[type.small, { fontSize: 13 }]}>{p.note}</Line>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         {/* Bodoni's digits sit high in the line box: a tight line height cuts their tops off. */}
-        <Text style={{ fontFamily: font.display, fontSize: 30, lineHeight: 42, color: color.ink }}>{p.price}</Text>
-        <Text style={[type.small, { fontSize: 11 }]}>{p.per}</Text>
+        <Line style={{ fontFamily: font.display, fontSize: 30, lineHeight: 42, color: color.ink }}>{p.price}</Line>
+        <Line style={[type.small, { fontSize: 11 }]}>{p.per}</Line>
       </View>
     </Pressable>
   );

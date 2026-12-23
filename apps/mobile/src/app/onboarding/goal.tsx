@@ -10,7 +10,9 @@ import { OnboardingStep } from '@/components/onboarding';
 import { Chip, Display, Eyebrow, Italic, Segmented, Stepper } from '@/components/ui';
 import { getSettings, saveSettings, type Settings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { num, rich, t } from '@/i18n';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 const START: BodyStats = { sex: 'female', age: 32, heightCm: 168, weightKg: 64, activity: 'light', goal: 'maintain' };
 
@@ -31,39 +33,65 @@ function GoalForm({ settings }: { settings: Settings }) {
   // Tracking keeps health-related data, so it asks first; "Not now" leaves it off.
   const health = useHealthConsent(settings);
 
-  const fields: [keyof BodyStats, string, string, number, number][] = [
-    ['age', 'Age', '', 14, 99],
-    ['heightCm', 'Height', 'cm', 120, 220],
-    ['weightKg', 'Weight', 'kg', 35, 250],
-  ];
+  const fields = [
+    {
+      key: 'age',
+      label: t('Age'),
+      less: t('Lower age'),
+      more: t('Raise age'),
+      value: String(body.age),
+      min: 14,
+      max: 99,
+    },
+    {
+      key: 'heightCm',
+      label: t('Height'),
+      less: t('Lower height'),
+      more: t('Raise height'),
+      value: t('{n} cm', { n: body.heightCm }),
+      min: 120,
+      max: 220,
+    },
+    {
+      key: 'weightKg',
+      label: t('Weight'),
+      less: t('Lower weight'),
+      more: t('Raise weight'),
+      value: t('{n} kg', { n: body.weightKg }),
+      min: 35,
+      max: 250,
+    },
+  ] as const;
 
   return (
     <OnboardingStep
       step={2}
       editing={editing}
       onSkip={next}
-      action={tracking ? `Set ${kcal.toLocaleString('en-US')} kcal a day` : editing ? 'Save' : 'Continue'}
+      action={tracking ? t('Set {n} kcal a day', { n: num(kcal) }) : editing ? t('Save') : t('Continue')}
       onAction={async () => {
         const on = tracking && (await health.ensure());
         await saveSettings(db, on ? { tracking: true, body, kcalGoal: kcal } : { tracking: false });
         next();
       }}
     >
-      <Display size={36}>
-        Track <Italic>calories?</Italic>
+      <Display fit size={36}>
+        {rich(t('Track *calories?*'), (s) => (
+          <Italic>{s}</Italic>
+        ))}
       </Display>
 
-      <View accessibilityRole="radiogroup" accessibilityLabel="Calorie tracking" style={{ gap: 8 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('Calorie tracking')} style={{ gap: 8 }}>
         {(
           [
-            [true, 'Yes, set a daily goal', 'Meals shows what is left for the day'],
-            [false, 'No, just recipes', 'You still see calories on every recipe'],
+            [true, t('Yes, set a daily goal'), t('Meals shows what is left for the day')],
+            [false, t('No, just recipes'), t('You still see calories on every recipe')],
           ] as const
         ).map(([value, label, note]) => {
           const on = tracking === value;
           return (
             <Pressable
-              key={label}
+              key={String(value)}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               onPress={() => setTracking(value)}
@@ -80,8 +108,8 @@ function GoalForm({ settings }: { settings: Settings }) {
               }}
             >
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={type.bodyMedium}>{label}</Text>
-                <Text style={type.small}>{note}</Text>
+                <Line style={type.bodyMedium}>{label}</Line>
+                <Line style={type.small}>{note}</Line>
               </View>
               <View
                 style={{
@@ -100,18 +128,18 @@ function GoalForm({ settings }: { settings: Settings }) {
       {tracking && (
         <View style={{ gap: 14 }}>
           <Segmented<GoalKind>
-            label="Goal"
+            label={t('Goal')}
             options={[
-              ['lose', 'Lose'],
-              ['maintain', 'Maintain'],
-              ['gain', 'Gain'],
+              ['lose', t('Lose')],
+              ['maintain', t('Maintain')],
+              ['gain', t('Gain')],
             ]}
             value={body.goal}
             onChange={(goal) => set({ goal })}
           />
           <View>
-            {fields.map(([key, label, unit, min, max]) => {
-              const v = body[key] as number;
+            {fields.map(({ key, label, less, more, value, min, max }) => {
+              const v = body[key];
               return (
                 <View
                   key={key}
@@ -124,26 +152,26 @@ function GoalForm({ settings }: { settings: Settings }) {
                     borderBottomColor: color.line,
                   }}
                 >
-                  <Text style={type.body}>{label}</Text>
+                  <Line style={type.body}>{label}</Line>
                   <Stepper
-                    value={unit ? `${v} ${unit}` : String(v)}
+                    value={value}
                     onLess={() => set({ [key]: Math.max(min, v - 1) })}
                     onMore={() => set({ [key]: Math.min(max, v + 1) })}
-                    lessLabel={`Lower ${label.toLowerCase()}`}
-                    moreLabel={`Raise ${label.toLowerCase()}`}
+                    lessLabel={less}
+                    moreLabel={more}
                   />
                 </View>
               );
             })}
           </View>
           <View style={{ gap: 8 }}>
-            <Text style={type.small}>Sex, for the formula</Text>
+            <Line style={type.small}>{t('Sex, for the formula')}</Line>
             <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {(
                 [
-                  ['female', 'Female'],
-                  ['male', 'Male'],
-                  ['unspecified', 'Prefer not to say'],
+                  ['female', t('Female')],
+                  ['male', t('Male')],
+                  ['unspecified', t('Prefer not to say')],
                 ] as [Sex, string][]
               ).map(([v, l]) => (
                 <Chip key={v} label={l} selected={body.sex === v} onPress={() => set({ sex: v })} />
@@ -151,14 +179,14 @@ function GoalForm({ settings }: { settings: Settings }) {
             </View>
           </View>
           <View style={{ gap: 8 }}>
-            <Text style={type.small}>Activity</Text>
+            <Line style={type.small}>{t('Activity')}</Line>
             <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {(
                 [
-                  ['low', 'Low'],
-                  ['light', 'Light'],
-                  ['moderate', 'Moderate'],
-                  ['high', 'High'],
+                  ['low', t('Low')],
+                  ['light', t('Light')],
+                  ['moderate', t('Moderate')],
+                  ['high', t('High')],
                 ] as [Activity, string][]
               ).map(([v, l]) => (
                 <Chip key={v} label={l} selected={body.activity === v} onPress={() => set({ activity: v })} />
@@ -166,16 +194,19 @@ function GoalForm({ settings }: { settings: Settings }) {
             </View>
           </View>
           <View style={{ padding: 16, borderRadius: 20, backgroundColor: color.surface, gap: 4 }}>
-            <Eyebrow>Your daily goal</Eyebrow>
-            <Text
+            <Eyebrow>{t('Your daily goal')}</Eyebrow>
+            <Line
               accessibilityLiveRegion="polite"
               style={{ fontFamily: font.display, fontSize: 40, lineHeight: 48, color: color.ink }}
             >
-              {kcal.toLocaleString('en-US')} <Text style={{ fontFamily: font.body, fontSize: 15 }}>kcal</Text>
-            </Text>
+              {rich(t('{n} *kcal*', { n: num(kcal) }), (s) => (
+                <Line style={{ fontFamily: font.body, fontSize: 15 }}>{s}</Line>
+              ))}
+            </Line>
             <Text style={[type.small, { lineHeight: 17 }]}>
-              An estimate from the Mifflin–St Jeor formula, not medical advice. Fine-tune it in Profile. Not sure what
-              goal is right for you? Ask a doctor or registered dietitian.
+              {t(
+                'An estimate from the Mifflin–St Jeor formula, not medical advice. Fine-tune it in Profile. Not sure what goal is right for you? Ask a doctor or registered dietitian.',
+              )}
             </Text>
           </View>
         </View>

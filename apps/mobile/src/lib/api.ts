@@ -105,7 +105,9 @@ export async function importFromImages(kind: 'screenshots' | 'cookbook', images:
 /** The free plan's AI uses ran out; Premium has no limit. */
 export type AiLimit = { ok: false; error: 'limit'; message: string; limit?: number; resetsAt?: string };
 
-export type NutritionResult = { ok: true; nutrition: Nutrition } | AiLimit | { ok: false; error: 'failed' | 'offline' };
+export type NutritionResult =
+  /** `english`: the ingredients' English names, in order, to look allergens up by. */
+  { ok: true; nutrition: Nutrition; english?: string[] } | AiLimit | { ok: false; error: 'failed' | 'offline' };
 
 /** Per-serving estimate for a typed-in or edited recipe. One AI use. */
 export async function estimateNutrition(input: {
@@ -114,12 +116,14 @@ export async function estimateNutrition(input: {
   ingredients: Ingredient[];
 }): Promise<NutritionResult> {
   try {
-    const { json } = await post<{ ok: boolean; nutrition?: Nutrition; error?: string; message?: string }>(
-      '/nutrition',
-      input,
-      60_000,
-    );
-    if (json?.ok && json.nutrition) return { ok: true, nutrition: json.nutrition };
+    const { json } = await post<{
+      ok: boolean;
+      nutrition?: Nutrition;
+      english?: string[];
+      error?: string;
+      message?: string;
+    }>('/nutrition', input, 60_000);
+    if (json?.ok && json.nutrition) return { ok: true, nutrition: json.nutrition, english: json.english };
     if (json?.error === 'limit') return json as AiLimit;
     return { ok: false, error: 'failed' };
   } catch {

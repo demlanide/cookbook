@@ -8,18 +8,20 @@ import { DiscoverArt } from '@/components/discover-cards';
 import { Check } from '@/components/icons';
 import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import { rich, t } from '@/i18n';
 import { CREATORS_EMAIL } from '@/lib/config';
 import { fetchRecipe, sendCreatorRequest, useRemote } from '@/lib/discover';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 const OPTIONS: [CreatorRequestAction, string, string][] = [
   [
     'remove',
-    'Remove it from Discover',
-    'We hide it within 24 hours of confirming. People who saved it for themselves keep their copy.',
+    t('Remove it from Discover'),
+    t('We hide it within 24 hours of confirming. People who saved it for themselves keep their copy.'),
   ],
-  ['fix', 'Keep it, fix the credit', 'Wrong handle, or you want people sent to your site or shop.'],
-  ['claim', 'Keep it, it’s mine', 'Get a creator badge on all your recipes in Discover.'],
+  ['fix', t('Keep it, fix the credit'), t('Wrong handle, or you want people sent to your site or shop.')],
+  ['claim', t('Keep it, it’s mine'), t('Get a creator badge on all your recipes in Discover.')],
 ];
 
 /** "Is this your recipe?": creators can have a recipe removed, the credit fixed, or claim their recipes. */
@@ -34,8 +36,8 @@ export default function CreatorClaimScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const r = recipe.data;
-  const handle = r?.creator ?? 'the account that posted it';
-  const platform = r ? SOURCE_LABEL[r.platform] : '';
+  const name = r?.creator;
+  const platform = r ? t(SOURCE_LABEL[r.platform]) : '';
   const ready = email.includes('@') && (action !== 'fix' || creditTo.trim().length > 1);
 
   const send = async () => {
@@ -57,23 +59,43 @@ export default function CreatorClaimScreen() {
 
   const done: Record<CreatorRequestAction, [string, string]> = {
     remove: [
-      'Request sent',
-      `We’ll send a code by DM to ${handle}. Once you confirm it, the recipe is gone from Discover within 24 hours. We reply to your email either way.`,
+      t('Request sent'),
+      name
+        ? t(
+            'We’ll send a code by DM to {name}. Once you confirm it, the recipe is gone from Discover within 24 hours. We reply to your email either way.',
+            { name },
+          )
+        : t(
+            'We’ll send a code by DM to the account that posted it. Once you confirm it, the recipe is gone from Discover within 24 hours. We reply to your email either way.',
+          ),
     ],
-    fix: ['Thanks, we’ll fix it', `Once you confirm the code we DM to ${handle}, the new credit shows on this recipe.`],
+    fix: [
+      t('Thanks, we’ll fix it'),
+      name
+        ? t('Once you confirm the code we DM to {name}, the new credit shows on this recipe.', { name })
+        : t('Once you confirm the code we DM to the account that posted it, the new credit shows on this recipe.'),
+    ],
     claim: [
-      'Almost there',
-      `Confirm the code we DM to ${handle} and your creator badge appears on all your recipes in Discover.`,
+      t('Almost there'),
+      name
+        ? t('Confirm the code we DM to {name} and your creator badge appears on all your recipes in Discover.', {
+            name,
+          })
+        : t(
+            'Confirm the code we DM to the account that posted it and your creator badge appears on all your recipes in Discover.',
+          ),
     ],
   };
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ModalBar title="For creators" />
+      <ModalBar title={t('For creators')} />
       <View style={{ flex: 1 }}>
         <ModalScroll under={foot} contentContainerStyle={{ gap: 16 }}>
-          <Display size={36}>
-            Is this <Italic>your recipe?</Italic>
+          <Display size={36} fit>
+            {rich(t('Is this *your recipe?*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           {r && (
             <View style={styles.recipe}>
@@ -82,17 +104,23 @@ export default function CreatorClaimScreen() {
                 <Text style={styles.title} numberOfLines={1}>
                   {r.title}
                 </Text>
-                <Text style={type.small}>
-                  Credited to {handle} · {platform}{' '}
-                  {['tiktok', 'instagram', 'youtube'].includes(r.platform) ? 'post' : 'page'}
-                </Text>
+                <Line style={type.small}>
+                  {name ? t('Credited to {name}', { name }) : t('Credited to the account that posted it')} ·{' '}
+                  {['tiktok', 'instagram', 'youtube'].includes(r.platform)
+                    ? t('{platform} post', { platform })
+                    : t('{platform} page', { platform })}
+                </Line>
               </View>
             </View>
           )}
 
           {!sent ? (
             <>
-              <View accessibilityRole="radiogroup" accessibilityLabel="What would you like to do" style={{ gap: 8 }}>
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel={t('What would you like to do')}
+                style={{ gap: 8 }}
+              >
                 {OPTIONS.map(([key, label, note]) => {
                   const on = key === action;
                   return (
@@ -110,7 +138,7 @@ export default function CreatorClaimScreen() {
                         ]}
                       />
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={type.bodyMedium}>{label}</Text>
+                        <Line style={type.bodyMedium}>{label}</Line>
                         <Text style={[type.small, { lineHeight: 17 }]}>{note}</Text>
                       </View>
                     </Pressable>
@@ -119,41 +147,42 @@ export default function CreatorClaimScreen() {
               </View>
               {action === 'fix' && (
                 <View style={{ gap: 6 }}>
-                  <Eyebrow>Credit it to</Eyebrow>
+                  <Eyebrow>{t('Credit it to')}</Eyebrow>
                   <TextInput
                     value={creditTo}
                     onChangeText={setCreditTo}
-                    placeholder="@handle or link to your site"
+                    placeholder={t('@handle or link to your site')}
                     placeholderTextColor={color.muted}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    accessibilityLabel="Credit it to"
+                    accessibilityLabel={t('Credit it to')}
                     style={styles.input}
                   />
                 </View>
               )}
               <View style={{ gap: 6 }}>
-                <Eyebrow>Your email</Eyebrow>
+                <Eyebrow>{t('Your email')}</Eyebrow>
                 <TextInput
                   value={email}
                   onChangeText={setEmail}
-                  placeholder="So we can reply"
+                  placeholder={t('So we can reply')}
                   placeholderTextColor={color.muted}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoComplete="email"
-                  accessibilityLabel="Your email"
+                  accessibilityLabel={t('Your email')}
                   style={styles.input}
                 />
                 <Text style={[type.small, { lineHeight: 17 }]}>
-                  To confirm it’s you, we send a code by DM to {handle}
-                  {platform && r?.creator ? ` on ${platform}` : ''}.
+                  {name
+                    ? t('To confirm it’s you, we send a code by DM to {name} on {platform}.', { name, platform })
+                    : t('To confirm it’s you, we send a code by DM to the account that posted it.')}
                 </Text>
               </View>
               {error && (
                 <Text accessibilityRole="alert" style={[type.body, { color: color.accent, fontSize: 14 }]}>
-                  {error}
+                  {t(error)}
                 </Text>
               )}
             </>
@@ -172,28 +201,29 @@ export default function CreatorClaimScreen() {
             <PrimaryButton
               label={
                 busy
-                  ? 'Sending…'
+                  ? t('Sending…')
                   : action === 'remove'
-                    ? 'Ask to remove'
+                    ? t('Ask to remove')
                     : action === 'fix'
-                      ? 'Send correction'
-                      : 'Claim my recipes'
+                      ? t('Send correction')
+                      : t('Claim my recipes')
               }
               onPress={send}
               disabled={!ready || busy}
               style={(!ready || busy) && { opacity: 0.4 }}
             />
           ) : (
-            <PrimaryButton label="Back to Discover" onPress={() => router.back()} />
+            <PrimaryButton label={t('Back to Discover')} onPress={() => router.back()} />
           )}
           <Text style={[type.small, { textAlign: 'center' }]}>
-            Not the creator but something’s wrong? Write to{' '}
-            <Text
-              style={{ textDecorationLine: 'underline' }}
-              onPress={() => Linking.openURL(`mailto:${CREATORS_EMAIL}`)}
-            >
-              {CREATORS_EMAIL}
-            </Text>
+            {rich(t('Not the creator but something’s wrong? Write to *{email}*', { email: CREATORS_EMAIL }), (s) => (
+              <Text
+                style={{ textDecorationLine: 'underline' }}
+                onPress={() => Linking.openURL(`mailto:${CREATORS_EMAIL}`)}
+              >
+                {s}
+              </Text>
+            ))}
           </Text>
         </ModalFooter>
       </View>

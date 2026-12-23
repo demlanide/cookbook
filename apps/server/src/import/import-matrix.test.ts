@@ -26,8 +26,8 @@ const recipe = (title: string): Extraction => ({
   servings: 2,
   totalMinutes: 25,
   ingredients: [
-    { name: 'Salmon fillets', quantity: 2, unit: '', estimated: false },
-    { name: 'Rice', quantity: 1, unit: 'cup', estimated: false },
+    { name: 'Salmon fillets', englishName: 'Salmon fillets', quantity: 2, unit: '', estimated: false },
+    { name: 'Rice', englishName: 'Rice', quantity: 1, unit: 'cup', estimated: false },
   ],
   steps: [{ text: 'Cook it.', timerSeconds: 600, timerLabel: 'Rice' }],
   nutritionPerServing: { kcal: 540, protein: 38, carbs: 52, fat: 19, fiber: null, sodium: null },

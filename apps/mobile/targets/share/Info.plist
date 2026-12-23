@@ -30,6 +30,11 @@
 		<string>Jost_400Regular.ttf</string>
 		<string>Jost_500Medium.ttf</string>
 		<string>Jost_600SemiBold.ttf</string>
+		<string>Manrope_400Regular.ttf</string>
+		<string>Manrope_500Medium.ttf</string>
+		<string>Manrope_600SemiBold.ttf</string>
+		<string>PlayfairDisplay_500Medium.ttf</string>
+		<string>PlayfairDisplay_500Medium_Italic.ttf</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

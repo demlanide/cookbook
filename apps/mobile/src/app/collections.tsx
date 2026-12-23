@@ -12,16 +12,18 @@ import { NewCollectionSheet } from '@/components/new-collection-sheet';
 import { Display, Eyebrow } from '@/components/ui';
 import { listCollections, listRecipes, type CollectionWithCount } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
-import { plural, recipeMeta, sourceLabel } from '@/lib/format';
+import { t, tn } from '@/i18n';
+import { recipeMeta, sourceLabel } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 type Smart = 'tiktok' | 'quick' | 'light' | 'cooked';
 const SMART: [Smart | null, string, (r: Recipe) => boolean][] = [
-  [null, 'All', () => true],
-  ['tiktok', 'From TikTok', (r) => r.source.platform === 'tiktok'],
-  ['quick', 'Under 30 min', (r) => r.totalMinutes !== null && r.totalMinutes < 30],
-  ['light', 'Under 500 kcal', (r) => r.nutrition !== null && r.nutrition.kcal < 500],
-  ['cooked', 'Cooked', (r) => r.cookedCount > 0],
+  [null, t('All'), () => true],
+  ['tiktok', t('From TikTok'), (r) => r.source.platform === 'tiktok'],
+  ['quick', t('Under 30 min'), (r) => r.totalMinutes !== null && r.totalMinutes < 30],
+  ['light', t('Under 500 kcal'), (r) => r.nutrition !== null && r.nutrition.kcal < 500],
+  ['cooked', t('Cooked'), (r) => r.cookedCount > 0],
 ];
 
 /** "See all": every collection, smart filters across the library, and making a new collection. */
@@ -39,7 +41,7 @@ export default function CollectionsScreen() {
   const active = pills.some(([id]) => id === smart) ? smart : null;
   const current = SMART.find(([id]) => id === active)!;
   const filtered = recipes.filter(current[2]);
-  const nameOf = (r: Recipe) => collections.find((c) => r.collectionIds.includes(c.id))?.name ?? 'Library';
+  const nameOf = (r: Recipe) => collections.find((c) => r.collectionIds.includes(c.id))?.name ?? t('Library');
 
   return (
     <View style={styles.screen}>
@@ -52,9 +54,9 @@ export default function CollectionsScreen() {
         }}
       >
         <View style={{ gap: 4 }}>
-          <Eyebrow>{plural(collections.length, 'collection')}</Eyebrow>
-          <Display size={46} italic>
-            Collections
+          <Eyebrow>{tn(collections.length, '{n} collection', '{n} collections')}</Eyebrow>
+          <Display fit size={46} italic>
+            {t('Collections')}
           </Display>
         </View>
 
@@ -69,13 +71,13 @@ export default function CollectionsScreen() {
               const on = id === active;
               return (
                 <Pressable
-                  key={label}
+                  key={id ?? 'all'}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
                   onPress={() => setSmart(id)}
                   style={[styles.chip, on && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, on && { color: color.onTonal }]}>{label}</Text>
+                  <Line style={[styles.chipText, on && { color: color.onTonal }]}>{label}</Line>
                   {id && (
                     <Text style={[styles.chipCount, on && { color: color.body }]}>{recipes.filter(test).length}</Text>
                   )}
@@ -89,9 +91,9 @@ export default function CollectionsScreen() {
           <Grid collections={collections} recipes={recipes} onNew={() => setNaming(true)} />
         ) : (
           <View>
-            <Text style={[type.small, { paddingBottom: 6 }]}>
-              {plural(filtered.length, 'recipe')} across your library
-            </Text>
+            <Line style={[type.small, { paddingBottom: 6 }]}>
+              {tn(filtered.length, '{n} recipe across your library', '{n} recipes across your library')}
+            </Line>
             {filtered.map((r) => (
               <Pressable
                 key={r.id}
@@ -101,15 +103,15 @@ export default function CollectionsScreen() {
               >
                 <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.rowThumb} />
                 <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={type.source}>
+                  <Line style={type.source}>
                     {nameOf(r)} · {sourceLabel(r)}
-                  </Text>
+                  </Line>
                   <Text style={styles.rowTitle} numberOfLines={2}>
                     {r.title}
                   </Text>
-                  <Text style={type.small}>
-                    {[recipeMeta(r), r.cookedCount > 0 ? 'Cooked' : null].filter(Boolean).join(' · ')}
-                  </Text>
+                  <Line style={type.small}>
+                    {[recipeMeta(r), r.cookedCount > 0 ? t('Cooked') : null].filter(Boolean).join(' · ')}
+                  </Line>
                 </View>
                 <ChevronRight size={16} color={color.borderStrong} />
               </Pressable>
@@ -118,8 +120,8 @@ export default function CollectionsScreen() {
         )}
       </ScrollView>
       <PageBar
-        label="Back to Library"
-        right={<PagePill label="New" icon={<Plus size={14} />} onPress={() => setNaming(true)} />}
+        label={t('Back to Library')}
+        right={<PagePill label={t('New')} icon={<Plus size={14} />} onPress={() => setNaming(true)} />}
       />
       <NewCollectionSheet visible={naming} onClose={() => setNaming(false)} />
     </View>
@@ -148,13 +150,13 @@ function Grid({
             c === 'new' ? (
               <Pressable key="new" accessibilityRole="button" onPress={onNew} style={[styles.card, styles.cardNew]}>
                 <Plus size={20} />
-                <Text style={styles.newText}>New collection</Text>
+                <Line style={styles.newText}>{t('New collection')}</Line>
               </Pressable>
             ) : (
               <Pressable
                 key={c.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${c.name}, ${plural(c.recipeCount, 'recipe')}`}
+                accessibilityLabel={`${c.name}, ${tn(c.recipeCount, '{n} recipe', '{n} recipes')}`}
                 onPress={() => router.push(`/collection/${c.id}`)}
                 style={styles.card}
               >
@@ -163,7 +165,7 @@ function Grid({
                   <Text style={styles.cardName} numberOfLines={1}>
                     {c.name}
                   </Text>
-                  <Text style={type.small}>{plural(c.recipeCount, 'recipe')}</Text>
+                  <Line style={type.small}>{tn(c.recipeCount, '{n} recipe', '{n} recipes')}</Line>
                 </View>
               </Pressable>
             ),

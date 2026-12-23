@@ -4,7 +4,9 @@ import { WATER_GLASS_ML } from '@dinnershelf/shared';
 
 import { Drop } from '@/components/icons';
 import { Eyebrow } from '@/components/ui';
+import { num, t, tn } from '@/i18n';
 import { color, font, type } from '@/theme';
+import { Line } from './line';
 
 /** A day's water, in glasses: − and +, or tap a drop. Its own card in Meals, apart from food. */
 export function WaterCard({
@@ -22,14 +24,15 @@ export function WaterCard({
     <View style={styles.card}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Eyebrow>Water</Eyebrow>
-          <Text style={type.bodyMedium}>
-            {glasses} of {goal} glasses <Text style={type.small}>· {liters.toLocaleString('en-US')} l</Text>
-          </Text>
+          <Eyebrow>{t('Water')}</Eyebrow>
+          <Line style={type.bodyMedium}>
+            {tn(goal, '{glasses} of {n} glass', '{glasses} of {n} glasses', { glasses })}{' '}
+            <Text style={type.small}>· {t('{n} l', { n: num(liters, 3) })}</Text>
+          </Line>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="One glass less"
+          accessibilityLabel={t('One glass less')}
           disabled={glasses === 0}
           onPress={() => onChange(glasses - 1)}
           style={[styles.btn, glasses === 0 && { opacity: 0.35 }]}
@@ -38,7 +41,7 @@ export function WaterCard({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`One more glass, ${WATER_GLASS_ML} ml`}
+          accessibilityLabel={t('One more glass, {n} ml', { n: WATER_GLASS_ML })}
           onPress={() => onChange(glasses + 1)}
           style={[styles.btn, { backgroundColor: color.tonal, borderColor: color.tonal }]}
         >

@@ -1,0 +1,163 @@
+{
+  "allergens": [
+    "Peanuts",
+    "Tree nuts",
+    "Gluten",
+    "Dairy",
+    "Eggs",
+    "Shellfish",
+    "Soy",
+    "Sesame",
+    "peanuts",
+    "tree nuts",
+    "gluten",
+    "dairy",
+    "eggs",
+    "shellfish",
+    "soy",
+    "sesame"
+  ],
+  "diets": [
+    "Vegetarian",
+    "Vegan",
+    "Pescatarian",
+    "Halal",
+    "Kosher",
+    "vegetarian",
+    "vegan",
+    "pescatarian",
+    "halal",
+    "kosher"
+  ],
+  "meals": [
+    "Breakfast",
+    "Lunch",
+    "Snack",
+    "Dinner"
+  ],
+  "macro splits": [
+    "Balanced",
+    "High protein",
+    "Low carb"
+  ],
+  "aisles": [
+    "Produce",
+    "Protein & dairy",
+    "Pantry",
+    "Frozen & bakery",
+    "Other",
+    "PRODUCE",
+    "PROTEIN & DAIRY",
+    "PANTRY",
+    "FROZEN & BAKERY",
+    "OTHER"
+  ],
+  "staples": [
+    "Salt",
+    "Black pepper",
+    "Olive oil",
+    "Soy sauce",
+    "Sugar",
+    "Flour",
+    "Garlic",
+    "Rice",
+    "Honey",
+    "Spices"
+  ],
+  "discover": [
+    "Trending",
+    "Quick",
+    "High protein",
+    "Under 500 kcal",
+    "Vegetarian",
+    "Air fryer",
+    "Most viewed",
+    "Most saved",
+    "Quickest"
+  ],
+  "sources": [
+    "TikTok",
+    "Instagram",
+    "YouTube",
+    "Pinterest",
+    "Website",
+    "Screenshot",
+    "Cookbook",
+    "Typed in",
+    "Written by AI",
+    "AI, from your photo"
+  ],
+  "recipe editor": [
+    "Give the recipe a name.",
+    "Add at least one ingredient or step."
+  ],
+  "server: discover": [
+    "Mixes meat and dairy",
+    "Contains peanuts",
+    "Contains tree nuts",
+    "Contains gluten",
+    "Contains dairy",
+    "Contains eggs",
+    "Contains shellfish",
+    "Contains soy",
+    "Contains sesame",
+    "Not vegetarian",
+    "Not vegan",
+    "Not pescatarian",
+    "Not halal",
+    "Not kosher",
+    "Check the email address",
+    "Say who to credit",
+    "Not in Discover",
+    "Pick a reason",
+    "That’s a lot of reports today. Try tomorrow."
+  ],
+  "server: sign-in": [
+    "That doesn’t look like an email address",
+    "We just sent a code. Wait a few seconds before asking for another.",
+    "Too many wrong codes. Try again in an hour.",
+    "That code isn’t right.",
+    "That code has expired. Ask for a new one.",
+    "That code isn’t right. Check the latest email from Dinner Shelf.",
+    "Sign in again",
+    "Couldn’t cancel your subscription. Try again."
+  ],
+  "server: payments": [
+    "Payments aren’t set up yet",
+    "Monthly isn’t set up yet",
+    "You already have Premium",
+    "Not a Premium purchase",
+    "No transaction",
+    "This Apple subscription belongs to another Dinner Shelf account. Sign in with that one.",
+    "Couldn’t confirm the purchase with Apple. Try again."
+  ],
+  "native: permissions": [
+    "Dinner Shelf uses the camera to scan a cookbook page, your meal or a barcode.",
+    "Dinner Shelf opens your photos when you pick screenshots of a recipe or a cover photo."
+  ],
+  "native: widgets": [
+    "Calories left",
+    "Calories left today. + adds what you ate.",
+    "Water",
+    "Glasses today. + 250 ml logs a glass right here.",
+    "Tonight",
+    "Tonight’s dinner, opening into cook mode.",
+    "Log a meal",
+    "Snap a photo, describe it or paste a recipe link.",
+    "Today",
+    "Calories left and the day’s four meals.",
+    "Recently saved",
+    "The last recipes you saved.",
+    "Groceries",
+    "Your shopping list. Tick items off right here."
+  ],
+  "native: share extension": [
+    "Save to Dinner Shelf"
+  ],
+  "server: chat": [
+    "I can only help with food: recipes, cooking, groceries, your meals and calories. What are you hungry for?"
+  ],
+  "server: import": [
+    "to taste"
+  ]
+}

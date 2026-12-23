@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 
 import { CODE_TTL_MS } from './auth';
+import { signInTexts } from './languages';
 
 export type SendOptions = {
   replyTo?: string;
@@ -115,12 +116,11 @@ export function signAws(r: {
   };
 }
 
-export function signInEmail(code: string) {
-  const minutes = CODE_TTL_MS / 60_000;
-  return {
-    subject: `${code} is your Dinner Shelf code`,
-    text: `Your Dinner Shelf sign-in code is ${code}.\n\nIt works for ${minutes} minutes. If you didn’t ask for it, ignore this email.`,
-  };
+export function signInEmail(code: string, lang?: string | null) {
+  const [subject, ...lines] = signInTexts(lang).map((x) =>
+    x.replace('{code}', code).replace('{minutes}', String(CODE_TTL_MS / 60_000)),
+  );
+  return { subject, text: lines.join('\n\n') };
 }
 
 export function testerCodeEmail(code: string) {

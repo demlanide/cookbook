@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { t } from '@/i18n';
 import { color, font } from '@/theme';
 
 import { Person } from './icons';
@@ -18,7 +19,7 @@ export function TabHeader({ eyebrow, title, actions }: { eyebrow: ReactNode; tit
     <View style={styles.header}>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={styles.eyebrow}>{typeof eyebrow === 'string' ? <Eyebrow>{eyebrow}</Eyebrow> : eyebrow}</View>
-        <Display size={50} italic>
+        <Display size={50} italic fit>
           {title}
         </Display>
       </View>
@@ -36,7 +37,7 @@ function AccountButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={account ? 'Account and settings' : 'Settings and sign in'}
+      accessibilityLabel={account ? t('Account and settings') : t('Settings and sign in')}
       hitSlop={6}
       onPress={() => router.push('/profile')}
       style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.7 }]}

@@ -7,7 +7,6 @@ import {
   CATEGORY_LABEL,
   DISCOVER_SORTS,
   SORT_LABEL,
-  formatCount,
   norm,
   visibleCategories,
   type DiscoverCategory,
@@ -21,10 +20,11 @@ import { ChevronRight, Close, Search } from '@/components/icons';
 import { PAGE_BAR, PageBar, PagePill } from '@/components/page-bar';
 import { TopFade } from '@/components/top-fade';
 import { Display, Eyebrow, Italic, SecondaryButton, Segmented } from '@/components/ui';
+import { commas, count, rich, t, tn } from '@/i18n';
 import { fetchIngredients, fetchList, useRemote } from '@/lib/discover';
-import { plural } from '@/lib/format';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { color, font, space, type } from '@/theme';
+import { Line } from './line';
 
 /**
  * Browse and search Discover: one category, one creator, or everything. As the search screen
@@ -52,8 +52,8 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
   const byHave = searching && mode === 'have';
   useEffect(() => {
     if (!searching || byHave) return;
-    const t = setTimeout(() => setQ(text.trim()), 350);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setQ(text.trim()), 350);
+    return () => clearTimeout(timer);
   }, [searching, byHave, text]);
   const haveKey = have.join(',');
   const list = useRemote(
@@ -77,12 +77,11 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
   if (latestCounts && latestCounts !== counts) setCounts(latestCounts);
   const pills = visibleCategories(counts, category);
 
-  const [head, tail] = params.title
-    ? [params.title, '']
-    : category === 'trending'
-      ? ['Trending', 'now']
-      : ['', CATEGORY_LABEL[category]];
   const nextSort = DISCOVER_SORTS[(DISCOVER_SORTS.indexOf(sort) + 1) % DISCOVER_SORTS.length];
+  const sortHint = t('Sorted by {sort}. Switch to {next}', {
+    sort: t(SORT_LABEL[sort]),
+    next: t(SORT_LABEL[nextSort]),
+  });
 
   return (
     <View ref={root} style={styles.screen}>
@@ -98,10 +97,15 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
         {searching ? null : (
           <>
             <View style={{ gap: 4 }}>
-              <Eyebrow>{list.data ? plural(list.data.total, 'recipe') : ' '}</Eyebrow>
+              <Eyebrow>{list.data ? tn(list.data.total, '{n} recipe', '{n} recipes') : ' '}</Eyebrow>
               <Display size={46}>
-                {head ? `${head} ` : ''}
-                <Italic>{tail}</Italic>
+                {params.title ? (
+                  params.title
+                ) : category === 'trending' ? (
+                  rich(t('Trending *now*'), (s) => <Italic>{s}</Italic>)
+                ) : (
+                  <Italic>{t(CATEGORY_LABEL[category])}</Italic>
+                )}
               </Display>
             </View>
 
@@ -112,9 +116,9 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
                 onChangeText={setText}
                 onSubmitEditing={() => setQ(text.trim())}
                 onEndEditing={() => setQ(text.trim())}
-                placeholder="Search recipes, ingredients, creators"
+                placeholder={t('Search recipes, ingredients, creators')}
                 placeholderTextColor={color.muted}
-                accessibilityLabel="Search Discover"
+                accessibilityLabel={t('Search Discover')}
                 returnKeyType="search"
                 autoCorrect={false}
                 style={styles.searchInput}
@@ -125,10 +129,10 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
 
         {searching && (
           <Segmented<'text' | 'have'>
-            label="Search by"
+            label={t('Search by')}
             options={[
-              ['text', 'Search'],
-              ['have', 'Use what I have'],
+              ['text', t('Search')],
+              ['have', t('Use what I have')],
             ]}
             value={mode}
             onChange={(m) => {
@@ -140,7 +144,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
 
         {byHave && (
           <View style={{ gap: 8 }}>
-            <Text style={type.small}>What do you have? Tap to add</Text>
+            <Line style={type.small}>{t('What do you have? Tap to add')}</Line>
             <View style={styles.wrap}>
               {suggestions.map((w) => {
                 const on = have.includes(w);
@@ -152,9 +156,9 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
                     onPress={() => toggleHave(w)}
                     style={[styles.chip, styles.haveChip, on && styles.chipOn]}
                   >
-                    <Text style={[styles.chipText, on && { color: color.onTonal }]}>
+                    <Line style={[styles.chipText, on && { color: color.onTonal }]}>
                       {w.charAt(0).toUpperCase() + w.slice(1)}
-                    </Text>
+                    </Line>
                   </Pressable>
                 );
               })}
@@ -179,9 +183,9 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
                   onPress={() => setCategory(c)}
                   style={[styles.chip, on && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, on && { color: color.onTonal }]}>
-                    {c === 'trending' ? 'All' : CATEGORY_LABEL[c]}
-                  </Text>
+                  <Line style={[styles.chipText, on && { color: color.onTonal }]}>
+                    {c === 'trending' ? t('All') : t(CATEGORY_LABEL[c])}
+                  </Line>
                 </Pressable>
               );
             })}
@@ -191,16 +195,20 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
         {searching && (
           <View style={styles.countRow}>
             <Eyebrow>
-              {byHave && have.length === 0 ? 'Tap what you have' : list.data ? plural(list.data.total, 'recipe') : ' '}
+              {byHave && have.length === 0
+                ? t('Tap what you have')
+                : list.data
+                  ? tn(list.data.total, '{n} recipe', '{n} recipes')
+                  : ' '}
             </Eyebrow>
             {!byHave && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Sorted by ${SORT_LABEL[sort]}. Switch to ${SORT_LABEL[nextSort]}`}
+                accessibilityLabel={sortHint}
                 onPress={() => setSort(nextSort)}
                 style={styles.sort}
               >
-                <Text style={styles.sortText}>{SORT_LABEL[sort]}</Text>
+                <Line style={styles.sortText}>{t(SORT_LABEL[sort])}</Line>
               </Pressable>
             )}
           </View>
@@ -209,13 +217,17 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
         {list.error && !list.data && (
           <View style={{ gap: 10 }}>
             <Text style={type.body}>{list.error}</Text>
-            <SecondaryButton label="Try again" onPress={list.reload} />
+            <SecondaryButton label={t('Try again')} onPress={list.reload} />
           </View>
         )}
         {list.data && list.data.items.length === 0 && !(byHave && have.length === 0) && (
-          <Text style={[type.body, { color: color.muted }]}>
-            {byHave ? 'Nothing in Discover uses those yet.' : `Nothing here yet${q ? ` for “${q}”` : ''}.`}
-          </Text>
+          <Line style={[type.body, { color: color.muted }]}>
+            {byHave
+              ? t('Nothing in Discover uses those yet.')
+              : q
+                ? t('Nothing here yet for “{q}”.', { q })
+                : t('Nothing here yet.')}
+          </Line>
         )}
         {byHave && have.length > 0 && list.data && (
           <View>
@@ -228,14 +240,18 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
               >
                 <DiscoverArt card={c} style={styles.thumb} />
                 <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={type.source} numberOfLines={1}>
-                    {c.match ? `You have ${c.match.have} of ${c.match.total}` : (c.creator ?? '')}
-                  </Text>
+                  <Line style={type.source}>
+                    {c.match
+                      ? t('You have {n} of {total}', { n: c.match.have, total: c.match.total })
+                      : (c.creator ?? '')}
+                  </Line>
                   <Text style={styles.rowTitle} numberOfLines={2}>
                     {c.title}
                   </Text>
                   <Text style={type.small} numberOfLines={2}>
-                    {c.match?.missing.length ? `Missing: ${c.match.missing.join(', ')}` : 'You have everything'}
+                    {c.match?.missing.length
+                      ? t('Missing: {list}', { list: commas(c.match.missing) })
+                      : t('You have everything')}
                   </Text>
                 </View>
                 <ChevronRight size={16} color={color.borderStrong} />
@@ -248,9 +264,9 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
             cards={list.data.items}
             badge={(c) =>
               sort === 'quickest' && c.totalMinutes
-                ? `${c.totalMinutes} min`
+                ? t('{n} min', { n: c.totalMinutes })
                 : c.viewCount
-                  ? formatCount(c.viewCount)
+                  ? count(c.viewCount)
                   : null
             }
           />
@@ -260,14 +276,8 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
         <TopFade />
       ) : (
         <PageBar
-          label="Back to Discover"
-          right={
-            <PagePill
-              label={SORT_LABEL[sort]}
-              a11y={`Sorted by ${SORT_LABEL[sort]}. Switch to ${SORT_LABEL[nextSort]}`}
-              onPress={() => setSort(nextSort)}
-            />
-          }
+          label={t('Back to Discover')}
+          right={<PagePill label={t(SORT_LABEL[sort])} a11y={sortHint} onPress={() => setSort(nextSort)} />}
         />
       )}
       {searching && (
@@ -281,9 +291,9 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
               onSubmitEditing={(e) => (byHave ? addTyped(e.nativeEvent.text) : setQ(e.nativeEvent.text.trim()))}
               onEndEditing={byHave ? undefined : (e) => setQ(e.nativeEvent.text.trim())}
               submitBehavior={byHave ? 'submit' : 'blurAndSubmit'}
-              placeholder={byHave ? 'Add another ingredient' : 'Recipes, ingredients, creators'}
+              placeholder={byHave ? t('Add another ingredient') : t('Recipes, ingredients, creators')}
               placeholderTextColor={color.muted}
-              accessibilityLabel={byHave ? 'Add an ingredient you have' : 'Search Discover'}
+              accessibilityLabel={byHave ? t('Add an ingredient you have') : t('Search Discover')}
               returnKeyType={byHave ? 'done' : 'search'}
               autoCapitalize="none"
               autoFocus
@@ -294,7 +304,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
           <Glass style={styles.close}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close search"
+              accessibilityLabel={t('Close search')}
               onPress={() => router.back()}
               style={styles.closeBtn}
             >

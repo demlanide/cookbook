@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Warning } from '@/components/icons';
 import { color, font, type } from '@/theme';
+import { Line } from './line';
 
 /** Accent-outlined note for an allergen or diet clash, on the recipe and in cook mode. */
 export function DietWarning({
@@ -60,7 +61,7 @@ export function DietWarning({
           }}
         >
           {busy && <ActivityIndicator size="small" color={color.onTonal} />}
-          <Text style={{ fontFamily: font.medium, fontSize: 13, color: color.onTonal }}>{action}</Text>
+          <Line style={{ fontFamily: font.medium, fontSize: 13, color: color.onTonal }}>{action}</Line>
         </Pressable>
       ) : null}
     </View>

@@ -13,15 +13,17 @@ import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, PrimaryButton, SecondaryButton, Sheet, SwitchRow } from '@/components/ui';
 import { deleteCollection, listCollections, listRecipes, renameCollection, setCollectionPinned } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
-import { plural, recipeMeta, sourceLabel } from '@/lib/format';
+import { num, t, tn } from '@/i18n';
+import { recipeMeta, sourceLabel } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 type Filter = 'all' | 'quick' | 'light' | 'new';
 const FILTERS: [Filter, string, (r: Recipe) => boolean][] = [
-  ['all', 'All', () => true],
-  ['quick', 'Under 30 min', (r) => r.totalMinutes !== null && r.totalMinutes < 30],
-  ['light', 'Under 500 kcal', (r) => r.nutrition !== null && r.nutrition.kcal < 500],
-  ['new', 'Not cooked yet', (r) => r.cookedCount === 0],
+  ['all', t('All'), () => true],
+  ['quick', t('Under 30 min'), (r) => r.totalMinutes !== null && r.totalMinutes < 30],
+  ['light', t('Under 500 kcal'), (r) => r.nutrition !== null && r.nutrition.kcal < 500],
+  ['new', t('Not cooked yet'), (r) => r.cookedCount === 0],
 ];
 
 export default function CollectionScreen() {
@@ -58,10 +60,10 @@ export default function CollectionScreen() {
       ].join('\n'),
     });
   const remove = () =>
-    Alert.alert(`Delete “${c.name}”?`, 'Its recipes stay in your Library.', [
-      { text: 'Keep it', style: 'cancel' },
+    Alert.alert(t('Delete “{name}”?', { name: c.name }), t('Its recipes stay in your Library.'), [
+      { text: t('Keep it'), style: 'cancel' },
       {
-        text: 'Delete collection',
+        text: t('Delete collection'),
         style: 'destructive',
         onPress: async () => {
           setMore(false);
@@ -84,25 +86,29 @@ export default function CollectionScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <RecipeArt imageUri={cover} tone={c.tone} style={styles.cover} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Eyebrow>Collection</Eyebrow>
+            <Eyebrow>{t('Collection')}</Eyebrow>
             <Display size={36}>{c.name}</Display>
-            <Text style={type.small}>
-              {[plural(mine.length, 'recipe'), avgMin ? `avg ${avgMin} min` : null, avgKcal ? `${avgKcal} kcal` : null]
+            <Line style={type.small}>
+              {[
+                tn(mine.length, '{n} recipe', '{n} recipes'),
+                avgMin ? t('avg {n} min', { n: avgMin }) : null,
+                avgKcal ? t('{n} kcal', { n: num(avgKcal) }) : null,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
-            </Text>
+            </Line>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <PrimaryButton
-            label="Add recipe"
+            label={t('Add recipe')}
             icon={<Plus size={15} color={color.onInk} />}
             onPress={() => router.push({ pathname: '/import', params: { collectionId: c.id } })}
             style={{ flex: 1, height: 52 }}
           />
           <SecondaryButton
-            label="Plan the week"
+            label={t('Plan the week')}
             disabled={mine.length === 0}
             onPress={() => router.push({ pathname: '/meals/plan', params: { collectionId: c.id } })}
             style={{ flex: 1, borderWidth: 1.5, borderColor: color.ink, opacity: mine.length ? 1 : 0.4 }}
@@ -126,9 +132,9 @@ export default function CollectionScreen() {
                   onPress={() => setFilter(f)}
                   style={[styles.chip, on && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, on && { color: color.onTonal }]}>
-                    {f === 'all' ? `All ${mine.length}` : label}
-                  </Text>
+                  <Line style={[styles.chipText, on && { color: color.onTonal }]}>
+                    {f === 'all' ? t('All {n}', { n: mine.length }) : label}
+                  </Line>
                 </Pressable>
               );
             })}
@@ -145,30 +151,34 @@ export default function CollectionScreen() {
             >
               <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.rowThumb} />
               <View style={{ flex: 1, gap: 3 }}>
-                <Text style={type.source}>{sourceLabel(r)}</Text>
+                <Line style={type.source}>{sourceLabel(r)}</Line>
                 <Text style={styles.rowTitle} numberOfLines={2}>
                   {r.title}
                 </Text>
-                <Text style={type.small}>
-                  {[recipeMeta(r), r.cookedCount > 0 ? 'Cooked' : null].filter(Boolean).join(' · ')}
-                </Text>
+                <Line style={type.small}>
+                  {[recipeMeta(r), r.cookedCount > 0 ? t('Cooked') : null].filter(Boolean).join(' · ')}
+                </Line>
               </View>
               <ChevronRight size={16} color={color.borderStrong} />
             </Pressable>
           ))}
           {mine.length === 0 && (
             <Text style={[type.body, { color: color.muted, lineHeight: 22 }]}>
-              Nothing here yet. Add a recipe from a link, or save one to “{c.name}” from any recipe’s bookmark.
+              {t('Nothing here yet. Add a recipe from a link, or save one to “{name}” from any recipe’s bookmark.', {
+                name: c.name,
+              })}
             </Text>
           )}
-          {mine.length > 0 && shown.length === 0 && <Text style={type.small}>No recipes match this filter.</Text>}
+          {mine.length > 0 && shown.length === 0 && (
+            <Line style={type.small}>{t('No recipes match this filter.')}</Line>
+          )}
         </View>
       </ScrollView>
       <PageBar
         right={
           <>
-            <SystemButton kind="share" label="Share collection" onPress={share} />
-            <SystemButton kind="more" label="More options" onPress={() => setMore(true)} />
+            <SystemButton kind="share" label={t('Share collection')} onPress={share} />
+            <SystemButton kind="more" label={t('More options')} onPress={() => setMore(true)} />
           </>
         }
       />
@@ -181,7 +191,7 @@ export default function CollectionScreen() {
           shareAfterClose.current = false;
           share();
         }}
-        label="Collection options"
+        label={t('Collection options')}
       >
         <Text style={{ fontFamily: font.display, fontSize: 24, color: color.ink }}>{c.name}</Text>
         {renaming !== null ? (
@@ -190,7 +200,7 @@ export default function CollectionScreen() {
               value={renaming}
               onChangeText={setRenaming}
               autoFocus
-              accessibilityLabel="Collection name"
+              accessibilityLabel={t('Collection name')}
               style={styles.input}
               returnKeyType="done"
               onSubmitEditing={async () => {
@@ -199,7 +209,7 @@ export default function CollectionScreen() {
               }}
             />
             <PrimaryButton
-              label="Save name"
+              label={t('Save name')}
               onPress={async () => {
                 if (renaming.trim()) await renameCollection(db, c.id, renaming);
                 setRenaming(null);
@@ -208,22 +218,26 @@ export default function CollectionScreen() {
           </View>
         ) : (
           <View>
-            <SheetRow label="Edit name" onPress={() => setRenaming(c.name)} />
+            <SheetRow label={t('Edit name')} onPress={() => setRenaming(c.name)} />
             <SheetRow
-              label="Share collection"
+              label={t('Share collection')}
               onPress={() => {
                 shareAfterClose.current = true;
                 setMore(false);
               }}
             />
             <View style={styles.sheetRow}>
-              <SwitchRow title="Pin to Library" value={c.pinned} onChange={(v) => setCollectionPinned(db, c.id, v)} />
+              <SwitchRow
+                title={t('Pin to Library')}
+                value={c.pinned}
+                onChange={(v) => setCollectionPinned(db, c.id, v)}
+              />
             </View>
-            <SheetRow label="Delete collection" danger onPress={remove} />
+            <SheetRow label={t('Delete collection')} danger onPress={remove} />
           </View>
         )}
         <SecondaryButton
-          label="Cancel"
+          label={t('Cancel')}
           onPress={() => {
             setRenaming(null);
             setMore(false);
@@ -237,7 +251,7 @@ export default function CollectionScreen() {
 function SheetRow({ label, danger, onPress }: { label: string; danger?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.sheetRow}>
-      <Text style={[type.bodyMedium, danger && { color: color.accent }]}>{label}</Text>
+      <Line style={[type.bodyMedium, danger && { color: color.accent }]}>{label}</Line>
     </Pressable>
   );
 }

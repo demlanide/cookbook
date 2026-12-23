@@ -14,6 +14,7 @@ import { findProduct } from './barcode';
 import { ownProduct, readLabel, rememberRead, saveProduct, sharedProduct } from './label';
 import { userForToken, type AppleIdentity, type GoogleIdentity } from './auth';
 import { openDb, type Db } from './db';
+import { appLanguage } from './languages';
 import { estimateFood, type FoodInput } from './food';
 import { sendEmail, type SendEmail } from './email';
 import { importFromImages, MAX_IMAGES } from './import/images';
@@ -325,9 +326,9 @@ export function createApp(deps: AppDeps = {}) {
     const { subject, plan } = quota(c);
     if (!canImport(plan)) return c.json(limitReached(plan));
     try {
-      const nutrition = await (deps.estimateNutrition ?? estimateNutrition)(body.data);
+      const { english, ...nutrition } = await (deps.estimateNutrition ?? estimateNutrition)(body.data);
       countImport(db, subject);
-      return c.json({ ok: true, nutrition });
+      return c.json({ ok: true, nutrition, english });
     } catch (err) {
       console.error('nutrition failed', err instanceof Error ? err.message : err);
       return c.json({ ok: false, message: 'Something went wrong' }, 502);
@@ -357,7 +358,7 @@ export function createApp(deps: AppDeps = {}) {
     if (!underDailyCap(subject))
       return c.json({ ok: false, error: 'limit', message: 'That’s a lot of logging for one day' });
     try {
-      const estimate = await (deps.estimateFood ?? estimateFood)(body.data as FoodInput);
+      const estimate = await (deps.estimateFood ?? estimateFood)({ ...(body.data as FoodInput), lang: appLanguage(c) });
       if (estimate) countImport(db, subject);
       return estimate
         ? c.json({ ok: true, estimate })
@@ -428,7 +429,7 @@ export function createApp(deps: AppDeps = {}) {
     if (!canImport(plan)) return c.json(limitReached(plan));
     if (!underDailyCap(subject)) return c.json({ ok: false, error: 'busy', message: 'That’s a lot for one day' });
     try {
-      const answer = await (deps.askAssistant ?? askAssistant)(body.data as AssistantInput);
+      const answer = await (deps.askAssistant ?? askAssistant)({ ...(body.data as AssistantInput), lang: appLanguage(c) });
       if (!isFree(answer)) countImport(db, subject);
       return c.json({ ok: true, answer });
     } catch (err) {

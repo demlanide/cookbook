@@ -1,5 +1,4 @@
-import { BodoniModa_500Medium, BodoniModa_500Medium_Italic } from '@expo-google-fonts/bodoni-moda';
-import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, useFonts } from '@expo-google-fonts/jost';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,6 +14,7 @@ import { PurchaseRunner } from '@/components/purchase-runner';
 import { SyncRunner } from '@/components/sync-runner';
 import { WidgetRunner } from '@/components/widget-runner';
 import { migrate } from '@/db/migrate';
+import { fonts } from '@/fonts';
 import { useAfterLaunch } from '@/lib/after-launch';
 import { carryOverDatabase, DATABASE_NAME } from '@/lib/carry-over';
 import { color } from '@/theme';
@@ -51,14 +51,7 @@ function BackgroundWork() {
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
-  // Jost's useFonts loads any font map, Bodoni included.
-  const [loaded, error] = useFonts({
-    BodoniModa_500Medium,
-    BodoniModa_500Medium_Italic,
-    Jost_400Regular,
-    Jost_500Medium,
-    Jost_600SemiBold,
-  });
+  const [loaded, error] = useFonts(fonts);
 
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();

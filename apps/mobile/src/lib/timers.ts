@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { useSyncExternalStore } from 'react';
 
+import { t } from '@/i18n';
 import { syncCookActivity } from './live-activity';
 import { newTimer, pause as pauseT, restart as restartT, start as startT, status, type Timer } from './timer-math';
 
@@ -28,7 +29,7 @@ function subscribe(l: () => void) {
 
 export function useTimers(recipeId: string): Timer[] {
   const all = useSyncExternalStore(subscribe, () => snapshot);
-  return all.filter((t) => t.recipeId === recipeId);
+  return all.filter((x) => x.recipeId === recipeId);
 }
 
 /**
@@ -39,7 +40,7 @@ let clock = Date.now();
 let ticker: ReturnType<typeof setInterval> | null = null;
 
 function syncTicker() {
-  const running = [...timers.values()].some((t) => t.endAt !== null);
+  const running = [...timers.values()].some((x) => x.endAt !== null);
   if (running && !ticker) {
     ticker = setInterval(() => {
       clock = Date.now();
@@ -55,17 +56,21 @@ export function useNow(): number {
   return useSyncExternalStore(subscribe, () => clock);
 }
 
-async function notifyAtEnd(t: Timer, recipeTitle: string) {
-  await cancelNotification(t.id);
-  if (t.endAt === null) return;
+async function notifyAtEnd(timer: Timer, recipeTitle: string) {
+  await cancelNotification(timer.id);
+  if (timer.endAt === null) return;
   const perm = await Notifications.getPermissionsAsync();
   const granted = perm.granted || (await Notifications.requestPermissionsAsync()).granted;
   if (!granted) return;
   const id = await Notifications.scheduleNotificationAsync({
-    content: { title: `${t.label} is ready`, body: `${recipeTitle} · step ${t.step + 1}`, sound: true },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(t.endAt) },
+    content: {
+      title: t('{label} is ready', { label: timer.label }),
+      body: t('{title} · step {n}', { title: recipeTitle, n: timer.step + 1 }),
+      sound: true,
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(timer.endAt) },
   });
-  notificationIds.set(t.id, id);
+  notificationIds.set(timer.id, id);
 }
 
 async function cancelNotification(timerId: string) {
@@ -86,9 +91,9 @@ export function toggleTimer(opts: {
 }) {
   const now = Date.now();
   const id = `${opts.recipeId}:${opts.step}`;
-  const t = timers.get(id) ?? newTimer(opts.recipeId, opts.step, opts.label, opts.seconds);
-  const s = status(t, now);
-  const next = s === 'running' ? pauseT(t, now) : s === 'done' ? restartT(t, now) : startT(t, now);
+  const timer = timers.get(id) ?? newTimer(opts.recipeId, opts.step, opts.label, opts.seconds);
+  const s = status(timer, now);
+  const next = s === 'running' ? pauseT(timer, now) : s === 'done' ? restartT(timer, now) : startT(timer, now);
   timers.set(id, next);
   emit();
   notifyAtEnd(next, opts.recipeTitle).catch(() => undefined);
@@ -97,10 +102,10 @@ export function toggleTimer(opts: {
 
 /** Drops all timers of a recipe, e.g. when the cook is finished. */
 export function clearTimers(recipeId: string) {
-  for (const t of [...timers.values()]) {
-    if (t.recipeId === recipeId) {
-      timers.delete(t.id);
-      cancelNotification(t.id).catch(() => undefined);
+  for (const timer of [...timers.values()]) {
+    if (timer.recipeId === recipeId) {
+      timers.delete(timer.id);
+      cancelNotification(timer.id).catch(() => undefined);
     }
   }
   emit();

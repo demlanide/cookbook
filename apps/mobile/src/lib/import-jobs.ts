@@ -74,7 +74,11 @@ export async function waitForJob(id: string, stop: () => boolean): Promise<Impor
 }
 
 /** A recipe that came back while nobody was looking: into the Library, as if Save was tapped. */
-export async function saveImported(db: SQLiteDatabase, res: Extract<ImportResponse, { ok: true }>, collectionIds: string[]) {
+export async function saveImported(
+  db: SQLiteDatabase,
+  res: Extract<ImportResponse, { ok: true }>,
+  collectionIds: string[],
+) {
   const existing = res.draft.source.url ? await findRecipeBySourceUrl(db, res.draft.source.url) : null;
   if (existing) {
     await addRecipeToCollections(db, existing.id, collectionIds);

@@ -8,11 +8,8 @@ import {
   SLOT_LABEL,
   addDays,
   dayKey,
-  longDow,
   parseDay,
-  shortDow,
   weekDays,
-  weekLabel,
   weekStart,
   type Collection,
   type MealSlot,
@@ -27,11 +24,14 @@ import { addMeal, listMeals } from '@/db/meals';
 import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
-import { plural, recipeMeta } from '@/lib/format';
+import { capital, commas, date, num, rich, t, tn } from '@/i18n';
+import { recipeMeta } from '@/lib/format';
 import { searchText } from '@/lib/library-search';
+import { SLOT_INLINE, weekRange } from '@/lib/plan-choice';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { color, font, space, type } from '@/theme';
 import { track } from '@/lib/events';
+import { Line } from '@/components/line';
 
 // When nothing is chosen, a recipe goes to the first free one of these.
 const SLOT_PREFERENCE: MealSlot[] = ['dinner', 'lunch', 'breakfast', 'snack'];
@@ -41,13 +41,14 @@ function portionsNote(serv: number, household: number, laterMeals: number): stri
   const now = Math.min(serv, household);
   const later = Math.min(serv - now, household * laterMeals);
   const spare = serv - now - later;
-  const parts = [`${now} now`];
-  if (laterMeals) parts.push(`${later} for ${plural(laterMeals, 'more meal')}`);
-  if (spare > 0) parts.push(`${spare} spare`);
-  if (serv < household * (1 + laterMeals)) parts.push('not enough for everyone');
-  return `${parts.join(', ')} · your log counts 1 a meal`;
+  const parts = [t('{n} now', { n: now })];
+  if (laterMeals)
+    parts.push(tn(laterMeals, '{portions} for {n} more meal', '{portions} for {n} more meals', { portions: later }));
+  if (spare > 0) parts.push(t('{n} spare', { n: spare }));
+  if (serv < household * (1 + laterMeals)) parts.push(t('not enough for everyone'));
+  return `${commas(parts)} · ${t('your log counts 1 a meal')}`;
 }
-const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const fmt = (n: number) => num(Math.round(n));
 
 /** Puts a recipe on a day and meal. Opened from a recipe, or from an empty slot in Meals (then pick a recipe first). */
 export default function AddToMealsScreen() {
@@ -104,7 +105,7 @@ export default function AddToMealsScreen() {
   const dayTotal = meals.filter((m) => m.day === day).reduce((s, m) => s + (m.kcal ?? 0), 0);
   const after = dayTotal + kcal;
   const goal = settings.kcalGoal;
-  const dayName = longDow(parseDay(day));
+  const dayName = date(parseDay(day), { weekday: 'long' });
   const pct = (n: number) => `${Math.min(100, Math.round((n / goal) * 100))}%` as const;
 
   const save = async () => {
@@ -130,8 +131,10 @@ export default function AddToMealsScreen() {
     <View style={styles.screen}>
       <ModalBar />
       <ModalScroll under={foot} contentContainerStyle={{ gap: 16 }}>
-        <Display size={36}>
-          Add to <Italic>Meals</Italic>
+        <Display fit size={36}>
+          {rich(t('Add to *Meals*'), (s) => (
+            <Italic>{s}</Italic>
+          ))}
         </Display>
 
         <View style={styles.recipeCard}>
@@ -140,29 +143,34 @@ export default function AddToMealsScreen() {
             <Text style={styles.recipeTitle} numberOfLines={1}>
               {recipe.title}
             </Text>
-            <Text style={type.small}>
+            <Line style={type.small}>
               {recipe.nutrition
-                ? `${Math.round(recipe.nutrition.kcal)} kcal · ${Math.round(recipe.nutrition.protein)} g protein per serving`
-                : 'No nutrition yet'}
-            </Text>
+                ? t('{kcal} kcal · {protein} g protein per serving', {
+                    kcal: Math.round(recipe.nutrition.kcal),
+                    protein: Math.round(recipe.nutrition.protein),
+                  })
+                : t('No nutrition yet')}
+            </Line>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Change recipe"
+            accessibilityLabel={t('Change recipe')}
             hitSlop={8}
             onPress={() => setRecipeId(null)}
           >
-            <Text style={type.link}>Change</Text>
+            <Line style={type.link}>{t('Change')}</Line>
           </Pressable>
         </View>
 
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Eyebrow>Day · {weekLabel(days[0])}</Eyebrow>
+            <Eyebrow>
+              {t('Day')} · {weekRange(days[0])}
+            </Eyebrow>
             <View style={{ flexDirection: 'row', gap: 16 }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Previous week"
+                accessibilityLabel={t('Previous week')}
                 hitSlop={10}
                 onPress={() => setDay(dayKey(addDays(parseDay(day), -7)))}
               >
@@ -170,7 +178,7 @@ export default function AddToMealsScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Next week"
+                accessibilityLabel={t('Next week')}
                 hitSlop={10}
                 onPress={() => setDay(dayKey(addDays(parseDay(day), 7)))}
               >
@@ -178,7 +186,7 @@ export default function AddToMealsScreen() {
               </Pressable>
             </View>
           </View>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Day" style={{ flexDirection: 'row', gap: 5 }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('Day')} style={{ flexDirection: 'row', gap: 5 }}>
             {days.map((d) => {
               const k = dayKey(d);
               const on = k === day;
@@ -188,11 +196,15 @@ export default function AddToMealsScreen() {
                   key={k}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${longDow(d)} ${d.getDate()}, ${fmt(total)} kcal planned`}
+                  accessibilityLabel={t('{weekday} {day}, {kcal} kcal planned', {
+                    weekday: date(d, { weekday: 'long' }),
+                    day: d.getDate(),
+                    kcal: fmt(total),
+                  })}
                   onPress={() => setDay(k)}
                   style={[styles.day, on && styles.on]}
                 >
-                  <Text style={[styles.dayDow, on && { color: color.onTonal }]}>{shortDow(d)}</Text>
+                  <Line style={[styles.dayDow, on && { color: color.onTonal }]}>{date(d, { weekday: 'short' })}</Line>
                   <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
                 </Pressable>
               );
@@ -201,8 +213,8 @@ export default function AddToMealsScreen() {
         </View>
 
         <View style={{ gap: 8 }}>
-          <Eyebrow>Meal</Eyebrow>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Meal" style={{ flexDirection: 'row', gap: 6 }}>
+          <Eyebrow>{t('Meal')}</Eyebrow>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('Meal')} style={{ flexDirection: 'row', gap: 6 }}>
             {MEAL_SLOTS.map((s) => {
               const on = s === chosenSlot;
               return (
@@ -213,10 +225,10 @@ export default function AddToMealsScreen() {
                   onPress={() => setSlot(s)}
                   style={[styles.slot, on && styles.on]}
                 >
-                  <Text style={[styles.slotName, on && { color: color.onTonal }]}>{SLOT_LABEL[s]}</Text>
-                  <Text style={[styles.slotNote, on && { color: color.onTonal }]}>
-                    {taken(day, s) ? 'planned' : 'free'}
-                  </Text>
+                  <Line style={[styles.slotName, on && { color: color.onTonal }]}>{t(SLOT_LABEL[s])}</Line>
+                  <Line style={[styles.slotNote, on && { color: color.onTonal }]}>
+                    {taken(day, s) ? t('planned') : t('free')}
+                  </Line>
                 </Pressable>
               );
             })}
@@ -225,14 +237,20 @@ export default function AddToMealsScreen() {
 
         <View style={{ gap: 10 }}>
           <View style={{ gap: 2 }}>
-            <Text style={type.bodyMedium}>Eat it again</Text>
+            <Line style={type.bodyMedium}>{t('Eat it again')}</Line>
             <Text style={type.small}>
-              Cook once, have the rest later. Pick the days{household > 1 ? `; ${household} portions each` : ''}.
+              {household > 1
+                ? tn(
+                    household,
+                    'Cook once, have the rest later. Pick the days; {n} portion each.',
+                    'Cook once, have the rest later. Pick the days; {n} portions each.',
+                  )
+                : t('Cook once, have the rest later. Pick the days.')}
             </Text>
           </View>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel="Leftovers for"
+            accessibilityLabel={t('Leftovers for')}
             style={{ flexDirection: 'row', gap: 6 }}
           >
             {(['breakfast', 'lunch', 'dinner'] as MealSlot[]).map((s) => {
@@ -245,7 +263,7 @@ export default function AddToMealsScreen() {
                   onPress={() => setLaterSlot(s)}
                   style={[styles.laterSlot, on && styles.on]}
                 >
-                  <Text style={[styles.slotName, on && { color: color.onTonal }]}>{SLOT_LABEL[s]}</Text>
+                  <Line style={[styles.slotName, on && { color: color.onTonal }]}>{t(SLOT_LABEL[s])}</Line>
                 </Pressable>
               );
             })}
@@ -255,16 +273,17 @@ export default function AddToMealsScreen() {
               const d = parseDay(k);
               const on = later.includes(k);
               const busy = taken(k, laterSlot);
+              const which = { day: date(d, { weekday: 'long' }), meal: SLOT_INLINE[laterSlot] };
               return (
                 <Pressable
                   key={k}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${longDow(d)} ${SLOT_LABEL[laterSlot].toLowerCase()}${busy ? ', already planned' : ''}`}
+                  accessibilityLabel={busy ? t('{day} {meal}, already planned', which) : t('{day} {meal}', which)}
                   onPress={() => toggleLater(k)}
                   style={[styles.day, on && styles.on]}
                 >
-                  <Text style={[styles.dayDow, on && { color: color.onTonal }]}>{shortDow(d)}</Text>
+                  <Line style={[styles.dayDow, on && { color: color.onTonal }]}>{date(d, { weekday: 'short' })}</Line>
                   <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
                   {busy && !on && <View style={styles.busyDot} />}
                 </Pressable>
@@ -275,48 +294,50 @@ export default function AddToMealsScreen() {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ gap: 1, flex: 1 }}>
-            <Text style={type.bodyMedium}>Portions to cook</Text>
+            <Line style={type.bodyMedium}>{t('Portions to cook')}</Line>
             <Text style={type.small}>{portionsNote(serv, household, later.length)}</Text>
           </View>
           <Stepper
             value={String(serv)}
             onLess={() => setServings(Math.max(1, serv - 1))}
             onMore={() => setServings(Math.min(48, serv + 1))}
-            lessLabel="Fewer portions"
-            moreLabel="More portions"
+            lessLabel={t('Fewer portions')}
+            moreLabel={t('More portions')}
           />
         </View>
 
         {settings.tracking && recipe.nutrition && (
           <View style={styles.budget}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={[type.small, { fontSize: 13 }]}>{dayName} after adding</Text>
-              <Text style={[type.body, { fontSize: 13 }]}>
-                <Text style={{ fontFamily: font.semibold }}>{fmt(after)}</Text> / {fmt(goal)} kcal
-              </Text>
+              <Line style={[type.small, { fontSize: 13 }]}>{capital(t('{day} after adding', { day: dayName }))}</Line>
+              <Line style={[type.body, { fontSize: 13 }]}>
+                {rich(t('*{n}* / {goal} kcal', { n: fmt(after), goal: fmt(goal) }), (s) => (
+                  <Line style={{ fontFamily: font.semibold }}>{s}</Line>
+                ))}
+              </Line>
             </View>
             <View style={styles.bar}>
               <View style={{ width: pct(dayTotal), backgroundColor: color.mark }} />
               <View style={{ width: pct(Math.min(kcal, Math.max(0, goal - dayTotal))), backgroundColor: '#C98F6B' }} />
             </View>
-            <Text style={type.small}>
+            <Line style={type.small}>
               {goal - after >= 0
-                ? `${fmt(goal - after)} kcal left for the day`
-                : `${fmt(after - goal)} kcal over your goal`}
-            </Text>
+                ? t('{n} kcal left for the day', { n: fmt(goal - after) })
+                : t('{n} kcal over your goal', { n: fmt(after - goal) })}
+            </Line>
           </View>
         )}
 
         <SwitchRow
-          title="Add ingredients to Groceries"
-          note={`${plural(recipe.ingredients.length, 'item')}, merged with your list`}
+          title={t('Add ingredients to Groceries')}
+          note={tn(recipe.ingredients.length, '{n} item, merged with your list', '{n} items, merged with your list')}
           value={groceries}
           onChange={setGroceries}
         />
       </ModalScroll>
       <ModalFooter onHeight={setFoot}>
         <PrimaryButton
-          label={saving ? 'Adding…' : `Add to ${dayName} · ${SLOT_LABEL[chosenSlot]}`}
+          label={saving ? t('Adding…') : t('Add to {day} · {meal}', { day: dayName, meal: t(SLOT_LABEL[chosenSlot]) })}
           onPress={save}
           disabled={saving}
         />
@@ -352,9 +373,10 @@ function RecipePicker({
     <View ref={root} style={styles.screen}>
       <ModalBar />
       <ModalScroll under={dock} keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 0 }}>
-        <Display size={36}>
-          {slot ? `${SLOT_LABEL[slot]} ` : 'Pick a '}
-          <Italic>{slot ? 'from Library' : 'recipe'}</Italic>
+        <Display size={36} fit>
+          {rich(slot ? t('{meal} *from Library*', { meal: t(SLOT_LABEL[slot]) }) : t('Pick a *recipe*'), (s) => (
+            <Italic>{s}</Italic>
+          ))}
         </Display>
         <View style={{ height: 14 }} />
         {usable.length > 0 && (
@@ -365,7 +387,7 @@ function RecipePicker({
             style={{ marginHorizontal: -space.gutter, marginBottom: 6 }}
             contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
           >
-            {[{ id: null, name: 'All' }, ...usable].map((c) => {
+            {[{ id: null, name: t('All') }, ...usable].map((c) => {
               const on = c.id === current;
               return (
                 <Pressable
@@ -388,19 +410,19 @@ function RecipePicker({
               <Text style={styles.recipeTitle} numberOfLines={1}>
                 {r.title}
               </Text>
-              <Text style={type.small}>{recipeMeta(r) || ' '}</Text>
+              <Line style={type.small}>{recipeMeta(r) || ' '}</Line>
             </View>
             <ChevronRight size={16} color={color.borderStrong} />
           </Pressable>
         ))}
         {shown.length === 0 && (
-          <Text style={[type.small, { paddingVertical: 20, textAlign: 'center' }]}>
-            {recipes.length ? 'No recipe matches that.' : 'Save a recipe first, then plan it here.'}
-          </Text>
+          <Line style={[type.small, { paddingVertical: 20, textAlign: 'center' }]}>
+            {recipes.length ? t('No recipe matches that.') : t('Save a recipe first, then plan it here.')}
+          </Line>
         )}
       </ModalScroll>
       <ModalDock keyboard={keyboard} onHeight={setDock}>
-        <DockSearch value={q} onChange={setQ} placeholder="Search your recipes" />
+        <DockSearch value={q} onChange={setQ} placeholder={t('Search your recipes')} />
       </ModalDock>
     </View>
   );

@@ -10,7 +10,9 @@ import { OnboardingStep } from '@/components/onboarding';
 import { Chip, Display, Italic } from '@/components/ui';
 import { getSettings, saveSettings, type Settings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { commas, rich, t } from '@/i18n';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 export default function DietScreen() {
   const settings = useDbQuery(getSettings, []);
@@ -31,27 +33,29 @@ function DietForm({ settings }: { settings: Settings }) {
       step={1}
       editing={editing}
       onSkip={next}
-      action={editing ? 'Save' : 'Continue'}
+      action={editing ? t('Save') : t('Continue')}
       onAction={async () => {
         await saveSettings(db, { diets, allergies });
         next();
       }}
     >
-      <Display size={36}>
-        How do <Italic>you eat?</Italic>
+      <Display fit size={36}>
+        {rich(t('How do *you eat?*'), (s) => (
+          <Italic>{s}</Italic>
+        ))}
       </Display>
       <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.muted }]}>
-        We flag saved recipes that don’t fit and warn you in cook mode. You can change it any time in Profile.
+        {t('We flag saved recipes that don’t fit and warn you in cook mode. You can change it any time in Profile.')}
       </Text>
 
       <View style={{ gap: 10 }}>
-        <Text style={heading}>Diet</Text>
+        <Line style={heading}>{t('Diet')}</Line>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Chip label="Anything" selected={diets.length === 0} onPress={() => setDiets([])} />
+          <Chip label={t('Anything')} selected={diets.length === 0} onPress={() => setDiets([])} />
           {DIETS.map((d) => (
             <Chip
               key={d}
-              label={DIET_LABEL[d]}
+              label={t(DIET_LABEL[d])}
               selected={diets.includes(d)}
               onPress={() => setDiets(toggle(diets, d))}
             />
@@ -60,12 +64,12 @@ function DietForm({ settings }: { settings: Settings }) {
       </View>
 
       <View style={{ gap: 10 }}>
-        <Text style={heading}>Allergies & avoid</Text>
+        <Line style={heading}>{t('Allergies & avoid')}</Line>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ALLERGENS.map((a) => (
             <Chip
               key={a}
-              label={ALLERGEN_LABEL[a]}
+              label={t(ALLERGEN_LABEL[a])}
               selected={allergies.includes(a)}
               onPress={() => setAllergies(toggle(allergies, a))}
             />
@@ -75,7 +79,10 @@ function DietForm({ settings }: { settings: Settings }) {
 
       {allergies.length > 0 && (
         <DietWarning
-          title={`Recipes with ${allergies.map((a) => ALLERGEN_LABEL[a].toLowerCase()).join(', ')} get a warning on the recipe and in cook mode. Always check labels yourself.`}
+          title={t(
+            'Recipes with {allergens} get a warning on the recipe and in cook mode. Always check labels yourself.',
+            { allergens: commas(allergies.map((a) => t(ALLERGEN_LABEL[a].toLowerCase()))) },
+          )}
         />
       )}
     </OnboardingStep>

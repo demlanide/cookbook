@@ -1,5 +1,5 @@
 import { ingredientsInStep } from './cook';
-import type { Ingredient } from './recipe';
+import { knownName, type Ingredient } from './recipe';
 
 /**
  * Flags ingredients that clash with the cook's allergies and diet.
@@ -131,17 +131,18 @@ export type Conflict = {
 /** Everything in a recipe that clashes with the cook's prefs, allergies first. */
 export function findConflicts(ingredients: Ingredient[], prefs: DietaryPrefs): Conflict[] {
   const out: Conflict[] = [];
-  const names = ingredients.map((i) => i.name);
+  /** Looked up in English, named as the recipe writes them. */
+  const named = (hit: (n: string) => boolean) => ingredients.filter((i) => hit(knownName(i))).map((i) => i.name);
   for (const a of prefs.allergies) {
-    const hits = names.filter((n) => matches(ALLERGEN_RULES[a], n));
+    const hits = named((n) => matches(ALLERGEN_RULES[a], n));
     if (hits.length) out.push({ kind: 'allergy', id: a, label: ALLERGEN_LABEL[a], ingredients: hits });
   }
   for (const d of prefs.diets) {
-    const hits = names.filter((n) => DIET_RULES[d].some((r) => matches(r, n)));
+    const hits = named((n) => DIET_RULES[d].some((r) => matches(r, n)));
     if (hits.length) out.push({ kind: 'diet', id: d, label: DIET_LABEL[d], ingredients: hits });
     if (d === 'kosher' && !hits.length) {
-      const meat = names.filter((n) => matches(MEAT, n) && !matches(PORK_ETC, n));
-      const dairy = names.filter((n) => matches(ALLERGEN_RULES.dairy, n));
+      const meat = named((n) => matches(MEAT, n) && !matches(PORK_ETC, n));
+      const dairy = named((n) => matches(ALLERGEN_RULES.dairy, n));
       if (meat.length && dairy.length) {
         out.push({ kind: 'diet', id: 'meat_and_dairy', label: 'Kosher', ingredients: [...meat, ...dairy] });
       }

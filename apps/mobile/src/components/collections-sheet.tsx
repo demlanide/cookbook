@@ -6,8 +6,10 @@ import { Check, Close, Plus } from '@/components/icons';
 import { CircleButton, Display, Italic, PrimaryButton, Sheet } from '@/components/ui';
 import { createCollection, listCollections, setRecipeCollections } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
-import { collectionsLabel, plural } from '@/lib/format';
+import { rich, t, tn } from '@/i18n';
+import { saveToLabel } from '@/lib/format';
 import { color, font } from '@/theme';
+import { Line } from './line';
 
 /** "Save to collections": pick any number; none means the recipe lives in the Library only. */
 export function CollectionsSheet({
@@ -69,22 +71,24 @@ export function CollectionsSheet({
   const names = collections.filter((c) => picked.has(c.id)).map((c) => c.name);
 
   return (
-    <Sheet visible={visible} onClose={onClose} label="Save to collections">
+    <Sheet visible={visible} onClose={onClose} label={t('Save to collections')}>
       <View style={styles.head}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Display size={26}>
-            Save to <Italic>collections</Italic>
+          <Display fit size={26}>
+            {rich(t('Save to *collections*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           <Text style={styles.sub} numberOfLines={1}>
             {recipeTitle}
           </Text>
         </View>
-        <CircleButton onPress={onClose} accessibilityLabel="Close" style={{ width: 40, height: 40 }}>
+        <CircleButton onPress={onClose} accessibilityLabel={t('Close')} style={{ width: 40, height: 40 }}>
           <Close size={14} />
         </CircleButton>
       </View>
 
-      <View accessibilityLabel="Collections, pick any">
+      <View accessibilityLabel={t('Collections, pick any')}>
         {collections.map((c) => {
           const on = picked.has(c.id);
           return (
@@ -98,7 +102,7 @@ export function CollectionsSheet({
               <View style={[styles.dot, { backgroundColor: c.tone }]} />
               <View style={{ flex: 1, gap: 1 }}>
                 <Text style={styles.name}>{c.name}</Text>
-                <Text style={styles.count}>{plural(c.recipeCount, 'recipe')}</Text>
+                <Line style={styles.count}>{tn(c.recipeCount, '{n} recipe', '{n} recipes')}</Line>
               </View>
               <View style={[styles.box, on ? styles.boxOn : styles.boxOff]}>
                 {on && <Check size={12} color={color.onInk} strokeWidth={3} />}
@@ -114,14 +118,14 @@ export function CollectionsSheet({
               value={newName}
               onChangeText={setNewName}
               onSubmitEditing={addCollection}
-              placeholder="e.g. Sunday brunch"
+              placeholder={t('e.g. Sunday brunch')}
               placeholderTextColor={color.muted}
               returnKeyType="done"
-              accessibilityLabel="New collection name"
+              accessibilityLabel={t('New collection name')}
               style={styles.input}
             />
             <Pressable onPress={addCollection} accessibilityRole="button" style={styles.addBtn}>
-              <Text style={styles.addBtnText}>Add</Text>
+              <Line style={styles.addBtnText}>{t('Add')}</Line>
             </Pressable>
           </View>
         ) : (
@@ -133,12 +137,12 @@ export function CollectionsSheet({
             <View style={[styles.dot, styles.dashed]}>
               <Plus size={16} strokeWidth={1.8} />
             </View>
-            <Text style={styles.name}>New collection</Text>
+            <Line style={styles.name}>{t('New collection')}</Line>
           </Pressable>
         )}
       </View>
 
-      <PrimaryButton label={`Save to ${collectionsLabel(names)}`} onPress={save} />
+      <PrimaryButton label={saveToLabel(names)} onPress={save} />
     </Sheet>
   );
 }

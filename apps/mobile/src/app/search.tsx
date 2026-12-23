@@ -11,17 +11,19 @@ import { Display, Eyebrow, Segmented } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
 import { TopFade } from '@/components/top-fade';
 import { useDbQuery } from '@/db/use-db-query';
-import { plural, recipeMeta, sourceLabel } from '@/lib/format';
+import { commas, t, tn } from '@/i18n';
+import { recipeMeta, sourceLabel } from '@/lib/format';
 import { commonIngredients, norm, searchByIngredients, searchText } from '@/lib/library-search';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 type Mode = 'text' | 'have';
 type FilterDef = { id: string; label: string; test: (r: Recipe) => boolean };
 
 const BASE_FILTERS: FilterDef[] = [
-  { id: 'quick', label: 'Under 30 min', test: (r) => r.totalMinutes !== null && r.totalMinutes < 30 },
-  { id: 'light', label: 'Under 500 kcal', test: (r) => r.nutrition !== null && r.nutrition.kcal < 500 },
-  { id: 'new', label: 'Not cooked yet', test: (r) => r.cookedCount === 0 },
+  { id: 'quick', label: t('Under 30 min'), test: (r) => r.totalMinutes !== null && r.totalMinutes < 30 },
+  { id: 'light', label: t('Under 500 kcal'), test: (r) => r.nutrition !== null && r.nutrition.kcal < 500 },
+  { id: 'new', label: t('Not cooked yet'), test: (r) => r.cookedCount === 0 },
 ];
 
 function filtersFor(collections: Collection[]): FilterDef[] {
@@ -29,7 +31,7 @@ function filtersFor(collections: Collection[]): FilterDef[] {
     ...BASE_FILTERS,
     ...collections.map((c) => ({
       id: `c:${c.id}`,
-      label: `In ${c.name}`,
+      label: t('In {name}', { name: c.name }),
       test: (r: Recipe) => r.collectionIds.includes(c.id),
     })),
   ];
@@ -54,19 +56,19 @@ export default function SearchScreen() {
   const filters = filtersFor(collections).filter((f) => recipes.some(f.test));
   const active = filters.filter((f) => on.includes(f.id));
   const pool = recipes.filter((r) => active.every((f) => f.test(r)));
-  const collectionName = (r: Recipe) => collections.find((c) => r.collectionIds.includes(c.id))?.name ?? 'Library';
+  const collectionName = (r: Recipe) => collections.find((c) => r.collectionIds.includes(c.id))?.name ?? t('Library');
   const byHave = mode === 'have';
 
   const rows: Row[] = byHave
     ? searchByIngredients(pool, have).map((h) => ({
         recipe: h.recipe,
-        label: `You have ${h.have} of ${h.total}`,
-        meta: h.missing.length ? `Missing: ${h.missing.join(', ')}` : 'You have everything',
+        label: t('You have {have} of {total}', { have: h.have, total: h.total }),
+        meta: h.missing.length ? t('Missing: {list}', { list: commas(h.missing) }) : t('You have everything'),
       }))
     : searchText(pool, collections, q).map((r) => ({
         recipe: r,
         label: `${collectionName(r)} · ${sourceLabel(r)}`,
-        meta: [recipeMeta(r), r.cookedCount > 0 ? 'Cooked' : null].filter(Boolean).join(' · '),
+        meta: [recipeMeta(r), r.cookedCount > 0 ? t('Cooked') : null].filter(Boolean).join(' · '),
       }));
 
   const suggestions = [...extra, ...commonIngredients(recipes).filter((w) => !extra.includes(w))];
@@ -82,11 +84,11 @@ export default function SearchScreen() {
   const narrowed = q.trim() !== '' || active.length > 0;
   const countLabel = byHave
     ? have.length === 0
-      ? 'Tap what you have'
-      : plural(rows.length, 'recipe')
+      ? t('Tap what you have')
+      : tn(rows.length, '{n} recipe', '{n} recipes')
     : narrowed
-      ? `${plural(rows.length, 'recipe')} of ${recipes.length}`
-      : plural(recipes.length, 'recipe');
+      ? tn(rows.length, '{n} recipe of {total}', '{n} recipes of {total}', { total: recipes.length })
+      : tn(recipes.length, '{n} recipe', '{n} recipes');
   const nothing = rows.length === 0 && (byHave ? have.length > 0 : narrowed);
 
   return (
@@ -109,9 +111,9 @@ export default function SearchScreen() {
               onChangeText={setQ}
               onSubmitEditing={byHave ? addTyped : undefined}
               submitBehavior={byHave ? 'submit' : 'blurAndSubmit'}
-              placeholder={byHave ? 'Add another ingredient' : 'Title, ingredient, creator'}
+              placeholder={byHave ? t('Add another ingredient') : t('Title, ingredient, creator')}
               placeholderTextColor={color.muted}
-              accessibilityLabel={byHave ? 'Add an ingredient you have' : 'Search your recipes'}
+              accessibilityLabel={byHave ? t('Add an ingredient you have') : t('Search your recipes')}
               returnKeyType={byHave ? 'done' : 'search'}
               autoFocus
               autoCorrect={false}
@@ -119,21 +121,26 @@ export default function SearchScreen() {
               style={styles.input}
             />
             {q !== '' && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Clear" hitSlop={10} onPress={() => setQ('')}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Clear')}
+                hitSlop={10}
+                onPress={() => setQ('')}
+              >
                 <Close size={15} color={color.muted} />
               </Pressable>
             )}
           </View>
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-            <Text style={type.link}>Cancel</Text>
+            <Line style={type.link}>{t('Cancel')}</Line>
           </Pressable>
         </View>
 
         <Segmented<Mode>
-          label="Search by"
+          label={t('Search by')}
           options={[
-            ['text', 'Search'],
-            ['have', 'Use what I have'],
+            ['text', t('Search')],
+            ['have', t('Use what I have')],
           ]}
           value={mode}
           onChange={(m) => {
@@ -144,7 +151,7 @@ export default function SearchScreen() {
 
         {byHave && (
           <View style={{ gap: 8 }}>
-            <Text style={type.small}>What do you have? Tap to add</Text>
+            <Line style={type.small}>{t('What do you have? Tap to add')}</Line>
             <View style={styles.wrap}>
               {suggestions.map((w) => (
                 <Pill
@@ -176,14 +183,14 @@ export default function SearchScreen() {
 
         {nothing && (
           <View style={styles.empty}>
-            <Display size={22} style={{ textAlign: 'center' }}>
-              Nothing in your library
+            <Display fit size={22} style={{ textAlign: 'center' }}>
+              {t('Nothing in your library')}
             </Display>
-            <Text style={[type.small, { textAlign: 'center', lineHeight: 19 }]}>
+            <Line style={[type.small, { textAlign: 'center', lineHeight: 19 }]}>
               {active.length > 0
-                ? 'Try fewer filters, or look for it in Discover.'
-                : 'Look for it in Discover instead.'}
-            </Text>
+                ? t('Try fewer filters, or look for it in Discover.')
+                : t('Look for it in Discover instead.')}
+            </Line>
             <Pressable
               accessibilityRole="button"
               onPress={() =>
@@ -194,7 +201,7 @@ export default function SearchScreen() {
               }
               style={styles.emptyBtn}
             >
-              <Text style={styles.emptyBtnText}>Search Discover</Text>
+              <Line style={styles.emptyBtnText}>{t('Search Discover')}</Line>
             </Pressable>
           </View>
         )}
@@ -209,9 +216,7 @@ export default function SearchScreen() {
             >
               <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.thumb} />
               <View style={{ flex: 1, gap: 3 }}>
-                <Text style={type.source} numberOfLines={1}>
-                  {label}
-                </Text>
+                <Line style={type.source}>{label}</Line>
                 <Text style={styles.title} numberOfLines={2}>
                   {r.title}
                 </Text>
@@ -239,7 +244,7 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
       onPress={onPress}
       style={[styles.pill, on && styles.pillOn]}
     >
-      <Text style={[styles.pillText, on && { color: color.onTonal }]}>{label}</Text>
+      <Line style={[styles.pillText, on && { color: color.onTonal }]}>{label}</Line>
     </Pressable>
   );
 }

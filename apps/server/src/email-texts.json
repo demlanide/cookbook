@@ -1,0 +1,102 @@
+{
+  "en": [
+    "{code} is your Dinner Shelf code",
+    "Your Dinner Shelf sign-in code is {code}.",
+    "It works for {minutes} minutes. If you didn’t ask for it, ignore this email."
+  ],
+  "es": [
+    "{code} es tu código de Dinner Shelf",
+    "Tu código de inicio de sesión de Dinner Shelf es {code}.",
+    "Funciona durante {minutes} minutos. Si no lo pediste, ignora este email."
+  ],
+  "pt-BR": [
+    "{code} é o seu código do Dinner Shelf",
+    "Seu código de acesso ao Dinner Shelf é {code}.",
+    "Ele vale por {minutes} minutos. Se não foi você que pediu, ignore este e-mail."
+  ],
+  "fr": [
+    "{code} est votre code Dinner Shelf",
+    "Votre code de connexion Dinner Shelf est {code}.",
+    "Il est valable {minutes} minutes. Si vous ne l’avez pas demandé, ignorez cet e-mail."
+  ],
+  "de": [
+    "{code} ist dein Code für Dinner Shelf",
+    "Dein Anmeldecode für Dinner Shelf lautet {code}.",
+    "Er gilt {minutes} Minuten. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail."
+  ],
+  "it": [
+    "{code} è il tuo codice Dinner Shelf",
+    "Il tuo codice di accesso a Dinner Shelf è {code}.",
+    "Vale per {minutes} minuti. Se non l’hai richiesto, ignora questa email."
+  ],
+  "sv": [
+    "{code} är din kod till Dinner Shelf",
+    "Din inloggningskod till Dinner Shelf är {code}.",
+    "Den gäller i {minutes} minuter. Om du inte har bett om den kan du bortse från det här mejlet."
+  ],
+  "da": [
+    "{code} er din kode til Dinner Shelf",
+    "Din loginkode til Dinner Shelf er {code}.",
+    "Den virker i {minutes} minutter. Hvis du ikke har bedt om den, kan du se bort fra denne e-mail."
+  ],
+  "fi": [
+    "{code} on Dinner Shelf -koodisi",
+    "Dinner Shelf -kirjautumiskoodisi on {code}.",
+    "Se toimii {minutes} minuuttia. Jos et pyytänyt koodia, voit jättää tämän viestin huomiotta."
+  ],
+  "pl": [
+    "{code} to twój kod Dinner Shelf",
+    "Twój kod logowania do Dinner Shelf to {code}.",
+    "Działa przez {minutes} min. Jeśli to nie twoja prośba, zignoruj tę wiadomość."
+  ],
+  "ru": [
+    "{code} — ваш код Dinner Shelf",
+    "Ваш код для входа в Dinner Shelf: {code}.",
+    "Код действует {minutes} минут. Если вы его не запрашивали, просто не обращайте внимания на это письмо."
+  ],
+  "ja": [
+    "Dinner Shelfのコードは{code}です",
+    "Dinner Shelfのサインインコードは{code}です。",
+    "コードは{minutes}分間有効です。心当たりがない場合は、このメールを無視してください。"
+  ],
+  "ko": [
+    "Dinner Shelf 코드: {code}",
+    "Dinner Shelf 로그인 코드: {code}",
+    "이 코드는 {minutes}분 동안 쓸 수 있어요. 요청한 적이 없다면 이 이메일을 무시하세요."
+  ],
+  "zh-Hans": [
+    "{code} 是你的 Dinner Shelf 验证码",
+    "你的 Dinner Shelf 登录验证码是 {code}。",
+    "验证码在 {minutes} 分钟内有效。如果不是你本人请求的，请忽略此邮件。"
+  ],
+  "zh-Hant": [
+    "{code} 是你的 Dinner Shelf 驗證碼",
+    "你的 Dinner Shelf 登入驗證碼是 {code}。",
+    "驗證碼在 {minutes} 分鐘內有效。如果你沒有提出要求，請忽略這封郵件。"
+  ],
+  "nl": [
+    "{code} is je code voor Dinner Shelf",
+    "Je inlogcode voor Dinner Shelf is {code}.",
+    "De code werkt {minutes} minuten. Heb je er niet om gevraagd? Dan kun je deze e-mail negeren."
+  ],
+  "cs": [
+    "{code} je váš kód pro Dinner Shelf",
+    "Váš přihlašovací kód do Dinner Shelf je {code}.",
+    "Platí {minutes} min. Pokud tento kód nepotřebujete, e-mail ignorujte."
+  ],
+  "tr": [
+    "Dinner Shelf kodunuz: {code}",
+    "Dinner Shelf giriş kodunuz: {code}.",
+    "Kod {minutes} dakika geçerlidir. Siz istemediyseniz bu e-postayı dikkate almayın."
+  ],
+  "uk": [
+    "{code} — ваш код Dinner Shelf",
+    "Ваш код для входу в Dinner Shelf: {code}.",
+    "Код діє {minutes} хвилин. Якщо ви його не запитували, просто не зважайте на цей лист."
+  ],
+  "nb": [
+    "{code} er koden din til Dinner Shelf",
+    "Innloggingskoden din til Dinner Shelf er {code}.",
+    "Den virker i {minutes} minutter. Hvis du ikke har bedt om den, kan du se bort fra denne e-posten."
+  ]
+}

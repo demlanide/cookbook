@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Check, ChevronRight } from '@/components/icons';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import { rich, t } from '@/i18n';
 import { openManageSubscription } from '@/lib/billing';
 import { fetchPlan, shortDay } from '@/lib/plan';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 /** After checkout: what happens when, and a few things to try first. */
 export default function PremiumStartedScreen() {
@@ -15,18 +17,18 @@ export default function PremiumStartedScreen() {
   const trial = !!trialEnd;
   const steps: [string, string][] = trial
     ? [
-        [`Today · ${shortDay(new Date().toISOString())}`, 'Everything unlocked'],
+        [`${t('Today')} · ${shortDay(new Date().toISOString())}`, t('Everything unlocked')],
         [
           shortDay(new Date(Date.parse(trialEnd!) - 2 * 86_400_000).toISOString()),
-          'We remind you before the trial ends',
+          t('We remind you before the trial ends'),
         ],
-        [shortDay(trialEnd!), `${price} for 1 year, unless you cancel`],
+        [shortDay(trialEnd!), t('{price} for 1 year, unless you cancel', { price: price ?? '' })],
       ]
-    : [[`Today · ${shortDay(new Date().toISOString())}`, 'Unlimited AI is on']];
+    : [[`${t('Today')} · ${shortDay(new Date().toISOString())}`, t('Unlimited AI is on')]];
   const tryFirst: [string, () => void][] = [
-    ['Import from screenshots', () => router.replace('/import')],
-    ['Plan this week in Meals', () => router.navigate('/meals')],
-    ['Browse Discover', () => router.navigate('/discover')],
+    [t('Import from screenshots'), () => router.replace('/import')],
+    [t('Plan this week in Meals'), () => router.navigate('/meals')],
+    [t('Browse Discover'), () => router.navigate('/discover')],
   ];
 
   return (
@@ -38,13 +40,14 @@ export default function PremiumStartedScreen() {
           <Check size={28} color={color.onInk} strokeWidth={2.4} />
         </View>
         <View style={{ gap: 8 }}>
-          <Text style={[type.source, { fontSize: 11 }]}>Dinner Shelf Premium</Text>
+          <Line style={[type.source, { fontSize: 11 }]}>{t('Dinner Shelf Premium')}</Line>
           <Display size={42}>
-            {trial ? 'Your free week ' : 'You’re '}
-            <Italic>{trial ? 'starts now' : 'all set'}</Italic>
+            {rich(trial ? t('Your free week *starts now*') : t('You’re *all set*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
         </View>
-        <View accessibilityLabel="Trial timeline">
+        <View accessibilityLabel={t('Trial timeline')}>
           {steps.map(([title, note], i) => (
             <View key={title} style={{ flexDirection: 'row', gap: 14 }}>
               <View style={{ alignItems: 'center' }}>
@@ -59,17 +62,17 @@ export default function PremiumStartedScreen() {
                 {i < steps.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: color.border }} />}
               </View>
               <View style={{ paddingBottom: 18, gap: 2, marginTop: -3 }}>
-                <Text style={{ fontFamily: font.semibold, fontSize: 15, color: color.ink }}>{title}</Text>
+                <Line style={{ fontFamily: font.semibold, fontSize: 15, color: color.ink }}>{title}</Line>
                 <Text style={[type.small, { fontSize: 13 }]}>{note}</Text>
               </View>
             </View>
           ))}
         </View>
         <View style={styles.try}>
-          <Eyebrow>Try first</Eyebrow>
+          <Eyebrow>{t('Try first')}</Eyebrow>
           {tryFirst.map(([label, go]) => (
             <Pressable key={label} accessibilityRole="button" onPress={go} style={styles.tryRow}>
-              <Text style={type.bodyMedium}>{label}</Text>
+              <Line style={type.bodyMedium}>{label}</Line>
               <ChevronRight size={16} />
             </Pressable>
           ))}
@@ -78,7 +81,11 @@ export default function PremiumStartedScreen() {
       <View
         style={{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 20) + 8, gap: 12, alignItems: 'center' }}
       >
-        <PrimaryButton label="Start cooking" onPress={() => router.dismissAll()} style={{ alignSelf: 'stretch' }} />
+        <PrimaryButton
+          label={t('Start cooking')}
+          onPress={() => router.dismissAll()}
+          style={{ alignSelf: 'stretch' }}
+        />
         <Pressable
           accessibilityRole="button"
           hitSlop={8}
@@ -88,7 +95,7 @@ export default function PremiumStartedScreen() {
               .catch(() => undefined)
           }
         >
-          <Text style={type.link}>Manage subscription</Text>
+          <Line style={type.link}>{t('Manage subscription')}</Line>
         </Pressable>
       </View>
     </View>

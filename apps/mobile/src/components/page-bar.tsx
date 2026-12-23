@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/glass';
 import { SystemButton } from '@/components/system-button';
 import { TopFade } from '@/components/top-fade';
+import { t } from '@/i18n';
 import { color, font } from '@/theme';
+import { Line } from './line';
 
 const BUTTONS = 48;
 /** Where a page's content starts, below the safe area, to clear the bar's buttons. */
@@ -18,7 +20,7 @@ export const PAGE_BAR = BUTTONS + 20;
  * battery get the white, and the buttons get it too once the photo has gone.
  */
 export function PageBar({
-  label = 'Back',
+  label = t('Back'),
   onBack = () => router.back(),
   center,
   right,
@@ -61,7 +63,7 @@ export function PagePill({
     <Glass style={styles.pill}>
       <Pressable accessibilityRole={role} accessibilityLabel={a11y ?? label} onPress={onPress} style={styles.pillIn}>
         {icon}
-        <Text style={styles.pillText}>{label}</Text>
+        <Line style={styles.pillText}>{label}</Line>
       </Pressable>
     </Glass>
   );

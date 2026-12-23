@@ -4,7 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PAGE_BAR, PageBar } from '@/components/page-bar';
 import { PrimaryButton } from '@/components/ui';
+import { t } from '@/i18n';
 import { color, font, space, type } from '@/theme';
+import { Line } from './line';
 
 /**
  * Frame for the onboarding steps: back, a 3-part progress bar and Skip on top, one action at the bottom.
@@ -45,7 +47,7 @@ export function OnboardingStep({
           !editing && (
             <View
               accessible
-              accessibilityLabel={`Step ${step} of 3`}
+              accessibilityLabel={t('Step {n} of {total}', { n: step, total: 3 })}
               style={{ flexDirection: 'row', gap: 4, width: 96 }}
             >
               {[1, 2, 3].map((n) => (
@@ -66,7 +68,7 @@ export function OnboardingStep({
           !editing &&
           onSkip && (
             <Pressable accessibilityRole="button" onPress={onSkip} hitSlop={8}>
-              <Text style={[type.link, { fontSize: 15 }]}>Skip</Text>
+              <Line style={[type.link, { fontSize: 15 }]}>{t('Skip')}</Line>
             </Pressable>
           )
         }
@@ -83,7 +85,7 @@ export function NumberedList({ items, divided }: { items: string[]; divided?: bo
     <View style={{ gap: divided ? 0 : 10 }}>
       {items.map((text, i) => (
         <View
-          key={text}
+          key={i}
           style={[
             { flexDirection: 'row', gap: 14, alignItems: 'baseline' },
             divided && {

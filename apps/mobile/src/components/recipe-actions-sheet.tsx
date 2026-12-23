@@ -4,16 +4,18 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
-import { SLOT_LABEL, ingredientAmount, parseDay, shortDow, type Recipe } from '@dinnershelf/shared';
+import { parseDay, type MealSlot, type Recipe } from '@dinnershelf/shared';
 
 import { Check, Copy, Pencil, ShareIcon, Trash } from '@/components/icons';
 import { Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import { plannedMealsOf } from '@/db/meals';
 import { deleteRecipe, insertRecipe, markCooked, unmarkCooked } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
-import { collectionsLabel, plural } from '@/lib/format';
+import { date, gap, rich, t, tn } from '@/i18n';
+import { collectionsLabel, ingredientAmount } from '@/lib/format';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { color, font } from '@/theme';
+import { Line } from './line';
 
 /** The ⋯ menu on a recipe. Edit, share and duplicate arrive with the editor (step 3). */
 export function RecipeActionsSheet({
@@ -45,9 +47,7 @@ export function RecipeActionsSheet({
     then?.();
   };
 
-  const lastCooked = recipe.lastCookedAt
-    ? new Date(recipe.lastCookedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    : null;
+  const lastCooked = recipe.lastCookedAt ? date(recipe.lastCookedAt, { month: 'short', day: 'numeric' }) : null;
 
   const edit = () => close(() => router.push(`/recipe/${recipe.id}/edit`));
 
@@ -57,7 +57,7 @@ export function RecipeActionsSheet({
     const id = randomUUID();
     await insertRecipe(
       db,
-      { ...recipe, title: `${recipe.title} (my version)` },
+      { ...recipe, title: t('{title} (my version)', { title: recipe.title }) },
       {
         id,
         collectionIds: recipe.collectionIds,
@@ -80,7 +80,7 @@ export function RecipeActionsSheet({
         deleteCoverImage(recipe.imageUri);
       } catch (err) {
         // Shouldn't happen; if it does, say what went wrong instead of silently keeping the recipe.
-        Alert.alert('Couldn’t delete the recipe', err instanceof Error ? err.message : String(err));
+        Alert.alert(t('Couldn’t delete the recipe'), err instanceof Error ? err.message : String(err));
       }
     });
 
@@ -89,16 +89,18 @@ export function RecipeActionsSheet({
       visible={visible}
       onClose={() => close()}
       afterClose={afterClose}
-      label={confirm ? 'Delete recipe?' : 'Recipe actions'}
+      label={confirm ? t('Delete recipe?') : t('Recipe actions')}
     >
       {confirm ? (
         <View style={{ gap: 12, paddingTop: 10 }}>
-          <Display size={28}>
-            Delete this <Italic>recipe?</Italic>
+          <Display fit size={28}>
+            {rich(t('Delete this *recipe?*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           <Text style={styles.body}>{deleteNote(collectionNames, planned)}</Text>
-          <PrimaryButton label="Delete recipe" tone="danger" onPress={remove} style={{ marginTop: 6 }} />
-          <SecondaryButton label="Keep it" onPress={() => setConfirm(false)} />
+          <PrimaryButton label={t('Delete recipe')} tone="danger" onPress={remove} style={{ marginTop: 6 }} />
+          <SecondaryButton label={t('Keep it')} onPress={() => setConfirm(false)} />
         </View>
       ) : (
         <View>
@@ -108,19 +110,19 @@ export function RecipeActionsSheet({
           <Pressable accessibilityRole="button" onPress={edit} style={styles.row}>
             <Pencil size={20} />
             <View style={{ flex: 1, gap: 1 }}>
-              <Text style={styles.label}>Edit recipe</Text>
-              <Text style={styles.note}>Fix amounts, steps, title or photo</Text>
+              <Line style={styles.label}>{t('Edit recipe')}</Line>
+              <Line style={styles.note}>{t('Fix amounts, steps, title or photo')}</Line>
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={share} style={styles.row}>
             <ShareIcon size={20} />
-            <Text style={[styles.label, { flex: 1 }]}>Share recipe</Text>
+            <Line style={[styles.label, { flex: 1 }]}>{t('Share recipe')}</Line>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={duplicate} style={styles.row}>
             <Copy size={20} />
             <View style={{ flex: 1, gap: 1 }}>
-              <Text style={styles.label}>Duplicate & tweak</Text>
-              <Text style={styles.note}>Keep the original, make your version</Text>
+              <Line style={styles.label}>{t('Duplicate & tweak')}</Line>
+              <Line style={styles.note}>{t('Keep the original, make your version')}</Line>
             </View>
           </Pressable>
           <Pressable
@@ -130,22 +132,24 @@ export function RecipeActionsSheet({
           >
             <Check size={20} strokeWidth={1.8} />
             <View style={{ flex: 1, gap: 1 }}>
-              <Text style={styles.label}>
+              <Line style={styles.label}>
                 {recipe.cookedCount > 0
-                  ? `Cooked ${recipe.cookedCount} ${recipe.cookedCount === 1 ? 'time' : 'times'}`
-                  : 'Mark as cooked'}
-              </Text>
-              <Text style={styles.note}>
+                  ? tn(recipe.cookedCount, 'Cooked {n} time', 'Cooked {n} times')
+                  : t('Mark as cooked')}
+              </Line>
+              <Line style={styles.note}>
                 {recipe.cookedCount > 0
-                  ? `${lastCooked ? `Last on ${lastCooked} · ` : ''}tap to undo the last one`
-                  : 'Counts toward your cooking history'}
-              </Text>
+                  ? lastCooked
+                    ? t('Last on {date} · tap to undo the last one', { date: lastCooked })
+                    : t('tap to undo the last one')
+                  : t('Counts toward your cooking history')}
+              </Line>
             </View>
           </Pressable>
           {recipe.cookedCount > 0 && (
             <Pressable accessibilityRole="button" onPress={() => markCooked(db, recipe.id)} style={styles.row}>
               <View style={{ width: 20 }} />
-              <Text style={[styles.label, { flex: 1 }]}>Cooked it again today</Text>
+              <Line style={[styles.label, { flex: 1 }]}>{t('Cooked it again today')}</Line>
             </Pressable>
           )}
           <Pressable
@@ -154,9 +158,9 @@ export function RecipeActionsSheet({
             style={[styles.row, { borderBottomWidth: 0 }]}
           >
             <Trash size={20} color={color.accent} />
-            <Text style={[styles.label, { color: color.accent, flex: 1 }]}>Delete recipe</Text>
+            <Line style={[styles.label, { color: color.accent, flex: 1 }]}>{t('Delete recipe')}</Line>
           </Pressable>
-          <SecondaryButton label="Cancel" onPress={() => close()} style={{ marginTop: 8 }} />
+          <SecondaryButton label={t('Cancel')} onPress={() => close()} style={{ marginTop: 8 }} />
         </View>
       )}
     </Sheet>
@@ -181,7 +185,7 @@ const styles = StyleSheet.create({
 function recipeAsText(r: Recipe): string {
   const lines = [r.title, ''];
   if (r.ingredients.length) {
-    lines.push(`Ingredients (${r.servings} servings):`);
+    lines.push(tn(r.servings, 'Ingredients ({n} servings):', 'Ingredients ({n} servings):'));
     for (const i of r.ingredients) {
       const amount = ingredientAmount(i, r.servings, r.servings);
       lines.push(`• ${amount ? `${amount} ` : ''}${i.name}`);
@@ -189,28 +193,42 @@ function recipeAsText(r: Recipe): string {
     lines.push('');
   }
   if (r.steps.length) {
-    lines.push('Method:');
+    lines.push(t('Method:'));
     r.steps.forEach((s, n) => lines.push(`${n + 1}. ${s.text}`));
     lines.push('');
   }
-  if (r.source.url) lines.push(`Original${r.source.author ? ` by ${r.source.author}` : ''}: ${r.source.url}`);
-  lines.push('Saved with Dinner Shelf');
+  const { url, author } = r.source;
+  if (url) lines.push(author ? t('Original by {author}: {url}', { author, url }) : t('Original: {url}', { url }));
+  lines.push(t('Saved with Dinner Shelf'));
   return lines.join('\n');
 }
 
+/** "Mon dinner". */
+const MEAL_ON: Record<MealSlot, (day: string) => string> = {
+  breakfast: (day) => t('{day} breakfast', { day }),
+  lunch: (day) => t('{day} lunch', { day }),
+  snack: (day) => t('{day} snack', { day }),
+  dinner: (day) => t('{day} dinner', { day }),
+};
+
 /** "It also leaves Weeknight and 2 planned meals (Mon dinner, Thu lunch). This can’t be undone." */
 /** What deleting does: it leaves its collections; planned meals and groceries stay as they are. */
-function deleteNote(collections: string[], planned: { day: string; slot: keyof typeof SLOT_LABEL }[]): string {
+function deleteNote(collections: string[], planned: { day: string; slot: MealSlot }[]): string {
   const parts: string[] = [];
-  if (collections.length) parts.push(`It leaves ${collectionsLabel(collections)}.`);
+  if (collections.length > 2)
+    parts.push(tn(collections.length, 'It leaves {n} collection.', 'It leaves {n} collections.'));
+  else if (collections.length)
+    parts.push(t('It leaves {collections}.', { collections: collectionsLabel(collections) }));
   if (planned.length) {
     const when = planned
       .slice(0, 3)
-      .map((p) => `${shortDow(parseDay(p.day))} ${SLOT_LABEL[p.slot].toLowerCase()}`)
+      .map((p) => MEAL_ON[p.slot](date(parseDay(p.day), { weekday: 'short' })))
       .join(', ');
     parts.push(
-      `${planned.length === 1 ? 'Its planned meal' : `Its ${plural(planned.length, 'planned meal')}`} (${when}${planned.length > 3 ? '…' : ''}) ${planned.length === 1 ? 'stays' : 'stay'} in Meals.`,
+      tn(planned.length, 'Its planned meal ({when}) stays in Meals.', 'Its {n} planned meals ({when}) stay in Meals.', {
+        when: planned.length > 3 ? `${when}…` : when,
+      }),
     );
   }
-  return [...parts, 'This can’t be undone.'].join(' ');
+  return [...parts, t('This can’t be undone.')].join(gap);
 }

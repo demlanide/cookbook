@@ -14,9 +14,9 @@ const RECIPE: Extraction = {
   servings: 2,
   totalMinutes: 25,
   ingredients: [
-    { name: 'Salmon fillets', quantity: 2, unit: '× 150 g', estimated: false },
-    { name: 'Salt', quantity: null, unit: 'to taste', estimated: false },
-    { name: '  ', quantity: 1, unit: '', estimated: false },
+    { name: 'Salmon fillets', englishName: 'Salmon fillets', quantity: 2, unit: '× 150 g', estimated: false },
+    { name: 'Salt', englishName: 'Salt', quantity: null, unit: 'to taste', estimated: false },
+    { name: '  ', englishName: '  ', quantity: 1, unit: '', estimated: false },
   ],
   steps: [
     { text: 'Cook the rice.', timerSeconds: 900, timerLabel: 'Rice' },
@@ -312,8 +312,8 @@ describe('swap', () => {
     };
     const out = applySwap(input, {
       swaps: [
-        { index: 1, name: 'Neutral oil', quantity: 1, unit: 'tsp' },
-        { index: 0, name: 'Coconut aminos', quantity: 1, unit: 'tbsp' },
+        { index: 1, name: 'Neutral oil', englishName: 'Neutral oil', quantity: 1, unit: 'tsp' },
+        { index: 0, name: 'Coconut aminos', englishName: 'Coconut aminos', quantity: 1, unit: 'tbsp' },
       ],
       steps: ['1. Whisk soy sauce and neutral oil.', 'Simmer.'],
       summary: 'Sesame oil swapped for neutral oil',

@@ -1,5 +1,7 @@
 import type { TextStyle } from 'react-native';
 
+import { lang } from '@/i18n';
+
 /** Tokens from the Dinner Shelf design canvas. Keep in sync with the design, not the other way round. */
 export const color = {
   bg: '#FFFFFF',
@@ -25,13 +27,19 @@ export const color = {
   mark: '#6F675B',
 } as const;
 
-/** Family names as registered by useFonts in the root layout. */
+/** Bodoni has no Cyrillic, and Jost lacks the Ukrainian і, ї, є and ґ. */
+const cyrillic = lang === 'ru' || lang === 'uk';
+
+/**
+ * Family names as registered by useFonts in the root layout (src/fonts.ts). Japanese, Korean and Chinese
+ * letters aren't in any of them: the system draws those in its own font.
+ */
 export const font = {
-  display: 'BodoniModa_500Medium',
-  displayItalic: 'BodoniModa_500Medium_Italic',
-  body: 'Jost_400Regular',
-  medium: 'Jost_500Medium',
-  semibold: 'Jost_600SemiBold',
+  display: cyrillic ? 'PlayfairDisplay_500Medium' : 'BodoniModa_500Medium',
+  displayItalic: cyrillic ? 'PlayfairDisplay_500Medium_Italic' : 'BodoniModa_500Medium_Italic',
+  body: lang === 'uk' ? 'Manrope_400Regular' : 'Jost_400Regular',
+  medium: lang === 'uk' ? 'Manrope_500Medium' : 'Jost_500Medium',
+  semibold: lang === 'uk' ? 'Manrope_600SemiBold' : 'Jost_600SemiBold',
 } as const;
 
 export const space = { gutter: 20 } as const;

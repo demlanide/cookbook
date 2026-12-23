@@ -1,8 +1,9 @@
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { color, font } from '@/theme';
+import { Line } from './line';
 
 /** Liquid Glass exists from iOS 26; elsewhere the same shape is drawn nearly opaque with a soft shadow. */
 export const HAS_GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
@@ -64,11 +65,7 @@ export function GlassButton({
         style={({ pressed }) => [styles.press, pressed && { opacity: 0.6 }]}
       >
         {icon}
-        {!iconOnly && (
-          <Text numberOfLines={1} style={[styles.label, main && { color: color.onInk }]}>
-            {label}
-          </Text>
-        )}
+        {!iconOnly && <Line style={[styles.label, main && { color: color.onInk }]}>{label}</Line>}
       </Pressable>
     </Glass>
   );

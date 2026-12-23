@@ -4,14 +4,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  convertTemperatures,
-  formatClock,
-  ingredientAmount,
-  ingredientsInStep,
-  stepWarning,
-} from '@dinnershelf/shared';
+import { convertTemperatures, formatClock, ingredientsInStep } from '@dinnershelf/shared';
 
+import { stepWarning } from '@/lib/diet-copy';
 import { DietWarning } from '@/components/diet-warning';
 import { ChevronLeft, ChevronRight } from '@/components/icons';
 import { SystemButton } from '@/components/system-button';
@@ -19,10 +14,13 @@ import { Eyebrow } from '@/components/ui';
 import { getRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { t, tn } from '@/i18n';
 import { secondsLeft, status } from '@/lib/timer-math';
 import { toggleTimer, useNow, useTimers } from '@/lib/timers';
 import { useCompact } from '@/lib/screen';
+import { ingredientAmount } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
+import { Line } from '@/components/line';
 
 /** Step-by-step cooking: big text, what this step needs, built-in timers, screen stays on. */
 export default function CookScreen() {
@@ -51,8 +49,8 @@ export default function CookScreen() {
   const amount = (ing: (typeof recipe.ingredients)[number]) => ingredientAmount(ing, recipe.servings, servings, units);
   const uses = s ? ingredientsInStep(s.text, recipe.ingredients) : [];
   const warning = s && settings ? stepWarning(s.text, recipe.ingredients, settings) : null;
-  const timer = timers.find((t) => t.step === i);
-  const others = timers.filter((t) => t.step !== i && (t.endAt !== null || status(t, now) === 'done'));
+  const timer = timers.find((x) => x.step === i);
+  const others = timers.filter((x) => x.step !== i && (x.endAt !== null || status(x, now) === 'done'));
   const go = (n: number) => {
     setStep(n);
     setShowIng(false);
@@ -61,15 +59,15 @@ export default function CookScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
-        <SystemButton kind="close" label="Exit cook mode" onPress={() => router.back()} />
-        <Eyebrow>{total ? `Step ${i + 1} of ${total}` : 'No steps'}</Eyebrow>
+        <SystemButton kind="close" label={t('Exit cook mode')} onPress={() => router.back()} />
+        <Eyebrow>{total ? t('Step {n} of {total}', { n: i + 1, total }) : t('No steps')}</Eyebrow>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ selected: showIng }}
           onPress={() => setShowIng((v) => !v)}
           style={[styles.ingBtn, showIng && styles.ingBtnOn]}
         >
-          <Text style={[styles.ingBtnText, showIng && { color: color.onTonal }]}>Ingredients</Text>
+          <Line style={[styles.ingBtnText, showIng && { color: color.onTonal }]}>{t('Ingredients')}</Line>
         </Pressable>
       </View>
 
@@ -81,23 +79,31 @@ export default function CookScreen() {
 
       <ScrollView contentContainerStyle={styles.body}>
         {others.length > 0 && (
-          <View style={styles.others} accessibilityLabel="Other timers">
-            {others.map((t) => {
-              const done = status(t, now) === 'done';
+          <View style={styles.others} accessibilityLabel={t('Other timers')}>
+            {others.map((o) => {
+              const done = status(o, now) === 'done';
               return (
                 <Pressable
-                  key={t.id}
+                  key={o.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t.label} timer ${done ? 'finished' : `${formatClock(secondsLeft(t, now))} left`}, go to step ${t.step + 1}`}
-                  onPress={() => go(t.step)}
+                  accessibilityLabel={
+                    done
+                      ? t('{label} timer finished, go to step {n}', { label: o.label, n: o.step + 1 })
+                      : t('{label} timer {time} left, go to step {n}', {
+                          label: o.label,
+                          time: formatClock(secondsLeft(o, now)),
+                          n: o.step + 1,
+                        })
+                  }
+                  onPress={() => go(o.step)}
                   style={[styles.otherChip, done && styles.otherDone]}
                 >
                   <Text style={[styles.otherText, done && { color: color.onTonal }]}>
-                    Step {t.step + 1} · {t.label}
+                    {t('Step {n}', { n: o.step + 1 })} · {o.label}
                   </Text>
-                  <Text style={[styles.otherTime, done && { color: color.onTonal }]}>
-                    {done ? 'Done' : formatClock(secondsLeft(t, now))}
-                  </Text>
+                  <Line style={[styles.otherTime, done && { color: color.onTonal }]}>
+                    {done ? t('Done') : formatClock(secondsLeft(o, now))}
+                  </Line>
                 </Pressable>
               );
             })}
@@ -106,11 +112,11 @@ export default function CookScreen() {
 
         {showIng ? (
           <View style={styles.ingPanel}>
-            <Text style={type.small}>For {servings} servings</Text>
+            <Line style={type.small}>{tn(servings, 'For {n} servings', 'For {n} servings')}</Line>
             {recipe.ingredients.map((ing, k) => (
               <View key={`${ing.name}-${k}`} style={styles.ingLine}>
                 <Text style={[type.body, { flex: 1 }]}>{ing.name}</Text>
-                <Text style={[type.body, { color: color.muted }]}>{amount(ing)}</Text>
+                <Line style={[type.body, { color: color.muted }]}>{amount(ing)}</Line>
               </View>
             ))}
           </View>
@@ -127,7 +133,7 @@ export default function CookScreen() {
 
             {uses.length > 0 && (
               <View style={{ gap: 8 }}>
-                <Eyebrow>You’ll need</Eyebrow>
+                <Eyebrow>{t('You’ll need')}</Eyebrow>
                 <View style={styles.chips}>
                   {uses.map((u, k) => (
                     <View key={`${u.name}-${k}`} style={styles.chip}>
@@ -144,7 +150,7 @@ export default function CookScreen() {
             {s.timerSeconds && (
               <TimerCard
                 seconds={lengths[i] ?? s.timerSeconds}
-                label={s.timerLabel ?? 'Timer'}
+                label={s.timerLabel ?? t('Timer')}
                 left={timer ? secondsLeft(timer, now) : (lengths[i] ?? s.timerSeconds)}
                 state={timer ? status(timer, now) : 'idle'}
                 onAdjust={(seconds) => setLengths({ ...lengths, [i]: seconds })}
@@ -153,7 +159,7 @@ export default function CookScreen() {
                     recipeId: recipe.id,
                     recipeTitle: recipe.title,
                     step: i,
-                    label: s.timerLabel ?? `Step ${i + 1}`,
+                    label: s.timerLabel ?? t('Step {n}', { n: i + 1 }),
                     seconds: lengths[i] ?? s.timerSeconds!,
                   })
                 }
@@ -161,7 +167,7 @@ export default function CookScreen() {
             )}
           </View>
         ) : (
-          <Text style={type.body}>This recipe has no steps yet. Add them in Edit recipe.</Text>
+          <Text style={type.body}>{t('This recipe has no steps yet. Add them in Edit recipe.')}</Text>
         )}
       </ScrollView>
 
@@ -169,7 +175,7 @@ export default function CookScreen() {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Previous step"
+            accessibilityLabel={t('Previous step')}
             disabled={i === 0}
             onPress={() => go(i - 1)}
             style={styles.prev}
@@ -188,12 +194,12 @@ export default function CookScreen() {
             }
             style={styles.next}
           >
-            <Text style={styles.nextText}>{last ? 'Finish' : 'Next step'}</Text>
+            <Line style={styles.nextText}>{last ? t('Finish') : t('Next step')}</Line>
             {!last && <ChevronRight size={16} color={color.onInk} />}
           </Pressable>
         </View>
         <Text style={[type.small, { textAlign: 'center' }]}>
-          Timers keep running between steps. You get a notification when one ends.
+          {t('Timers keep running between steps. You get a notification when one ends.')}
         </Text>
       </View>
     </View>
@@ -223,16 +229,23 @@ function TimerCard({
   onToggle: () => void;
 }) {
   const idle = state === 'idle';
-  const caption = state === 'running' ? `Running · ${label}` : state === 'done' ? `Done · ${label}` : label;
+  const caption =
+    state === 'running' ? t('Running · {label}', { label }) : state === 'done' ? t('Done · {label}', { label }) : label;
   const button =
-    state === 'running' ? 'Pause timer' : state === 'paused' ? 'Resume' : state === 'done' ? 'Restart' : 'Start timer';
+    state === 'running'
+      ? t('Pause timer')
+      : state === 'paused'
+        ? t('Resume')
+        : state === 'done'
+          ? t('Restart')
+          : t('Start timer');
   return (
     <View style={[styles.timer, state === 'done' && { borderColor: color.accent }]}>
       <View style={styles.timerRow}>
         {idle && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Shorter"
+            accessibilityLabel={t('Shorter')}
             disabled={seconds <= 30}
             onPress={() => onAdjust(nudge(seconds, -1))}
             hitSlop={6}
@@ -244,16 +257,16 @@ function TimerCard({
         <View style={{ flex: 1, alignItems: idle ? 'center' : 'flex-start' }}>
           <Text
             style={styles.timerClock}
-            accessibilityLabel={`${formatClock(idle ? seconds : left)} ${idle ? '' : 'left'}`}
+            accessibilityLabel={idle ? formatClock(seconds) : t('{time} left', { time: formatClock(left) })}
           >
             {formatClock(idle ? seconds : left)}
           </Text>
-          <Text style={type.small}>{caption}</Text>
+          <Line style={type.small}>{caption}</Line>
         </View>
         {idle && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Longer"
+            accessibilityLabel={t('Longer')}
             onPress={() => onAdjust(nudge(seconds, 1))}
             hitSlop={6}
             style={styles.adjust}
@@ -263,7 +276,7 @@ function TimerCard({
         )}
       </View>
       <Pressable accessibilityRole="button" onPress={onToggle} style={[styles.timerBtn, idle && styles.timerBtnWide]}>
-        <Text style={styles.timerBtnText}>{button}</Text>
+        <Line style={styles.timerBtnText}>{button}</Line>
       </Pressable>
     </View>
   );

@@ -1,7 +1,9 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CollectionWithCount } from '@/db/repo';
+import { t } from '@/i18n';
 import { color, font, space, type } from '@/theme';
+import { Line } from './line';
 
 /** Row of collection circles from the design; pick any number. */
 export function CollectionPicker({
@@ -18,15 +20,15 @@ export function CollectionPicker({
   if (collections.length === 0) return null;
   return (
     <View style={{ gap: 10 }}>
-      <Text style={type.eyebrow}>
-        {label} <Text style={styles.pickAny}>· pick any</Text>
-      </Text>
+      <Line style={type.eyebrow}>
+        {label} <Text style={styles.pickAny}>· {t('pick any')}</Text>
+      </Line>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         style={{ marginHorizontal: -space.gutter }}
         contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 14, paddingVertical: 4 }}
-        accessibilityLabel="Collections, pick any"
+        accessibilityLabel={t('Collections, pick any')}
       >
         {collections.map((c) => {
           const on = picked.has(c.id);
@@ -42,7 +44,7 @@ export function CollectionPicker({
               <View style={[styles.colRing, { borderColor: on ? color.ink : color.border }]}>
                 <View style={[styles.colDot, { backgroundColor: c.tone }]} />
               </View>
-              <Text style={[styles.colName, on && { fontFamily: font.semibold }]}>{c.name}</Text>
+              <Line style={[styles.colName, on && { fontFamily: font.semibold }]}>{c.name}</Line>
             </Pressable>
           );
         })}

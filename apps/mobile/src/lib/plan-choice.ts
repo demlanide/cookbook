@@ -1,8 +1,29 @@
 import { router } from 'expo-router';
 
-import { toneFor, type DiscoverCard, type PlanSlot, type Recipe } from '@dinnershelf/shared';
+import { addDays, toneFor, type DiscoverCard, type MealSlot, type PlanSlot, type Recipe } from '@dinnershelf/shared';
 
+import { date, t } from '@/i18n';
 import { recipeMeta } from '@/lib/format';
+
+/** A meal's name inside a sentence: "Tuesday lunch". */
+export const SLOT_INLINE: Record<MealSlot, string> = {
+  breakfast: t('breakfast'),
+  lunch: t('lunch'),
+  snack: t('snack'),
+  dinner: t('dinner'),
+};
+
+/** "Nov 2 – 8", or "Oct 30 – Nov 5" across months. */
+export function weekRange(start: Date): string {
+  const end = addDays(start, 6);
+  if (start.getMonth() !== end.getMonth())
+    return [start, end].map((d) => date(d, { month: 'short', day: 'numeric' })).join(' – ');
+  return t('{month} {from} – {to}', {
+    month: date(start, { month: 'short' }),
+    from: start.getDate(),
+    to: end.getDate(),
+  });
+}
 
 /** A recipe the week can use: from the library, or from Discover and saved only when planned. */
 export type PlanItem = {
@@ -38,7 +59,9 @@ export const fromDiscover = (c: DiscoverCard): PlanItem => ({
   minutes: c.totalMinutes,
   imageUri: c.imageUrl,
   tone: toneFor(c.id),
-  meta: [c.totalMinutes ? `${c.totalMinutes} min` : '', c.kcal ? `${c.kcal} kcal` : ''].filter(Boolean).join(' · '),
+  meta: [c.totalMinutes ? t('{n} min', { n: c.totalMinutes }) : '', c.kcal ? t('{n} kcal', { n: c.kcal }) : '']
+    .filter(Boolean)
+    .join(' · '),
   url: c.sourceUrl,
   discoverId: c.id,
 });

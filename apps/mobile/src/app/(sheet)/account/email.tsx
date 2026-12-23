@@ -5,9 +5,11 @@ import { KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } fr
 
 import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, Italic, PrimaryButton } from '@/components/ui';
+import { rich, t } from '@/i18n';
 import { requestEmailCode, verifyEmailCode } from '@/lib/account';
 import { OfflineError } from '@/lib/api';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 /** Sign in with a 6-digit code sent by email. No passwords. */
 export default function EmailSignInScreen() {
@@ -27,7 +29,7 @@ export default function EmailSignInScreen() {
       await fn();
     } catch (err) {
       setError(
-        err instanceof OfflineError ? 'Can’t reach Dinner Shelf. Check your connection.' : (err as Error).message,
+        err instanceof OfflineError ? t('Can’t reach Dinner Shelf. Check your connection.') : (err as Error).message,
       );
     } finally {
       setBusy(false);
@@ -59,17 +61,19 @@ export default function EmailSignInScreen() {
         <ModalScroll under={foot} contentContainerStyle={{ gap: 16 }}>
           {!sentTo ? (
             <>
-              <Display size={36}>
-                Continue with <Italic>email</Italic>
+              <Display size={36} fit>
+                {rich(t('Continue with *email*'), (s) => (
+                  <Italic>{s}</Italic>
+                ))}
               </Display>
-              <Text style={styles.note}>We send you a 6-digit code. No password to remember.</Text>
+              <Text style={styles.note}>{t('We send you a 6-digit code. No password to remember.')}</Text>
               <TextInput
                 value={email}
                 onChangeText={setEmail}
                 onSubmitEditing={send}
                 placeholder="you@example.com"
                 placeholderTextColor={color.muted}
-                accessibilityLabel="Email"
+                accessibilityLabel={t('Email')}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -82,20 +86,24 @@ export default function EmailSignInScreen() {
             </>
           ) : (
             <>
-              <Display size={36}>
-                Check your <Italic>inbox</Italic>
+              <Display size={36} fit>
+                {rich(t('Check your *inbox*'), (s) => (
+                  <Italic>{s}</Italic>
+                ))}
               </Display>
-              <Text style={styles.note}>Enter the code we sent to {sentTo}. It works for 10 minutes.</Text>
+              <Text style={styles.note}>
+                {t('Enter the code we sent to {email}. It works for 10 minutes.', { email: sentTo })}
+              </Text>
               <TextInput
                 value={code}
-                onChangeText={(t) => {
-                  const digits = t.replace(/\D/g, '').slice(0, 6);
+                onChangeText={(typed) => {
+                  const digits = typed.replace(/\D/g, '').slice(0, 6);
                   setCode(digits);
                   if (digits.length === 6) verify(digits);
                 }}
                 placeholder="000000"
                 placeholderTextColor={color.borderStrong}
-                accessibilityLabel="6-digit code"
+                accessibilityLabel={t('6-digit code')}
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
                 textContentType="oneTimeCode"
@@ -103,7 +111,7 @@ export default function EmailSignInScreen() {
                 style={[styles.input, styles.code]}
               />
               <Pressable accessibilityRole="button" hitSlop={8} onPress={() => (setSentTo(null), setCode(''))}>
-                <Text style={type.link}>Use a different email or send a new code</Text>
+                <Line style={type.link}>{t('Use a different email or send a new code')}</Line>
               </Pressable>
             </>
           )}
@@ -116,14 +124,14 @@ export default function EmailSignInScreen() {
         <ModalFooter onHeight={setFoot}>
           {!sentTo ? (
             <PrimaryButton
-              label={busy ? 'Sending…' : 'Send code'}
+              label={busy ? t('Sending…') : t('Send code')}
               onPress={send}
               disabled={busy || !email.includes('@')}
               style={(busy || !email.includes('@')) && { opacity: 0.4 }}
             />
           ) : (
             <PrimaryButton
-              label={busy ? 'Checking…' : 'Sign in'}
+              label={busy ? t('Checking…') : t('Sign in')}
               onPress={() => verify(code)}
               disabled={busy || code.length !== 6}
               style={(busy || code.length !== 6) && { opacity: 0.4 }}

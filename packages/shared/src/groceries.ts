@@ -1,5 +1,5 @@
 import { formatQuantity } from './scale';
-import type { Ingredient } from './recipe';
+import { knownName, type Ingredient } from './recipe';
 
 /**
  * The grocery list: ingredients from planned recipes, merged by name, amounts added up,
@@ -159,6 +159,32 @@ function shopFor(name: string): { food: string; key: string; unit?: string; note
   return { food, key: SAME[key] ?? key, unit: piece?.unit, note: piece?.note };
 }
 
+/**
+ * An ingredient on the list. One in another language is sorted and merged by its English name but
+ * listed in its own words; its juice or zest stays a line of its own.
+ */
+function listed(ing: Ingredient): ReturnType<typeof shopFor> & { label: string; own: boolean } {
+  const latin = groceryName(ing.name);
+  const own = !!ing.en || /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(ing.name);
+  if (!own) {
+    const shop = shopFor(ing.name);
+    return { ...shop, label: latin && capital(shop.food), own };
+  }
+  const label = capital(
+    ing.name
+      .replace(/[(（].*?[)）]/g, ' ')
+      .split(/[,;，、]| - /)[0]
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
+  if (!ing.en) return { food: label.toLowerCase(), key: label.toLowerCase(), label, own };
+  const shop = shopFor(ing.en);
+  const apart = !!shop.note;
+  return { food: shop.food, key: apart ? groceryName(ing.en) : shop.key, label, own };
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** Merge key: "Garlic cloves", "minced garlic" and "clove of garlic" are all garlic. */
 export function groceryKey(name: string): string {
   return shopFor(name).key;
@@ -314,17 +340,16 @@ export function buildGroceryList(sources: GrocerySource[], staples: string[]): G
   for (const src of sources) {
     const scale = src.baseServings > 0 ? src.servings / src.baseServings : 1;
     for (const ing of src.ingredients) {
-      const name = groceryName(ing.name);
-      if (!name || NOT_SHOPPED.test(name) || isStaple(ing.name, staples)) continue;
-      const { food, key, unit: counts, note = '' } = shopFor(ing.name);
-      const label = food.charAt(0).toUpperCase() + food.slice(1);
+      const { food, key, unit: counts, note = '', label, own } = listed(ing);
+      const english = knownName(ing);
+      if (!label || NOT_SHOPPED.test(groceryName(english)) || isStaple(english, staples)) continue;
       let item = items.get(key);
       if (!item) {
         item = { key, name: label, aisle: aisleFor(food), qty: '', from: [], latestAt: src.addedAt, parts: new Map() };
         items.set(key, item);
       }
       // Of two names for one thing the fuller one says more: "Unsalted butter" over "Butter".
-      else if (groceryName(food).split(' ').length > item.name.split(' ').length) item.name = label;
+      else if (!own && groceryName(food).split(' ').length > item.name.split(' ').length) item.name = label;
       if (!item.from.includes(src.title)) item.from.push(src.title);
       if (src.addedAt > item.latestAt) item.latestAt = src.addedAt;
       if (ing.quantity !== null) {

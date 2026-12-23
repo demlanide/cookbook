@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import * as SecureStore from 'expo-secure-store';
 
 import { saveSettings } from '@/db/settings';
+import { lang } from '@/i18n';
 
 import { carriedOverSecret } from './carry-over';
 
@@ -29,10 +30,10 @@ export async function getDeviceId(): Promise<string> {
   return deviceId;
 }
 
-/** Headers every call to the server carries: the device, and the session when signed in. */
+/** Headers every call to the server carries: the device, the app's language, and the session when signed in. */
 export async function identityHeaders(): Promise<Record<string, string>> {
   const token = await getToken();
-  return { 'x-ds-device': await getDeviceId(), ...(token ? { authorization: `Bearer ${token}` } : {}) };
+  return { 'x-ds-device': await getDeviceId(), 'x-ds-lang': lang, ...(token ? { authorization: `Bearer ${token}` } : {}) };
 }
 
 /** Session token from the keychain, or null when signed out. */

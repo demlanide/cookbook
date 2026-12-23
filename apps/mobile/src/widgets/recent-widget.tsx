@@ -8,6 +8,7 @@ import {
   foregroundStyle,
   frame,
   lineLimit,
+  minimumScaleFactor,
   resizable,
   widgetAccentedRenderingMode,
   widgetURL,
@@ -17,10 +18,19 @@ import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 /** `image` is a small file:// copy the widget can read; empty shows the placeholder color. */
 export type RecentRecipe = { id: string; name: string; image: string; tone: string };
 
+export type RecentText = {
+  recent: string;
+  /** "12 recipes". */
+  count: string;
+  nothing: string;
+};
+
 export type RecentProps = {
   /** Recipes in the Library. */
   total: number;
   recipes: RecentRecipe[];
+  /** Translated by the app; English until it has sent them. */
+  text?: RecentText;
 };
 
 /** The last three recipes saved, with their photos. Widget rules: no hooks, nothing from outside. */
@@ -41,6 +51,13 @@ const RecentWidget = (props: RecentProps, env: WidgetEnvironment) => {
       ]}
     />
   );
+  // Props saved before the app was translated have no texts.
+  const text: RecentText = {
+    recent: 'Recently saved',
+    count: props.total === 1 ? '1 recipe' : `${props.total} recipes`,
+    nothing: 'Share a recipe video or link to Dinner Shelf.',
+    ...props.text,
+  };
   return (
     <VStack
       alignment="leading"
@@ -49,17 +66,21 @@ const RecentWidget = (props: RecentProps, env: WidgetEnvironment) => {
     >
       <HStack spacing={8}>
         {logo}
-        <Text modifiers={[font({ design: 'serif', size: 17 }), foregroundStyle(ink)]}>Recently saved</Text>
+        <Text
+          modifiers={[font({ design: 'serif', size: 17 }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.6)]}
+        >
+          {text.recent}
+        </Text>
         <Spacer />
-        <Text modifiers={[font({ size: 11 }), foregroundStyle(muted)]}>
-          {props.total === 1 ? '1 recipe' : `${props.total} recipes`}
+        <Text modifiers={[font({ size: 11 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+          {text.count}
         </Text>
       </HStack>
       {props.recipes.length === 0 ? (
         <>
           <Spacer />
-          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted)]}>
-            Share a recipe video or link to Dinner Shelf.
+          <Text modifiers={[font({ size: 13 }), foregroundStyle(muted), lineLimit(1), minimumScaleFactor(0.6)]}>
+            {text.nothing}
           </Text>
           <Spacer />
         </>

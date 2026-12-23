@@ -10,11 +10,13 @@ import { ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, PrimaryButton } from '@/components/ui';
 import type { CollectionWithCount } from '@/db/repo';
 import { LimitSheet } from '@/components/limit-sheet';
+import { t, tn } from '@/i18n';
 import { importFromImages, OfflineError } from '@/lib/api';
 import { putDraft } from '@/lib/draft-store';
 import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
 import { MAX_SCREENSHOTS, pickScreenshots, toUploadJpeg, type PickedImage } from '@/lib/photos';
 import { color, font, space, type } from '@/theme';
+import { Line } from './line';
 
 export type PhotoKind = 'screenshots' | 'cookbook';
 
@@ -98,8 +100,6 @@ export function PhotoImport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const noun = kind === 'cookbook' ? 'photo' : images.length === 1 ? 'screenshot' : 'screenshots';
-
   return (
     <>
       <ModalScroll under={foot}>
@@ -111,9 +111,11 @@ export function PhotoImport({
             {images.length === 0 ? (
               <Pressable accessibilityRole="button" onPress={addMore} style={styles.empty}>
                 <Plus size={22} strokeWidth={1.6} />
-                <Text style={styles.emptyTitle}>Add screenshots</Text>
+                <Line style={styles.emptyTitle}>{t('Add screenshots')}</Line>
                 <Text style={styles.emptyNote}>
-                  The caption and a comment with the recipe work well together. Up to {MAX_SCREENSHOTS}.
+                  {t('The caption and a comment with the recipe work well together. Up to {n}.', {
+                    n: MAX_SCREENSHOTS,
+                  })}
                 </Text>
               </Pressable>
             ) : (
@@ -128,7 +130,7 @@ export function PhotoImport({
                     <Image source={{ uri: img.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Remove screenshot ${i + 1}`}
+                      accessibilityLabel={t('Remove screenshot {n}', { n: i + 1 })}
                       onPress={() => setImages((prev) => prev.filter((p) => p.uri !== img.uri))}
                       style={styles.shotRemove}
                     >
@@ -139,7 +141,7 @@ export function PhotoImport({
                 {kind === 'screenshots' && images.length < MAX_SCREENSHOTS && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Add more screenshots"
+                    accessibilityLabel={t('Add more screenshots')}
                     onPress={addMore}
                     style={[styles.shot, styles.shotAdd]}
                   >
@@ -155,9 +157,9 @@ export function PhotoImport({
               collections={collections}
               picked={picked}
               onToggle={onToggle}
-              label="Save to collections"
+              label={t('Save to collections')}
             />
-            <Text style={type.small}>You check the recipe before it’s saved.</Text>
+            <Line style={type.small}>{t('You check the recipe before it’s saved.')}</Line>
           </>
         )}
       </ModalScroll>
@@ -165,15 +167,21 @@ export function PhotoImport({
       <ModalFooter onHeight={setFoot}>
         {phase.kind === 'reading' ? (
           <View style={styles.busyBtn}>
-            <Text style={styles.busyText}>Reading…</Text>
+            <Line style={styles.busyText}>{t('Reading…')}</Line>
           </View>
         ) : images.length ? (
           <PrimaryButton
-            label={`Read ${images.length > 1 ? `${images.length} ` : ''}${noun}`}
+            label={
+              kind === 'cookbook'
+                ? t('Read photo')
+                : images.length > 1
+                  ? tn(images.length, 'Read {n} screenshot', 'Read {n} screenshots')
+                  : t('Read screenshot')
+            }
             onPress={() => read(images)}
           />
         ) : (
-          <PrimaryButton label="Choose screenshots" onPress={addMore} />
+          <PrimaryButton label={t('Choose screenshots')} onPress={addMore} />
         )}
       </ModalFooter>
       <LimitSheet
@@ -188,22 +196,26 @@ export function PhotoImport({
 }
 
 const STEPS: [label: string, done: string][] = [
-  ['Reading text', 'Caption, ingredient lines and steps'],
-  ['Building the recipe', 'Matching amounts to ingredients'],
-  ['Calculating nutrition', 'Calories and macros per serving'],
+  [t('Reading text'), t('Caption, ingredient lines and steps')],
+  [t('Building the recipe'), t('Matching amounts to ingredients')],
+  [t('Calculating nutrition'), t('Calories and macros per serving')],
 ];
 
 /** The server answers in one go; these stages are paced to look like what it does. */
 function Reading({ images, kind }: { images: PickedImage[]; kind: PhotoKind }) {
   const [step, setStep] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 2500);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 2500);
+    return () => clearInterval(timer);
   }, []);
   return (
     <View style={{ gap: 22 }} accessibilityLiveRegion="polite">
-      <Display size={30}>
-        {kind === 'cookbook' ? 'Reading the page' : `Reading your ${images.length > 1 ? 'screenshots' : 'screenshot'}`}
+      <Display size={30} fit>
+        {kind === 'cookbook'
+          ? t('Reading the page')
+          : images.length > 1
+            ? t('Reading your screenshots')
+            : t('Reading your screenshot')}
       </Display>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {images.slice(0, 3).map((img) => (
@@ -226,10 +238,12 @@ function Reading({ images, kind }: { images: PickedImage[]; kind: PhotoKind }) {
                 {state === 'done' && <Check size={11} color={color.onInk} strokeWidth={3} />}
               </View>
               <View style={{ flex: 1, gap: 1 }}>
-                <Text style={[type.bodyMedium, state === 'next' && { color: color.muted, fontFamily: font.body }]}>
+                <Line style={[type.bodyMedium, state === 'next' && { color: color.muted, fontFamily: font.body }]}>
                   {label}
-                </Text>
-                <Text style={type.small}>{state === 'next' ? 'Waiting' : state === 'now' ? 'In progress…' : done}</Text>
+                </Line>
+                <Line style={type.small}>
+                  {state === 'next' ? t('Waiting') : state === 'now' ? t('In progress…') : done}
+                </Line>
               </View>
             </View>
           );
@@ -245,7 +259,7 @@ function Problem({ problem }: { problem: ImportProblem }) {
     <View accessibilityRole="alert" style={styles.problem}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Warning size={14} color={color.accent} strokeWidth={2} />
-        <Text style={type.source}>{p.tag}</Text>
+        <Line style={type.source}>{p.tag}</Line>
       </View>
       <Display size={24}>{p.title}</Display>
       <Text style={styles.problemBody}>{p.body}</Text>

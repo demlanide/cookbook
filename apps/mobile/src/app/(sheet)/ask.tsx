@@ -9,9 +9,7 @@ import {
   addDays,
   dayKey,
   foodTotals,
-  ingredientAmount,
   parseDay,
-  shortDate,
   slotForTime,
   type AssistantAnswer,
 } from '@dinnershelf/shared';
@@ -30,6 +28,7 @@ import { listMeals, quickAdd, removeMeal } from '@/db/meals';
 import { insertRecipe, listCollections, listRecipes } from '@/db/repo';
 import { getSettings, saveSettings, setWater } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { capital, date, num, rich, t, tn } from '@/i18n';
 import { askAssistant } from '@/lib/api';
 import {
   addMessage,
@@ -46,19 +45,18 @@ import {
   type AskRequest,
 } from '@/lib/ask';
 import { fetchList, useRemote } from '@/lib/discover';
-import { plural } from '@/lib/format';
 import { searchText } from '@/lib/library-search';
 import { pickPhoto, takePhoto, toUploadJpeg, type PickedImage } from '@/lib/photos';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
+import { ingredientAmount } from '@/lib/format';
 import { color, font, type } from '@/theme';
-
-const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+import { Line } from '@/components/line';
 
 const EXAMPLES = [
-  '2 eggs, toast and an oat latte',
-  'Something with chicken',
-  'Create a 20-minute pasta for two',
-  'How many calories do I have left?',
+  t('2 eggs, toast and an oat latte'),
+  t('Something with chicken'),
+  t('Create a 20-minute pasta for two'),
+  t('How many calories do I have left?'),
 ];
 
 /**
@@ -133,7 +131,7 @@ export default function AskScreen() {
       addMessage({ role: 'user', text: q });
       addMessage({
         role: 'assistant',
-        text: local.kind === 'water' ? 'Added.' : 'Let’s fill your week.',
+        text: local.kind === 'water' ? t('Added.') : t('Let’s fill your week.'),
         cards: [card],
       });
       return;
@@ -161,7 +159,7 @@ export default function AskScreen() {
         const { cards, declined } = await act(res.answer);
         updateMessage(reply, {
           status: undefined,
-          text: declined ? 'Not logged: calorie and water tracking is off.' : res.answer.reply,
+          text: declined ? t('Not logged: calorie and water tracking is off.') : t(res.answer.reply),
           cards,
         });
       } else if (res.error === 'limit') {
@@ -175,16 +173,16 @@ export default function AskScreen() {
           status: 'failed',
           text:
             res.error === 'offline'
-              ? 'You’re offline. Send it again when you’re back.'
+              ? t('You’re offline. Send it again when you’re back.')
               : res.error === 'busy'
-                ? 'That’s a lot for one day. Try again tomorrow.'
-                : 'That didn’t work. Send it again in a moment.',
+                ? t('That’s a lot for one day. Try again tomorrow.')
+                : t('That didn’t work. Send it again in a moment.'),
         });
       }
     } catch {
       removeMessages([mine]);
       giveBack();
-      updateMessage(reply, { status: 'failed', text: 'That didn’t work. Send it again in a moment.' });
+      updateMessage(reply, { status: 'failed', text: t('That didn’t work. Send it again in a moment.') });
     }
   };
 
@@ -208,24 +206,26 @@ export default function AskScreen() {
     void ask(req);
   };
   const addPhoto = () =>
-    Alert.alert('Add a photo', 'Your plate to count it, or a recipe to save it.', [
-      { text: 'Take photo', onPress: () => takePhoto().then((p) => p && setPhoto(p)) },
-      { text: 'Choose from library', onPress: () => pickPhoto().then((p) => p && setPhoto(p)) },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Add a photo'), t('Your plate to count it, or a recipe to save it.'), [
+      { text: t('Take photo'), onPress: () => takePhoto().then((p) => p && setPhoto(p)) },
+      { text: t('Choose from library'), onPress: () => pickPhoto().then((p) => p && setPhoto(p)) },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
 
   return (
     <View ref={root} style={styles.screen}>
       <ModalBar
         heading={
-          <Display size={26}>
-            Ask <Italic>anything</Italic>
+          <Display fit size={26}>
+            {rich(t('Ask *anything*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
         }
         right={[
           cross(),
           ...(messages.length > 0 && !busy
-            ? [{ label: 'New chat', symbol: 'square.and.pencil' as const, onPress: clearMessages }]
+            ? [{ label: t('New chat'), symbol: 'square.and.pencil' as const, onPress: clearMessages }]
             : []),
         ]}
       />
@@ -245,7 +245,7 @@ export default function AskScreen() {
         {messages.length === 0 && (
           <View style={{ gap: 10 }}>
             <Text style={[type.body, { color: color.muted, lineHeight: 22 }]}>
-              Log food and water, find or create a recipe, plan the week, add groceries.
+              {t('Log food and water, find or create a recipe, plan the week, add groceries.')}
             </Text>
             {EXAMPLES.map((e) => (
               <Pressable
@@ -280,7 +280,7 @@ export default function AskScreen() {
             <Image source={{ uri: photo.uri }} style={styles.photo} contentFit="cover" />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Remove the photo"
+              accessibilityLabel={t('Remove the photo')}
               hitSlop={10}
               onPress={() => setPhoto(null)}
               style={styles.photoRemove}
@@ -293,7 +293,7 @@ export default function AskScreen() {
           <View style={styles.field}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add a photo"
+              accessibilityLabel={t('Add a photo')}
               onPress={addPhoto}
               style={styles.lead}
             >
@@ -302,9 +302,9 @@ export default function AskScreen() {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={messages.length ? 'Anything else?' : 'Ask anything'}
+              placeholder={messages.length ? t('Anything else?') : t('Ask anything')}
               placeholderTextColor={color.muted}
-              accessibilityLabel="Ask anything"
+              accessibilityLabel={t('Ask anything')}
               multiline
               submitBehavior="submit"
               onSubmitEditing={(e) => send(e.nativeEvent.text)}
@@ -315,7 +315,7 @@ export default function AskScreen() {
             {(canSend || busy) && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Send"
+                accessibilityLabel={t('Send')}
                 disabled={!canSend}
                 onPress={() => send()}
                 style={[styles.send, busy && { backgroundColor: color.tonal }]}
@@ -347,7 +347,7 @@ function Message({ m }: { m: AskMessage }) {
     );
   if (m.status === 'thinking')
     return (
-      <View accessibilityLabel="Thinking" style={{ alignItems: 'flex-start' }}>
+      <View accessibilityLabel={t('Thinking')} style={{ alignItems: 'flex-start' }}>
         <ActivityIndicator color={color.muted} />
       </View>
     );
@@ -367,9 +367,9 @@ function Card({ card: c, onChange }: { card: AskCard; onChange: (patch: Partial<
     case 'food':
       return (
         <Done
-          eyebrow={`${SLOT_LABEL[c.slot]} · ${c.day === dayKey(new Date()) ? 'Today' : shortDate(parseDay(c.day))}`}
+          eyebrow={`${t(SLOT_LABEL[c.slot])} · ${c.day === dayKey(new Date()) ? t('Today') : capital(weekdayDate(parseDay(c.day)))}`}
           title={c.title}
-          note={c.undone ? 'Taken off your log' : `${fmt(c.kcal)} kcal, estimated`}
+          note={c.undone ? t('Taken off your log') : t('{n} kcal, estimated', { n: num(c.kcal) })}
           undone={c.undone}
           onUndo={async () => {
             await removeMeal(db, c.mealId);
@@ -381,9 +381,9 @@ function Card({ card: c, onChange }: { card: AskCard; onChange: (patch: Partial<
     case 'water':
       return (
         <Done
-          eyebrow="Water"
-          title={plural(c.glasses, 'glass', 'glasses')}
-          note={c.undone ? 'Taken off your log' : `${c.glasses * 250} ml`}
+          eyebrow={t('Water')}
+          title={tn(c.glasses, '{n} glass', '{n} glasses')}
+          note={c.undone ? t('Taken off your log') : t('{n} ml', { n: c.glasses * 250 })}
           undone={c.undone}
           onUndo={async () => {
             const { water } = await getSettings(db);
@@ -395,13 +395,13 @@ function Card({ card: c, onChange }: { card: AskCard; onChange: (patch: Partial<
     case 'groceries':
       return (
         <View style={styles.card}>
-          <Eyebrow>On your grocery list</Eyebrow>
+          <Eyebrow>{t('On your grocery list')}</Eyebrow>
           {c.items.map((g, i) => (
-            <Text key={i} style={type.body}>
+            <Line key={i} style={type.body}>
               {g}
-            </Text>
+            </Line>
           ))}
-          <SecondaryButton label="Open the list" onPress={() => leaveTo('/groceries')} style={styles.cardBtn} />
+          <SecondaryButton label={t('Open the list')} onPress={() => leaveTo('/groceries')} style={styles.cardBtn} />
         </View>
       );
     case 'recipe':
@@ -409,11 +409,20 @@ function Card({ card: c, onChange }: { card: AskCard; onChange: (patch: Partial<
     case 'search':
       return <SearchCard q={c.q} />;
     case 'plan':
-      return <PrimaryButton label="Plan my week" onPress={() => router.push('/meals/plan')} style={{ height: 50 }} />;
+      return (
+        <PrimaryButton label={t('Plan my week')} onPress={() => router.push('/meals/plan')} style={{ height: 50 }} />
+      );
     case 'day':
       return <DayCard />;
   }
 }
+
+/** "Tue Nov 3", in the order the language has it. */
+const weekdayDate = (d: Date) =>
+  t('{weekday} {date}', {
+    weekday: date(d, { weekday: 'short' }),
+    date: date(d, { month: 'short', day: 'numeric' }),
+  });
 
 /** Closes the chat, then shows a tab. */
 function leaveTo(tab: '/groceries' | '/meals') {
@@ -440,17 +449,27 @@ function Done({
     <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
       <View style={{ flex: 1, gap: 3, opacity: undone ? 0.5 : 1 }}>
         <Eyebrow>{eyebrow}</Eyebrow>
-        <Text style={styles.cardTitle}>{title}</Text>
-        <Text style={type.small}>{note}</Text>
+        <Line style={styles.cardTitle}>{title}</Line>
+        <Line style={type.small}>{note}</Line>
       </View>
       {!undone && onEdit && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${title}`} hitSlop={8} onPress={onEdit}>
-          <Text style={type.link}>Edit</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Edit {title}', { title })}
+          hitSlop={8}
+          onPress={onEdit}
+        >
+          <Line style={type.link}>{t('Edit')}</Line>
         </Pressable>
       )}
       {!undone && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Undo ${title}`} hitSlop={8} onPress={onUndo}>
-          <Text style={type.link}>Undo</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Undo {title}', { title })}
+          hitSlop={8}
+          onPress={onUndo}
+        >
+          <Line style={type.link}>{t('Undo')}</Line>
         </Pressable>
       )}
     </View>
@@ -471,21 +490,24 @@ function RecipeCard({
     try {
       onSaved(await insertRecipe(db, r));
     } catch {
-      Alert.alert('Couldn’t save the recipe', 'Please try again.');
+      Alert.alert(t('Couldn’t save the recipe'), t('Please try again.'));
     } finally {
       setSaving(false);
     }
   };
   const meta = [
-    r.totalMinutes ? `${r.totalMinutes} min` : null,
-    `Serves ${r.servings}`,
-    r.nutrition ? `≈ ${fmt(r.nutrition.kcal)} kcal a serving` : null,
+    r.totalMinutes ? t('{n} min', { n: r.totalMinutes }) : null,
+    t('Serves {n}', { n: r.servings }),
+    r.nutrition ? t('≈ {n} kcal a serving', { n: num(r.nutrition.kcal) }) : null,
   ];
   return (
     <View style={styles.card}>
-      <Eyebrow>{r.source.author ?? 'Written by AI'}</Eyebrow>
+      <Eyebrow>
+        {/* The server's own label here, never a person's name. */}
+        {r.source.author ? t(r.source.author) : t('Written by AI')}
+      </Eyebrow>
       <Display size={24}>{r.title}</Display>
-      <Text style={type.small}>{meta.filter(Boolean).join(' · ')}</Text>
+      <Line style={type.small}>{meta.filter(Boolean).join(' · ')}</Line>
       <View style={{ gap: 5, paddingTop: 6 }}>
         {r.ingredients.map((i, k) => (
           <Text key={k} style={type.body}>
@@ -503,13 +525,13 @@ function RecipeCard({
       </View>
       {savedId ? (
         <SecondaryButton
-          label="Saved. Open it"
+          label={t('Saved. Open it')}
           onPress={() => router.replace(`/recipe/${savedId}`)}
           style={styles.cardBtn}
         />
       ) : (
         <PrimaryButton
-          label="Save to Library"
+          label={t('Save to Library')}
           disabled={saving}
           onPress={save}
           style={[styles.cardBtn, { height: 50 }]}
@@ -530,7 +552,7 @@ function SearchCard({ q }: { q: string }) {
   if (!own.length && !others.length)
     return (
       <Text style={type.small}>
-        {remote.loading ? 'Looking…' : (remote.error ?? `Nothing found for “${q}”. Ask me to create one.`)}
+        {remote.loading ? t('Looking…') : (remote.error ?? t('Nothing found for “{q}”. Ask me to create one.', { q }))}
       </Text>
     );
   return (
@@ -539,7 +561,7 @@ function SearchCard({ q }: { q: string }) {
         <Found
           key={r.id}
           art={<RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.thumb} />}
-          source="In your library"
+          source={t('In your library')}
           title={r.title}
           onPress={() => router.replace(`/recipe/${r.id}`)}
         />
@@ -548,7 +570,7 @@ function SearchCard({ q }: { q: string }) {
         <Found
           key={c.id}
           art={<DiscoverArt card={c} style={styles.thumb} />}
-          source={c.creator ?? 'Discover'}
+          source={c.creator ?? t('Discover')}
           title={c.title}
           onPress={() => router.replace(`/discover/${c.id}`)}
         />
@@ -559,7 +581,7 @@ function SearchCard({ q }: { q: string }) {
         onPress={() => router.replace({ pathname: '/discover/search', params: { q } })}
         style={{ paddingVertical: 10 }}
       >
-        <Text style={type.link}>See all in Discover</Text>
+        <Line style={type.link}>{t('See all in Discover')}</Line>
       </Pressable>
     </View>
   );
@@ -601,19 +623,23 @@ function DayCard() {
   const left = settings.kcalGoal - eaten;
   return (
     <View style={styles.card}>
-      <Eyebrow>Today</Eyebrow>
-      <Text style={styles.cardTitle}>
+      <Eyebrow>{t('Today')}</Eyebrow>
+      <Line style={styles.cardTitle}>
         {settings.tracking
           ? left >= 0
-            ? `${fmt(left)} kcal left`
-            : `${fmt(-left)} kcal over`
-          : `${fmt(eaten)} kcal eaten`}
-      </Text>
+            ? t('{n} kcal left', { n: num(left) })
+            : t('{n} kcal over', { n: num(-left) })
+          : t('{n} kcal eaten', { n: num(eaten) })}
+      </Line>
       <Text style={type.small}>
-        {settings.tracking ? `${fmt(eaten)} eaten of ${fmt(settings.kcalGoal)} · ` : ''}
-        {settings.water[day] ?? 0} of {settings.waterGoal} glasses of water
+        {settings.tracking
+          ? `${t('{eaten} eaten of {goal}', { eaten: num(eaten), goal: num(settings.kcalGoal) })} · `
+          : ''}
+        {tn(settings.waterGoal, '{drunk} of {n} glass of water', '{drunk} of {n} glasses of water', {
+          drunk: settings.water[day] ?? 0,
+        })}
       </Text>
-      <SecondaryButton label="Open Meals" onPress={() => leaveTo('/meals')} style={styles.cardBtn} />
+      <SecondaryButton label={t('Open Meals')} onPress={() => leaveTo('/meals')} style={styles.cardBtn} />
     </View>
   );
 }

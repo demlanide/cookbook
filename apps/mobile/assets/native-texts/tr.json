@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Dinner Shelf; yemek kitabı sayfasını, öğününüzü ya da bir barkodu taramak için kamerayı kullanır.",
+    "NSPhotoLibraryUsageDescription": "Dinner Shelf, tarif ekran görüntüleri ya da kapak fotoğrafı seçtiğinizde fotoğraflarınızı açar."
+  }
+}

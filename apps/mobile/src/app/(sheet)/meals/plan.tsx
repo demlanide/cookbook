@@ -13,14 +13,11 @@ import {
   fillWeek,
   findConflicts,
   fitsDay,
-  longDow,
   mealTypesOf,
   nextCandidate,
   parseDay,
-  shortDow,
   shuffled,
   weekDays,
-  weekLabel,
   weekStart,
   type PlanSlot,
   type Recipe,
@@ -34,11 +31,12 @@ import { addMeal, listMeals } from '@/db/meals';
 import { getRecipe, listCollections, listRecipes } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { capital, date, gap, num, rich, t, tn } from '@/i18n';
 import { fetchList, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
 import { track } from '@/lib/events';
-import { plural } from '@/lib/format';
-import { fromDiscover, fromLibrary, openChoice, type PlanItem as Item } from '@/lib/plan-choice';
+import { fromDiscover, fromLibrary, openChoice, weekRange, type PlanItem as Item } from '@/lib/plan-choice';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 /** Where recipes come from: the library topped up from Discover, one of the two, or a collection's id. */
 type Source = 'mix' | 'mine' | 'popular' | (string & {});
@@ -46,7 +44,18 @@ type Source = 'mix' | 'mine' | 'popular' | (string & {});
 type Pools = Record<PlanSlot, Item[]>;
 const NO_POOLS: Pools = { breakfast: [], lunch: [], dinner: [] };
 
-const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const fmt = (n: number) => num(Math.round(n));
+
+const FINDING: Record<PlanSlot, string> = {
+  breakfast: t('Finding breakfast…'),
+  lunch: t('Finding lunch…'),
+  dinner: t('Finding dinner…'),
+};
+const CHOOSE: Record<PlanSlot, string> = {
+  breakfast: t('Choose breakfast'),
+  lunch: t('Choose lunch'),
+  dinner: t('Choose dinner'),
+};
 
 const suits = (slot: PlanSlot) => (i: Item) => mealTypesOf(i.title, i.kcal).includes(slot);
 
@@ -155,7 +164,7 @@ export default function PlanWeekScreen() {
     setChanges({ ...changes, [cellKey(day, slot)]: item });
   const choose = (day: string, slot: PlanSlot) => {
     const used: Record<string, string[]> = {};
-    for (const p of picks) (used[p.item.key] ??= []).push(shortDow(parseDay(p.day)));
+    for (const p of picks) (used[p.item.key] ??= []).push(date(parseDay(p.day), { weekday: 'short' }));
     openChoice({
       day,
       slot,
@@ -210,7 +219,7 @@ export default function PlanWeekScreen() {
       track('discover_plan_week');
       closeModal();
     } catch {
-      setError('Couldn’t get all the recipes. Check your connection and try again.');
+      setError(t('Couldn’t get all the recipes. Check your connection and try again.'));
       setSaving(null);
     }
   };
@@ -218,28 +227,30 @@ export default function PlanWeekScreen() {
   const sourceName =
     source === 'mix'
       ? recipes.length
-        ? 'My recipes + popular'
-        : 'Popular in Discover'
+        ? t('My recipes + popular')
+        : t('Popular in Discover')
       : source === 'mine'
-        ? 'Only my recipes'
+        ? t('Only my recipes')
         : source === 'popular'
-          ? 'Popular in Discover'
-          : (collections.find((c) => c.id === source)?.name ?? 'Collection');
+          ? t('Popular in Discover')
+          : (collections.find((c) => c.id === source)?.name ?? t('Collection'));
   const picky = settings.diets.length > 0 || settings.allergies.length > 0;
   const canGoBack = start > thisWeek;
 
   return (
     <View style={styles.screen}>
-      <ModalBar left={[{ label: 'Shuffle all', onPress: shuffle, disabled: !!saving }]} />
+      <ModalBar left={[{ label: t('Shuffle all'), onPress: shuffle, disabled: !!saving }]} />
       <ModalScroll under={foot} pointerEvents={saving ? 'none' : 'auto'}>
         <View style={{ gap: 6 }}>
-          <Display size={36}>
-            Plan my <Italic>week</Italic>
+          <Display fit size={36}>
+            {rich(t('Plan my *week*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
           </Display>
           <View style={styles.weekRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Previous week"
+              accessibilityLabel={t('Previous week')}
               disabled={!canGoBack}
               hitSlop={8}
               onPress={() => setStart(addDays(start, -7))}
@@ -247,10 +258,10 @@ export default function PlanWeekScreen() {
             >
               <ChevronLeft size={16} />
             </Pressable>
-            <Eyebrow>{weekLabel(start)}</Eyebrow>
+            <Eyebrow>{weekRange(start)}</Eyebrow>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Next week"
+              accessibilityLabel={t('Next week')}
               hitSlop={8}
               onPress={() => setStart(addDays(start, 7))}
             >
@@ -262,46 +273,52 @@ export default function PlanWeekScreen() {
         <View style={{ gap: 10 }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Recipes from: ${sourceName}. Change`}
+            accessibilityLabel={t('Recipes from: {source}. Change', { source: sourceName })}
             onPress={() => setPickingSource(true)}
             style={styles.sourceRow}
           >
             <View style={{ flex: 1 }}>
-              <Text style={type.small}>Recipes from</Text>
-              <Text style={type.bodyMedium}>{sourceName}</Text>
+              <Line style={type.small}>{t('Recipes from')}</Line>
+              <Line style={type.bodyMedium}>{sourceName}</Line>
             </View>
             <ChevronRight size={16} color={color.borderStrong} />
           </Pressable>
-          {usesPopular && picky && <Text style={type.small}>Popular picks fit your diet and allergies.</Text>}
+          {usesPopular && picky && <Line style={type.small}>{t('Popular picks fit your diet and allergies.')}</Line>}
         </View>
 
         {usesPopular && popular.error && (
           <Text style={[type.small, { fontSize: 14 }]}>
-            {popular.error}{' '}
+            {popular.error}
+            {gap}
             <Text accessibilityRole="button" style={type.link} onPress={popular.reload}>
-              Try again
+              {t('Try again')}
             </Text>
           </Text>
         )}
 
         {shownDays.map((day) => {
           const kcal = dayKcal(day);
+          const weekday = capital(date(parseDay(day), { weekday: 'long' }));
           return (
             <View key={day}>
               <View style={styles.dayHead}>
-                <Display size={20}>
-                  {longDow(parseDay(day))} <Italic>{parseDay(day).getDate()}</Italic>
+                <Display fit size={20}>
+                  {rich(t('{weekday} *{day}*', { weekday, day: parseDay(day).getDate() }), (s) => (
+                    <Italic>{s}</Italic>
+                  ))}
                 </Display>
-                {settings.tracking && kcal > 0 && <Text style={type.small}>{fmt(kcal)} kcal</Text>}
+                {settings.tracking && kcal > 0 && <Line style={type.small}>{t('{n} kcal', { n: fmt(kcal) })}</Line>}
               </View>
               {PLAN_SLOTS.map((slot) => {
                 const item = plan[cellKey(day, slot)];
-                const name = `${SLOT_LABEL[slot]}, ${longDow(parseDay(day))}`;
+                const name = t('{meal}, {day}', { meal: t(SLOT_LABEL[slot]), day: weekday });
                 if (isLocked(day, slot)) {
                   return (
                     <View key={slot} style={styles.row}>
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={styles.slot}>{SLOT_LABEL[slot]} · already planned</Text>
+                        <Line style={styles.slot}>
+                          {t(SLOT_LABEL[slot])} · {t('already planned')}
+                        </Line>
                         <Text style={[styles.title, { color: color.muted }]} numberOfLines={1}>
                           {lockedIn(day, slot)
                             .map((m) => m.title)
@@ -316,17 +333,17 @@ export default function PlanWeekScreen() {
                     <View key={slot} style={styles.row}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Choose a recipe: ${name}`}
+                        accessibilityLabel={t('Choose a recipe: {meal}', { meal: name })}
                         disabled={item === undefined && waiting}
                         onPress={() => choose(day, slot)}
                         style={styles.empty}
                       >
                         {item === undefined && waiting ? (
-                          <Text style={type.small}>Finding {SLOT_LABEL[slot].toLowerCase()}…</Text>
+                          <Line style={type.small}>{FINDING[slot]}</Line>
                         ) : (
                           <>
                             <Plus size={13} />
-                            <Text style={styles.pillText}>Choose {SLOT_LABEL[slot].toLowerCase()}</Text>
+                            <Line style={styles.pillText}>{CHOOSE[slot]}</Line>
                           </>
                         )}
                       </Pressable>
@@ -337,22 +354,22 @@ export default function PlanWeekScreen() {
                   <View key={slot} style={styles.row}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${name}: ${item.title}. Choose another`}
+                      accessibilityLabel={t('{meal}: {title}. Choose another', { meal: name, title: item.title })}
                       onPress={() => choose(day, slot)}
                       style={styles.card}
                     >
                       <RecipeArt imageUri={item.imageUri} tone={item.tone} style={styles.thumb} />
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={styles.slot}>{SLOT_LABEL[slot]}</Text>
+                        <Line style={styles.slot}>{t(SLOT_LABEL[slot])}</Line>
                         <Text style={styles.title} numberOfLines={2}>
                           {item.title}
                         </Text>
-                        {!!item.meta && <Text style={type.small}>{item.meta}</Text>}
+                        {!!item.meta && <Line style={type.small}>{item.meta}</Line>}
                       </View>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Swap ${item.title}`}
+                      accessibilityLabel={t('Swap {title}', { title: item.title })}
                       hitSlop={4}
                       onPress={() => swap(day, slot, item)}
                       style={styles.round}
@@ -361,7 +378,7 @@ export default function PlanWeekScreen() {
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Take out ${item.title}`}
+                      accessibilityLabel={t('Take out {title}', { title: item.title })}
                       hitSlop={4}
                       onPress={() => change(day, slot, null)}
                       style={styles.round}
@@ -380,9 +397,9 @@ export default function PlanWeekScreen() {
         <Text style={[type.small, { textAlign: 'center' }, error ? { color: color.accent } : null]}>
           {error ??
             [
-              settings.tracking && average > 0 ? `About ${fmt(average)} kcal a day` : '',
-              newOnes ? `${plural(newOnes, 'new recipe')}` : '',
-              picks.length ? 'with groceries' : '',
+              settings.tracking && average > 0 ? t('About {n} kcal a day', { n: fmt(average) }) : '',
+              newOnes ? tn(newOnes, '{n} new recipe', '{n} new recipes') : '',
+              picks.length ? t('with groceries') : '',
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -390,10 +407,10 @@ export default function PlanWeekScreen() {
         <PrimaryButton
           label={
             saving
-              ? `Adding ${Math.min(saving.done + 1, saving.total)} of ${saving.total}…`
+              ? t('Adding {n} of {total}…', { n: Math.min(saving.done + 1, saving.total), total: saving.total })
               : picks.length
-                ? `Add ${plural(picks.length, 'meal')} to my plan`
-                : 'Nothing to add yet'
+                ? tn(picks.length, 'Add {n} meal to my plan', 'Add {n} meals to my plan')
+                : t('Nothing to add yet')
           }
           onPress={save}
           disabled={!picks.length || !!saving}
@@ -401,23 +418,25 @@ export default function PlanWeekScreen() {
         />
       </ModalFooter>
 
-      <Sheet visible={pickingSource} onClose={() => setPickingSource(false)} label="Recipes from" flush>
-        <Display size={24}>
-          Recipes <Italic>from</Italic>
+      <Sheet visible={pickingSource} onClose={() => setPickingSource(false)} label={t('Recipes from')} flush>
+        <Display fit size={24}>
+          {rich(t('Recipes *from*'), (s) => (
+            <Italic>{s}</Italic>
+          ))}
         </Display>
         <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) }}>
           {(
             [
               ...(recipes.length
                 ? [
-                    ['mix', 'My recipes + popular', 'Yours first, Discover fills the gaps'],
-                    ['mine', 'Only my recipes', plural(recipes.length, 'recipe')],
-                    ['popular', 'Popular in Discover', 'Something new every day'],
+                    ['mix', t('My recipes + popular'), t('Yours first, Discover fills the gaps')],
+                    ['mine', t('Only my recipes'), tn(recipes.length, '{n} recipe', '{n} recipes')],
+                    ['popular', t('Popular in Discover'), t('Something new every day')],
                   ]
-                : [['mix', 'Popular in Discover', 'Your library is empty for now']]),
+                : [['mix', t('Popular in Discover'), t('Your library is empty for now')]]),
               ...collections
                 .filter((c) => c.recipeCount > 0)
-                .map((c) => [c.id, c.name, `Collection · ${plural(c.recipeCount, 'recipe')}`]),
+                .map((c) => [c.id, c.name, `${t('Collection')} · ${tn(c.recipeCount, '{n} recipe', '{n} recipes')}`]),
             ] as [Source, string, string][]
           ).map(([id, name, about]) => (
             <Pressable
@@ -428,7 +447,7 @@ export default function PlanWeekScreen() {
               style={styles.pickRow}
             >
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={type.bodyMedium}>{name}</Text>
+                <Line style={type.bodyMedium}>{name}</Line>
                 <Text style={type.small}>{about}</Text>
               </View>
               {source === id && <Check size={16} />}

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Dinner Shelf 會使用相機掃描食譜書頁面、你的餐點或條碼。",
+    "NSPhotoLibraryUsageDescription": "當你選擇食譜截圖或封面照片時，Dinner Shelf 會打開你的照片。"
+  }
+}

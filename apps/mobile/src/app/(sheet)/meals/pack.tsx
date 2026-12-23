@@ -10,10 +10,12 @@ import { Camera, Check } from '@/components/icons';
 import { LimitSheet } from '@/components/limit-sheet';
 import { closeModal, ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, Italic, PrimaryButton, Segmented } from '@/components/ui';
+import { rich, t } from '@/i18n';
 import { readLabel, saveProduct } from '@/lib/api';
 import { takePhoto, toUploadJpeg, type PickedImage } from '@/lib/photos';
 import { currentPack } from '@/lib/quick-start';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 type Form = Record<'name' | 'brand' | 'per' | 'kcal' | 'protein' | 'carbs' | 'fat', string> & {
   unit: 'g' | 'ml';
@@ -35,6 +37,8 @@ const empty = (name = ''): Form => ({
   serving: null,
   pack: null,
 });
+const unitName = (unit: Form['unit']) => (unit === 'g' ? t('g') : t('ml'));
+const inUnit = (n: string | number, unit: Form['unit']) => (unit === 'g' ? t('{n} g', { n }) : t('{n} ml', { n }));
 const fromLabel = (l: ProductLabel): Form => ({
   ...l,
   brand: l.brand ?? '',
@@ -102,16 +106,16 @@ export default function PackScreen() {
       } else {
         setProblem(
           res.error === 'unreadable'
-            ? 'We couldn’t read the numbers. Take the nutrition facts again, closer and in good light.'
+            ? t('We couldn’t read the numbers. Take the nutrition facts again, closer and in good light.')
             : res.error === 'offline'
-              ? 'You’re offline. Try again when you’re back.'
+              ? t('You’re offline. Try again when you’re back.')
               : res.error === 'busy'
-                ? 'That’s a lot for one day. Type the numbers in, or try again tomorrow.'
-                : 'Couldn’t read it. Try again, or type the numbers in.',
+                ? t('That’s a lot for one day. Type the numbers in, or try again tomorrow.')
+                : t('Couldn’t read it. Try again, or type the numbers in.'),
         );
       }
     } catch {
-      setProblem('Couldn’t read it. Try again, or type the numbers in.');
+      setProblem(t('Couldn’t read it. Try again, or type the numbers in.'));
     } finally {
       setBusy(false);
     }
@@ -129,14 +133,14 @@ export default function PackScreen() {
       } else {
         setProblem(
           res.error === 'offline'
-            ? 'You’re offline. Save it when you’re back.'
+            ? t('You’re offline. Save it when you’re back.')
             : res.error === 'invalid'
-              ? 'Those numbers don’t add up. Check them against the label.'
-              : 'Couldn’t save it. Try again in a moment.',
+              ? t('Those numbers don’t add up. Check them against the label.')
+              : t('Couldn’t save it. Try again in a moment.'),
         );
       }
     } catch {
-      setProblem('Couldn’t save it. Try again in a moment.');
+      setProblem(t('Couldn’t save it. Try again in a moment.'));
     } finally {
       setBusy(false);
     }
@@ -147,8 +151,8 @@ export default function PackScreen() {
     return (
       <View style={styles.screen}>
         <ModalScroll>
-          <Text style={type.body}>Scan a barcode first.</Text>
-          <PrimaryButton label="Close" onPress={closeModal} />
+          <Line style={type.body}>{t('Scan a barcode first.')}</Line>
+          <PrimaryButton label={t('Close')} onPress={closeModal} />
         </ModalScroll>
         <ModalBar />
       </View>
@@ -160,15 +164,15 @@ export default function PackScreen() {
     unit?: string,
   ) => (
     <View style={{ flex: 1, gap: 6 }}>
-      <Text style={type.small}>{title}</Text>
+      <Line style={type.small}>{title}</Line>
       <View style={styles.input}>
         <TextInput
           value={form?.[key] ?? ''}
-          onChangeText={(t) => edit({ [key]: unit ? t.replace(/[^\d.,]/g, '').slice(0, 6) : t })}
+          onChangeText={(v) => edit({ [key]: unit ? v.replace(/[^\d.,]/g, '').slice(0, 6) : v })}
           keyboardType={unit ? 'decimal-pad' : 'default'}
           selectTextOnFocus={!!unit}
           maxLength={key === 'brand' ? 60 : 120}
-          placeholder={unit ? '0' : key === 'brand' ? 'Optional' : 'What it says on the pack'}
+          placeholder={unit ? '0' : key === 'brand' ? t('Optional') : t('What it says on the pack')}
           placeholderTextColor={color.muted}
           accessibilityLabel={unit ? `${title}, ${unit}` : title}
           style={styles.inputText}
@@ -180,26 +184,28 @@ export default function PackScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ModalBar title={form ? 'Check the numbers' : 'Add this product'} />
+      <ModalBar title={form ? t('Check the numbers') : t('Add this product')} />
       <View style={{ flex: 1 }}>
         <ModalScroll under={foot}>
           {form ? (
             <>
-              <Display size={32}>
-                Same as the <Italic>label?</Italic>
+              <Display size={32} fit>
+                {rich(t('Same as the *label?*'), (s) => (
+                  <Italic>{s}</Italic>
+                ))}
               </Display>
               {facts && <Image source={{ uri: facts.uri }} style={styles.proof} contentFit="contain" />}
-              {field('name', 'Name')}
-              {field('brand', 'Brand')}
+              {field('name', t('Name'))}
+              {field('brand', t('Brand'))}
               <View style={{ gap: 10 }}>
                 <View style={styles.pair}>
-                  {field('per', 'Numbers are for', form.unit)}
+                  {field('per', t('Numbers are for'), unitName(form.unit))}
                   <View style={{ flex: 1 }}>
                     <Segmented
-                      label="Unit"
+                      label={t('Unit')}
                       options={[
-                        ['g', 'g'],
-                        ['ml', 'ml'],
+                        ['g', unitName('g')],
+                        ['ml', unitName('ml')],
                       ]}
                       value={form.unit}
                       onChange={(unit) => edit({ unit })}
@@ -207,46 +213,59 @@ export default function PackScreen() {
                   </View>
                 </View>
                 <Text style={type.small}>
-                  100 {form.unit}, or the weight of one serving, whichever column you copy.
+                  {t('{amount}, or the weight of one serving, whichever column you copy.', {
+                    amount: inUnit(100, form.unit),
+                  })}
                 </Text>
               </View>
               <View style={styles.pair}>
-                {field('kcal', 'Calories', 'kcal')}
-                {field('protein', 'Protein', 'g')}
+                {field('kcal', t('Calories'), t('kcal'))}
+                {field('protein', t('Protein'), t('g'))}
               </View>
               <View style={styles.pair}>
-                {field('carbs', 'Carbs', 'g')}
-                {field('fat', 'Fat', 'g')}
+                {field('carbs', t('Carbs'), t('g'))}
+                {field('fat', t('Fat'), t('g'))}
               </View>
               {filled && !possible && !problem && (
                 <Text style={[type.small, { color: color.accent }]}>
-                  Those numbers don’t add up for {form.per} {form.unit}. Check them against the label.
+                  {t('Those numbers don’t add up for {amount}. Check them against the label.', {
+                    amount: inUnit(form.per, form.unit),
+                  })}
                 </Text>
               )}
             </>
           ) : (
             <>
               <View style={{ gap: 8 }}>
-                <Display size={32}>
-                  Two photos and it’s <Italic>in</Italic>
+                <Display size={32} fit>
+                  {rich(t('Two photos and it’s *in*'), (s) => (
+                    <Italic>{s}</Italic>
+                  ))}
                 </Display>
                 <Text style={[type.body, { color: color.body, lineHeight: 22 }]}>
-                  We copy the name and the numbers, you check them, and the next scan finds this pack.
+                  {t('We copy the name and the numbers, you check them, and the next scan finds this pack.')}
                 </Text>
               </View>
               <View style={styles.pair}>
-                <Shot title="Front of the pack" note="For the name" photo={front} disabled={busy} onTake={setFront} />
                 <Shot
-                  title="Nutrition facts"
-                  note="Close, all in view"
+                  title={t('Front of the pack')}
+                  note={t('For the name')}
+                  photo={front}
+                  disabled={busy}
+                  onTake={setFront}
+                />
+                <Shot
+                  title={t('Nutrition facts')}
+                  note={t('Close, all in view')}
                   photo={facts}
                   disabled={busy}
                   onTake={setFacts}
                 />
               </View>
               <Text style={type.small}>
-                Reading the photos is one AI use. Typing the numbers in is free. What’s read from the label also helps
-                others who scan this pack; the photos aren’t kept.
+                {t(
+                  'Reading the photos is one AI use. Typing the numbers in is free. What’s read from the label also helps others who scan this pack; the photos aren’t kept.',
+                )}
               </Text>
             </>
           )}
@@ -260,7 +279,7 @@ export default function PackScreen() {
           {form ? (
             <>
               <PrimaryButton
-                label={busy ? 'Saving…' : 'Save product'}
+                label={busy ? t('Saving…') : t('Save product')}
                 disabled={!possible || busy}
                 style={(!possible || busy) && { opacity: 0.4 }}
                 onPress={save}
@@ -275,14 +294,14 @@ export default function PackScreen() {
                   }}
                   style={{ alignSelf: 'center' }}
                 >
-                  <Text style={type.link}>{read ? 'Take the photos again' : 'Take photos instead'}</Text>
+                  <Line style={type.link}>{read ? t('Take the photos again') : t('Take photos instead')}</Line>
                 </Pressable>
               )}
             </>
           ) : (
             <>
               <PrimaryButton
-                label={busy ? 'Reading the label…' : 'Read the label'}
+                label={busy ? t('Reading the label…') : t('Read the label')}
                 icon={busy ? <ActivityIndicator color={color.onInk} /> : undefined}
                 disabled={!facts || busy}
                 style={!facts && { opacity: 0.4 }}
@@ -298,7 +317,7 @@ export default function PackScreen() {
                 }}
                 style={{ alignSelf: 'center' }}
               >
-                <Text style={type.link}>Type the numbers in</Text>
+                <Line style={type.link}>{t('Type the numbers in')}</Line>
               </Pressable>
             </>
           )}
@@ -331,7 +350,7 @@ function Shot({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={photo ? `${title}, taken. Take it again` : `Photograph: ${title}`}
+      accessibilityLabel={photo ? t('{title}, taken. Take it again', { title }) : t('Photograph: {title}', { title })}
       disabled={disabled}
       onPress={() => takePhoto().then((p) => p && onTake(p))}
       style={({ pressed }) => [styles.shot, pressed && { opacity: 0.7 }]}
@@ -346,7 +365,7 @@ function Shot({
       ) : (
         <>
           <Camera size={24} />
-          <Text style={[type.bodyMedium, { textAlign: 'center' }]}>{title}</Text>
+          <Line style={[type.bodyMedium, { textAlign: 'center' }]}>{title}</Line>
           <Text style={[type.small, { textAlign: 'center' }]}>{note}</Text>
         </>
       )}

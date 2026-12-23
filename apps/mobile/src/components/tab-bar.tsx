@@ -30,31 +30,43 @@ import { addManualItem } from '@/db/groceries';
 import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings, saveSettings, setWater } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
+import { t, tn } from '@/i18n';
 import { handOver, localIntent, useAskMessages } from '@/lib/ask';
 import { searchText } from '@/lib/library-search';
 import { pickPhoto, takePhoto, type PickedImage } from '@/lib/photos';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { openScan } from '@/lib/quick-start';
 import { color, font, type } from '@/theme';
+import { Line } from './line';
 
 /** The + with its quick-log menu, put away while the field does its jobs. */
 const SHOW_QUICK_LOG = false;
 
 const TABS: Record<string, { label: string; icon: SFSymbol; on: SFSymbol; fallback: (c: string) => ReactNode }> = {
   index: {
-    label: 'Library',
+    label: t('Library'),
     icon: 'books.vertical',
     on: 'books.vertical.fill',
     fallback: (c) => <Books size={21} color={c} />,
   },
-  discover: { label: 'Discover', icon: 'safari', on: 'safari.fill', fallback: (c) => <Compass size={21} color={c} /> },
+  discover: {
+    label: t('Discover'),
+    icon: 'safari',
+    on: 'safari.fill',
+    fallback: (c) => <Compass size={21} color={c} />,
+  },
   meals: {
-    label: 'Meals',
+    label: t('Meals'),
     icon: 'fork.knife',
     on: 'fork.knife',
     fallback: (c) => <ForkKnife size={21} color={c} />,
   },
-  groceries: { label: 'Groceries', icon: 'basket', on: 'basket.fill', fallback: (c) => <Basket size={21} color={c} /> },
+  groceries: {
+    label: t('Groceries'),
+    icon: 'basket',
+    on: 'basket.fill',
+    fallback: (c) => <Basket size={21} color={c} />,
+  },
 };
 
 const FIELD = 52;
@@ -153,10 +165,10 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   };
   const addPhoto = () => {
     const use = (p: PickedImage | null) => p && ask(text.trim(), p);
-    Alert.alert('Add a photo', 'Your plate to count it, or a recipe to save it.', [
-      { text: 'Take photo', onPress: () => takePhoto().then(use) },
-      { text: 'Choose from library', onPress: () => pickPhoto().then(use) },
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Add a photo'), t('Your plate to count it, or a recipe to save it.'), [
+      { text: t('Take photo'), onPress: () => takePhoto().then(use) },
+      { text: t('Choose from library'), onPress: () => pickPhoto().then(use) },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   };
   const addItem = async (typed = item) => {
@@ -228,7 +240,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
 
       {typing && asks && (
         <Pressable
-          accessibilityLabel="Close"
+          accessibilityLabel={t('Close')}
           style={[StyleSheet.absoluteFill, styles.veil]}
           onPress={Keyboard.dismiss}
         />
@@ -241,17 +253,18 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         {undo && !typing && (
           <Glass style={styles.toast}>
             <Drop size={18} />
-            <Text accessibilityRole="alert" style={styles.toastText} numberOfLines={1}>
-              {undo.glasses === 1 ? 'Glass added' : `${undo.glasses} glasses added`} · {glasses} of {goal}
-            </Text>
+            <Line accessibilityRole="alert" style={styles.toastText}>
+              {tn(undo.glasses, 'Glass added', '{n} glasses added')} ·{' '}
+              {t('{n} of {total}', { n: glasses, total: goal })}
+            </Line>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Undo the water"
+              accessibilityLabel={t('Undo the water')}
               hitSlop={8}
               onPress={undoWater}
               style={styles.toastUndo}
             >
-              <Text style={styles.toastUndoText}>Undo</Text>
+              <Line style={styles.toastUndoText}>{t('Undo')}</Line>
             </Pressable>
           </Glass>
         )}
@@ -272,12 +285,12 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           <Glass style={styles.fieldGlass}>
             <Pressable
               accessibilityRole="search"
-              accessibilityLabel="Search Discover"
+              accessibilityLabel={t('Search Discover')}
               onPress={() => router.push('/discover/search')}
               style={[styles.field, { paddingLeft: 18 }]}
             >
               <Search size={18} />
-              <Text style={[type.body, { color: color.muted, flex: 1 }]}>Recipes, ingredients, creators</Text>
+              <Line style={[type.body, { color: color.muted, flex: 1 }]}>{t('Recipes, ingredients, creators')}</Line>
             </Pressable>
           </Glass>
         ) : (
@@ -285,7 +298,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             <View style={styles.field}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={asks ? 'Add a photo' : 'Add an item'}
+                accessibilityLabel={asks ? t('Add a photo') : t('Add an item')}
                 onPress={() => void (asks ? addPhoto() : addItem())}
                 style={styles.lead}
               >
@@ -300,10 +313,10 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
                 onBlur={() => setTyping(false)}
                 onSubmitEditing={(e) => void (asks ? send : addItem)(e.nativeEvent.text)}
                 submitBehavior="submit"
-                placeholder={asks ? 'Ask anything' : 'Add an item'}
+                placeholder={asks ? t('Ask anything') : t('Add an item')}
                 placeholderTextColor={color.muted}
                 accessibilityLabel={
-                  asks ? 'Ask anything: find a recipe, log food or water, plan the week' : 'Add an item'
+                  asks ? t('Ask anything: find a recipe, log food or water, plan the week') : t('Add an item')
                 }
                 returnKeyType={asks ? 'send' : 'done'}
                 maxLength={asks ? 2000 : 120}
@@ -312,7 +325,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
               {!!(asks ? text : item).trim() && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={asks ? 'Send' : 'Add'}
+                  accessibilityLabel={asks ? t('Send') : t('Add')}
                   onPress={() => void (asks ? send() : addItem())}
                   style={styles.send}
                 >
@@ -374,45 +387,50 @@ function AskPanel({
                 )
               }
               title={r.title}
-              note="In your library"
+              note={t('In your library')}
               onPress={go(() => router.push(`/recipe/${r.id}`))}
             />
           ))}
           <Row
             icon={<Search size={18} />}
-            title={`Search Discover for “${text}”`}
+            title={t('Search Discover for “{q}”', { q: text })}
             onPress={go(() => router.push({ pathname: '/discover/search', params: { q: text } }))}
           />
         </>
       ) : (
         <>
           {chatting && (
-            <Row icon={<ArrowUp size={18} />} title="Back to your chat" onPress={go(() => router.push('/ask'))} />
+            <Row icon={<ArrowUp size={18} />} title={t('Back to your chat')} onPress={go(() => router.push('/ask'))} />
           )}
           {/* The nearer the thumb, the more often it's used. */}
           <Row
             icon={<Link size={20} />}
-            title="Save a recipe"
-            note="A link, screenshots or your own"
+            title={t('Save a recipe')}
+            note={t('A link, screenshots or your own')}
             onPress={go(() => router.push('/import'))}
           />
           <Row
             icon={<Drop size={20} />}
-            title="A glass of water"
-            note={`${glasses} of ${goal} today`}
+            title={t('A glass of water')}
+            note={t('{n} of {total} today', { n: glasses, total: goal })}
             onPress={onWater}
           />
           <Row
             icon={<ForkKnife size={20} />}
-            title="Plan my week"
-            note="Recipes for you, groceries too"
+            title={t('Plan my week')}
+            note={t('Recipes for you, groceries too')}
             onPress={go(() => router.push('/meals/plan'))}
           />
-          <Row icon={<Camera size={20} />} title="Snap a meal" note="Counted from a photo" onPress={onPhoto} />
+          <Row
+            icon={<Camera size={20} />}
+            title={t('Snap a meal')}
+            note={t('Counted from a photo')}
+            onPress={onPhoto}
+          />
           <Row
             icon={<Barcode size={20} />}
-            title="Scan a barcode"
-            note="Calories from the pack, free"
+            title={t('Scan a barcode')}
+            note={t('Calories from the pack, free')}
             onPress={go(() => openScan())}
           />
         </>
@@ -433,7 +451,7 @@ function Row({ icon, title, note, onPress }: { icon: ReactNode; title: string; n
         <Text style={type.bodyMedium} numberOfLines={1}>
           {title}
         </Text>
-        {!!note && <Text style={type.small}>{note}</Text>}
+        {!!note && <Line style={type.small}>{note}</Line>}
       </View>
       <ChevronRight size={14} color={color.borderStrong} />
     </Pressable>

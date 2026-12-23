@@ -5,6 +5,7 @@ import type { RecipeDraft } from '@dinnershelf/shared';
 
 import { addRecipeToGroceries } from '@/db/groceries';
 import { createCollection, getRecipe, insertRecipe, listCollections, listRecipes } from '@/db/repo';
+import { lang } from '@/i18n';
 
 import { API_URL } from './api';
 import { publishImport } from './discover';
@@ -43,6 +44,7 @@ export async function writeShareConfig(db: SQLiteDatabase) {
     token,
     deviceId,
     collections: collections.map((c) => ({ id: c.id, name: c.name, tone: c.tone })),
+    lang,
     savedUrls: recipes.flatMap((r) => (r.source.url ? [r.source.url] : [])),
   };
   await new File(folder, 'config.json').write(JSON.stringify(config));
@@ -79,7 +81,12 @@ export async function ingestShareInbox(db: SQLiteDatabase): Promise<number> {
       } else if ('pendingJob' in item) {
         const p = item.pendingJob;
         const known = new Set((await listCollections(db)).map((c) => c.id));
-        await rememberJob(db, p.jobId ?? localJobId(), p.url, p.collectionIds.filter((id) => known.has(id)));
+        await rememberJob(
+          db,
+          p.jobId ?? localJobId(),
+          p.url,
+          p.collectionIds.filter((id) => known.has(id)),
+        );
       } else if (!(await getRecipe(db, item.id))) {
         const existing = new Set((await listCollections(db)).map((c) => c.id));
         for (const c of item.newCollections) {

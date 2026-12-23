@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Dinner Shelf usa la cámara para escanear una página de un libro de cocina, tu comida o un código de barras.",
+    "NSPhotoLibraryUsageDescription": "Dinner Shelf abre tus fotos cuando eliges capturas de una receta o una foto de portada."
+  }
+}

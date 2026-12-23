@@ -22,7 +22,7 @@ export function searchText(recipes: Recipe[], collections: Collection[], query: 
   for (const r of recipes) {
     const title = norm(r.title);
     const rest = [
-      ...r.ingredients.map((i) => norm(i.name)),
+      ...r.ingredients.map((i) => norm(i.en ? `${i.name} ${i.en}` : i.name)),
       norm(r.source.author ?? ''),
       ...r.collectionIds.map((id) => names.get(id) ?? ''),
     ].join(' | ');

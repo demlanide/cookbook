@@ -17,23 +17,30 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
 import { color, font, type } from '@/theme';
+
+import { Line } from './line';
 
 /** Bodoni display title. Wrap the emphasised words in <Italic>. */
 export function Display({
   size,
   italic,
+  fit,
   children,
   style,
 }: {
   size: number;
   italic?: boolean;
+  /** One line, with smaller letters when the words are too long for it. */
+  fit?: boolean;
   children: ReactNode;
   style?: StyleProp<TextStyle>;
 }) {
   return (
     <Text
       accessibilityRole="header"
+      {...(fit && { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.5 })}
       style={[
         {
           fontFamily: italic ? font.displayItalic : font.display,
@@ -57,7 +64,7 @@ export function Italic({ children }: { children: ReactNode }) {
 }
 
 export function Eyebrow({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text style={[type.eyebrow, style]}>{children}</Text>;
+  return <Line style={[type.eyebrow, style]}>{children}</Line>;
 }
 
 type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
@@ -80,7 +87,7 @@ export function PrimaryButton({ label, icon, style, tone = 'ink', ...rest }: But
       {...rest}
     >
       {icon}
-      <Text style={styles.primaryLabel}>{label}</Text>
+      <Line style={styles.primaryLabel}>{label}</Line>
     </Pressable>
   );
 }
@@ -94,7 +101,7 @@ export function SecondaryButton({ label, icon, style, ...rest }: ButtonProps) {
       {...rest}
     >
       {icon}
-      <Text style={styles.secondaryLabel}>{label}</Text>
+      <Line style={styles.secondaryLabel}>{label}</Line>
     </Pressable>
   );
 }
@@ -229,7 +236,7 @@ export function Sheet({
     >
       <View style={styles.sheetRoot}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: shown }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Close')} />
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
@@ -269,9 +276,9 @@ export function Chip({
         selected && styles.chipOn,
       ]}
     >
-      <Text style={[styles.chipLabel, { fontSize: size >= 44 ? 14 : 13 }, selected && { color: color.onTonal }]}>
+      <Line style={[styles.chipLabel, { fontSize: size >= 44 ? 14 : 13 }, selected && { color: color.onTonal }]}>
         {label}
-      </Text>
+      </Line>
     </Pressable>
   );
 }
@@ -344,6 +351,8 @@ export function Segmented<T extends string>({
                 },
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
             >
               {text}
             </Animated.Text>
@@ -379,9 +388,9 @@ export function Stepper({
       <Pressable accessibilityRole="button" accessibilityLabel={lessLabel} onPress={onLess} style={btn}>
         <Text style={styles.stepSign}>−</Text>
       </Pressable>
-      <Text accessibilityLiveRegion="polite" style={styles.stepValue}>
+      <Line accessibilityLiveRegion="polite" style={styles.stepValue}>
         {value}
-      </Text>
+      </Line>
       <Pressable accessibilityRole="button" accessibilityLabel={moreLabel} onPress={onMore} style={btn}>
         <Text style={styles.stepSign}>+</Text>
       </Pressable>
@@ -404,7 +413,7 @@ export function SwitchRow({
   return (
     <View style={styles.switchRow}>
       <View style={{ flex: 1, gap: 1 }}>
-        <Text style={type.bodyMedium}>{title}</Text>
+        <Line style={type.bodyMedium}>{title}</Line>
         {note ? <Text style={type.small}>{note}</Text> : null}
       </View>
       <Switch

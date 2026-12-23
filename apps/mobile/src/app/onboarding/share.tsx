@@ -5,7 +5,9 @@ import { Image, Platform, Text, View } from 'react-native';
 import { NumberedList, OnboardingStep } from '@/components/onboarding';
 import { Display, Italic } from '@/components/ui';
 import { saveSettings } from '@/db/settings';
+import { rich, t } from '@/i18n';
 import { color, font, type } from '@/theme';
+import { Line } from '@/components/line';
 
 /** Android's Share menu lists apps, not actions, and has no Edit step. */
 const ANDROID = Platform.OS === 'android';
@@ -19,7 +21,7 @@ export default function ShareHowToScreen() {
     <OnboardingStep
       step={3}
       editing={editing}
-      action={editing ? 'Done' : 'Go to my library'}
+      action={editing ? t('Done') : t('Go to my library')}
       onAction={async () => {
         if (editing) return router.back();
         await saveSettings(db, { onboarded: true });
@@ -27,7 +29,9 @@ export default function ShareHowToScreen() {
       }}
     >
       <Display size={36}>
-        Save from any app <Italic>in two taps</Italic>
+        {rich(t('Save from any app *in two taps*'), (s) => (
+          <Italic>{s}</Italic>
+        ))}
       </Display>
 
       <View
@@ -35,21 +39,21 @@ export default function ShareHowToScreen() {
         importantForAccessibility="no-hide-descendants"
         style={{ padding: 16, borderRadius: 24, backgroundColor: color.surface, gap: 12 }}
       >
-        <Text style={type.small}>The Share menu in any app</Text>
+        <Line style={type.small}>{t('The Share menu in any app')}</Line>
         <View style={{ flexDirection: 'row', gap: 14 }}>
-          {(ANDROID ? ['Messages', 'Gmail'] : ['Messages', 'Mail']).map((n) => (
-            <ShareTile key={n} label={n} />
+          {[t('Messages'), ANDROID ? 'Gmail' : t('Mail')].map((n, i) => (
+            <ShareTile key={i} label={n} />
           ))}
           <View style={{ alignItems: 'center', gap: 6, width: 64 }}>
             <Image
               source={require('../../../assets/images/icon.png')}
               style={{ width: 56, height: 56, borderRadius: 14, borderWidth: 2, borderColor: color.accent }}
             />
-            <Text style={{ fontFamily: font.semibold, fontSize: 11, color: color.ink, textAlign: 'center' }}>
-              {ANDROID ? 'Dinner Shelf' : 'Save to Dinner Shelf'}
-            </Text>
+            <Line style={{ fontFamily: font.semibold, fontSize: 11, color: color.ink, textAlign: 'center' }}>
+              {ANDROID ? 'Dinner Shelf' : t('Save to Dinner Shelf')}
+            </Line>
           </View>
-          {!ANDROID && <ShareTile label="More" dots />}
+          {!ANDROID && <ShareTile label={t('More')} dots />}
         </View>
       </View>
 
@@ -58,14 +62,14 @@ export default function ShareHowToScreen() {
         items={
           ANDROID
             ? [
-                'On a recipe video or page, tap Share',
-                'Pick Dinner Shelf. Not in the first row? Scroll the list of apps',
-                'The recipe opens in Dinner Shelf to save. Screenshots work the same way',
+                t('On a recipe video or page, tap Share'),
+                t('Pick Dinner Shelf. Not in the first row? Scroll the list of apps'),
+                t('The recipe opens in Dinner Shelf to save. Screenshots work the same way'),
               ]
             : [
-                'On a recipe video or page, tap Share',
-                'No Save to Dinner Shelf in the row? Tap More, then Edit, and turn it on',
-                'Tap Save to Dinner Shelf. Screenshots work the same way',
+                t('On a recipe video or page, tap Share'),
+                t('No Save to Dinner Shelf in the row? Tap More, then Edit, and turn it on'),
+                t('Tap Save to Dinner Shelf. Screenshots work the same way'),
               ]
         }
       />
@@ -88,7 +92,7 @@ function ShareTile({ label, dots }: { label: string; dots?: boolean }) {
       >
         {dots && <Text style={{ fontSize: 18, color: color.muted }}>···</Text>}
       </View>
-      <Text style={{ fontFamily: font.body, fontSize: 11, color: color.ink }}>{label}</Text>
+      <Line style={{ fontFamily: font.body, fontSize: 11, color: color.ink }}>{label}</Line>
     </View>
   );
 }

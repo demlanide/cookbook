@@ -47,6 +47,34 @@ describe('assistant', () => {
     expect(a.food).toMatchObject({ daysAgo: 0, items: [{ kcal: 144, fat: 0 }] });
   });
 
+  it('searches for the food, not for "quick" or "easy"', () => {
+    const search = (q: string) => cleanAnswer({ ...EMPTY, search: q }).search;
+    expect(search('chicken quick')).toBe('chicken');
+    expect(search('Easy healthy soup recipes')).toBe('soup');
+    // Nothing else to go by: better these words than no search at all.
+    expect(search('quick recipes')).toBe('quick recipes');
+    expect(search('breakfast')).toBe('breakfast');
+  });
+
+  it('leaves "to taste" to the missing amount', () => {
+    const { recipe } = cleanAnswer({
+      ...EMPTY,
+      recipe: {
+        title: 'Pasta',
+        servings: 1,
+        totalMinutes: 15,
+        ingredients: [
+          { name: 'spaghetti', quantity: 90, unit: 'g' },
+          { name: 'salt', quantity: null, unit: 'to taste' },
+        ],
+        steps: [{ text: 'Cook.', timerSeconds: null }],
+        perServing: { kcal: 1, protein: 1, carbs: 1, fat: 1 },
+      },
+    });
+    expect(recipe?.ingredients.map((i) => i.unit)).toEqual(['g', '']);
+    expect(recipe?.source.author).toBe('Written by AI');
+  });
+
   it('answers count as AI uses; failures and bad requests do not', async () => {
     let fail = true;
     let search: string | null = 'chicken';

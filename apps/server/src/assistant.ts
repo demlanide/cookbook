@@ -52,7 +52,7 @@ Work out what they want and fill only the fields it needs; leave the rest null, 
   and fat in grams (USDA-style values, cooking fat and sauces included). No amount given: assume a typical serving and
   say it in portion. title: 1-4 words. slot only when they name the meal. daysAgo: 0 today, 1 yesterday.
 - water: glasses (250 ml) of plain water they drank. Other drinks are food.
-- groceries: things to buy, each a short name with its amount. Only when they ask to add to the list.
+- groceries: things to buy, each a short name, with an amount only if they gave one ("milk", "2 lemons"). Only when they ask to add to the list.
 - recipe: they ask you to create, write or invent a recipe, or show a photo of a written recipe. Complete and cookable;
   quantity is a number for the given servings, null for "to taste"; unit like "g", "tbsp", "cup", "" when countable.
   timerSeconds only for steps with a wait. Never use what the person avoids.
@@ -106,11 +106,11 @@ export async function askAssistant(input: AssistantInput): Promise<AssistantAnsw
     messages,
   });
   if (response.stop_reason === 'refusal' || !response.parsed_output) throw new Error('No answer');
-  return cleanAnswer(response.parsed_output);
+  return cleanAnswer(response.parsed_output, input.images.length > 0);
 }
 
 /** Drops empty or impossible parts, so the app only ever acts on something real. */
-export function cleanAnswer(a: z.infer<typeof Answer>): AssistantAnswer {
+export function cleanAnswer(a: z.infer<typeof Answer>, fromPhoto = false): AssistantAnswer {
   const whole = (x: number, min: number, max: number) =>
     Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x))) : min;
   const estimate = a.food ? cleanEstimate({ isFood: true, title: a.food.title, items: a.food.items }) : null;
@@ -123,20 +123,29 @@ export function cleanAnswer(a: z.infer<typeof Answer>): AssistantAnswer {
       .map((g) => g.trim().slice(0, 120))
       .filter(Boolean)
       .slice(0, 40),
-    recipe: a.recipe ? toDraft(a.recipe) : null,
-    search: a.search?.trim().slice(0, 60) || null,
+    recipe: a.recipe ? toDraft(a.recipe, fromPhoto) : null,
+    // Every word has to match a recipe, and these are never in one: the prompt asks to leave them out, not always heard.
+    search:
+      a.search
+        ?.replace(/\b(quick|easy|healthy|simple|fast|recipes?|ideas?)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 60) ||
+      a.search?.trim().slice(0, 60) ||
+      null,
     planWeek: a.planWeek,
     showDay: a.showDay,
   };
 }
 
-function toDraft(r: NonNullable<z.infer<typeof Answer>['recipe']>): RecipeDraft | null {
+function toDraft(r: NonNullable<z.infer<typeof Answer>['recipe']>, fromPhoto: boolean): RecipeDraft | null {
   const ingredients = r.ingredients
     .filter((i) => i.name.trim())
     .map((i) => ({
       name: i.name.trim(),
       quantity: i.quantity && i.quantity > 0 ? i.quantity : null,
-      unit: i.unit.trim(),
+      // Said by the missing amount already.
+      unit: /^(to taste|as needed|none)$/i.test(i.unit.trim()) ? '' : i.unit.trim(),
     }));
   const steps = r.steps
     .filter((s) => s.text.trim())
@@ -150,7 +159,8 @@ function toDraft(r: NonNullable<z.infer<typeof Answer>['recipe']>): RecipeDraft 
   const p = r.perServing;
   return {
     title: r.title.trim(),
-    source: { platform: 'manual', url: null, author: null },
+    // Kept with the recipe once saved, so nobody takes it for one a person has cooked.
+    source: { platform: 'manual', url: null, author: fromPhoto ? 'AI, from your photo' : 'Written by AI' },
     totalMinutes: n(r.totalMinutes) || null,
     servings: n(r.servings) || 2,
     ingredients,

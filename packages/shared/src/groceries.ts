@@ -53,14 +53,121 @@ function singular(w: string): string {
   return w;
 }
 
-/** Merge key: "Garlic cloves" and "garlic clove" are the same item. */
+// ---------- One food, many names ----------
+
+const HERBS =
+  'thyme|rosemary|parsley|cilantro|coriander|basil|thai basil|mint|dill|sage|oregano|tarragon|marjoram|chives|lemongrass';
+
+/**
+ * Names that count a piece of something you buy whole: the food, and what the amount then counts.
+ * "2 garlic cloves" is garlic, 2 cloves; "2 tbsp lemon juice" is a lemon, 2 tbsp juice.
+ * `unit` replaces an empty unit; `note` goes after whatever the unit is.
+ */
+const PIECES: { test: RegExp; food: string; unit?: string; note?: string }[] = [
+  { test: /^garlic cloves?$|^cloves? (?:of )?garlic$/, food: 'garlic', unit: 'cloves' },
+  { test: /^(?:whole )?garlic (?:heads?|bulbs?)$|^(?:heads?|bulbs?) (?:of )?garlic$/, food: 'garlic', unit: 'heads' },
+  {
+    test: /^celery (?:stalks?|ribs?|sticks?)$|^(?:stalks?|ribs?|sticks?) (?:of )?celery$/,
+    food: 'celery',
+    unit: 'stalks',
+  },
+  {
+    test: /^(scallion|green onion|spring onion|lemongrass)s? (?:stalks?|whites?|greens?|tops)$/,
+    food: '$1',
+    unit: 'stalks',
+  },
+  { test: new RegExp(`^(${HERBS}) sprigs?$|^sprigs? (?:of )?(${HERBS})$`), food: '$1$2', unit: 'sprigs' },
+  { test: new RegExp(`^(${HERBS}) leaves$|^(${HERBS}) leaf$`), food: '$1$2', unit: 'leaves' },
+  { test: new RegExp(`^(${HERBS}) (?:stems?|stalks?)$|^bunch (?:of )?(${HERBS})$`), food: '$1$2' },
+  { test: /^(?:(?:piece|knob|thumb) (?:of )?)?ginger(?: root)?$/, food: 'ginger' },
+  {
+    test: /^(?:squeezed )?(lemon|lime|orange) juice$|^juice of (?:\d+ )?(lemon|lime|orange)s?$/,
+    food: '$1$2s',
+    note: 'juice',
+  },
+  {
+    test: /^(lemon|lime|orange) (?:zest|peel|rind)$|^zest of (?:\d+ )?(lemon|lime|orange)s?$/,
+    food: '$1$2s',
+    note: 'zest',
+  },
+  { test: /^(lemon|lime|orange) wedges?$/, food: '$1s', unit: 'wedges' },
+  { test: /^(lemon|lime|orange) slices?$/, food: '$1s', unit: 'slices' },
+  { test: /^egg yolks?$/, food: 'eggs', unit: 'yolks' },
+  { test: /^egg whites?$/, food: 'eggs', unit: 'whites' },
+  { test: /^whole eggs?$/, food: 'eggs' },
+];
+
+/** Different words for the same thing in the shop, by merge key. */
+const SAME: Record<string, string> = {
+  'green onion': 'scallion',
+  'spring onion': 'scallion',
+  coriander: 'cilantro',
+  courgette: 'zucchini',
+  aubergine: 'eggplant',
+  prawn: 'shrimp',
+  rocket: 'arugula',
+  capsicum: 'bell pepper',
+  'garbanzo bean': 'chickpea',
+  'yellow onion': 'onion',
+  'brown onion': 'onion',
+  'white sugar': 'sugar',
+  'granulated sugar': 'sugar',
+  'icing sugar': 'powdered sugar',
+  "confectioners' sugar": 'powdered sugar',
+  'confectioners sugar': 'powdered sugar',
+  "confectioner's sugar": 'powdered sugar',
+  'all purpose flour': 'flour',
+  'plain flour': 'flour',
+  'ap flour': 'flour',
+  'unsalted butter': 'butter',
+  'cold butter': 'butter',
+  'cold unsalted butter': 'butter',
+  'extra virgin olive oil': 'olive oil',
+  'heavy whipping cream': 'heavy cream',
+  'double cream': 'heavy cream',
+  cornflour: 'cornstarch',
+  'corn starch': 'cornstarch',
+  'bicarbonate of soda': 'baking soda',
+  'pure vanilla extract': 'vanilla extract',
+  'chili flake': 'red pepper flake',
+  'red chili flake': 'red pepper flake',
+  'parmesan reggiano': 'parmesan',
+  'parmigiano reggiano': 'parmesan',
+  parmigiano: 'parmesan',
+};
+
+const MEATS = 'beef|pork|lamb|turkey|chicken|veal';
+
+/** What to buy for an ingredient, and what its amount counts. */
+function shopFor(name: string): { food: string; key: string; unit?: string; note?: string } {
+  // "Minced" is dropped as prep, but minced beef is another thing than beef.
+  const meat = name.match(new RegExp(`\\bminced (${MEATS})\\b|\\b(${MEATS}) mince\\b`, 'i'));
+  let food = meat ? `ground ${(meat[1] ?? meat[2]).toLowerCase()}` : groceryName(name);
+  let piece: (typeof PIECES)[number] | undefined;
+  if ((piece = PIECES.find((p) => p.test.test(food)))) food = food.replace(piece.test, piece.food);
+  const key = food
+    .replace(/-/g, ' ')
+    .replace(/yogh?ourt|yoghurt/g, 'yogurt')
+    .replace(/\bchil(?:l?ies|lis?|es?|is)\b/g, 'chili')
+    .replace(/ broth$/, ' stock')
+    .replace(/^(parmesan|cheddar|mozzarella|feta|ricotta|halloumi|gruyere|monterey jack|mascarpone) cheese$/, '$1')
+    .replace(/^ground (cinnamon|nutmeg|cumin|turmeric|allspice|cardamom)$/, '$1')
+    .split(' ')
+    .filter(Boolean)
+    .map(singular)
+    .join(' ');
+  return { food, key: SAME[key] ?? key, unit: piece?.unit, note: piece?.note };
+}
+
+/** Merge key: "Garlic cloves", "minced garlic" and "clove of garlic" are all garlic. */
 export function groceryKey(name: string): string {
-  return groceryName(name).split(' ').map(singular).join(' ');
+  return shopFor(name).key;
 }
 
 export function isStaple(name: string, staples: string[]): boolean {
   const n = groceryName(name);
-  return STAPLES.some((s) => staples.includes(s.label) && s.test.test(n));
+  const { food } = shopFor(name);
+  return STAPLES.some((s) => staples.includes(s.label) && (s.test.test(n) || s.test.test(food)));
 }
 
 const AISLE_RULES: [Aisle, RegExp][] = [
@@ -117,6 +224,19 @@ function unitInfo(u: string): UnitInfo | null {
 
 type Part = { amount: number; unit: string };
 
+/** Things amounts are counted in, so one clove and two make "3 cloves". */
+const COUNTED: Record<string, string> = {
+  leaf: 'leaves',
+  bunch: 'bunches',
+  pinch: 'pinches',
+  dash: 'dashes',
+  ...Object.fromEntries(
+    'clove head stalk sprig wedge slice yolk white can jar piece stick rib strip sheet handful bottle bag packet package'
+      .split(' ')
+      .map((w) => [w, `${w}s`]),
+  ),
+};
+
 const decimal = (x: number) => (x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10));
 
 /** Adds up amounts of one item. Same units add directly; mixed units convert to one. */
@@ -156,8 +276,10 @@ export function sumAmounts(parts: Part[]): string {
       else out.push(`${formatQuantity(tsp)} tsp`);
     } else out.push(base >= 1000 ? `${decimal(base / 1000)} l` : `${decimal(base)} ml`);
   }
-  for (const c of counts.values())
-    out.push(c.unit ? `${formatQuantity(c.amount)} ${c.unit}` : formatQuantity(c.amount));
+  for (const [key, c] of counts) {
+    const label = COUNTED[key] ? (c.amount > 1 ? COUNTED[key] : key) : c.unit;
+    out.push(label ? `${formatQuantity(c.amount)} ${label}` : formatQuantity(c.amount));
+  }
   return out.join(' + ');
 }
 
@@ -187,32 +309,40 @@ export type GroceryItem = {
 const NOT_SHOPPED = /^((hot|cold|warm|boiling|ice|tap|filtered) )?water$|^ice( cubes?)?$/;
 
 export function buildGroceryList(sources: GrocerySource[], staples: string[]): GroceryItem[] {
-  const items = new Map<string, GroceryItem & { parts: Part[] }>();
+  // Amounts of juice or zest are kept apart from the fruit's own: "1 + 2 tbsp juice".
+  const items = new Map<string, GroceryItem & { parts: Map<string, Part[]> }>();
   for (const src of sources) {
     const scale = src.baseServings > 0 ? src.servings / src.baseServings : 1;
     for (const ing of src.ingredients) {
       const name = groceryName(ing.name);
       if (!name || NOT_SHOPPED.test(name) || isStaple(ing.name, staples)) continue;
-      const key = groceryKey(ing.name);
+      const { food, key, unit: counts, note = '' } = shopFor(ing.name);
+      const label = food.charAt(0).toUpperCase() + food.slice(1);
       let item = items.get(key);
       if (!item) {
-        item = {
-          key,
-          name: name.charAt(0).toUpperCase() + name.slice(1),
-          aisle: aisleFor(ing.name),
-          qty: '',
-          from: [],
-          latestAt: src.addedAt,
-          parts: [],
-        };
+        item = { key, name: label, aisle: aisleFor(food), qty: '', from: [], latestAt: src.addedAt, parts: new Map() };
         items.set(key, item);
       }
+      // Of two names for one thing the fuller one says more: "Unsalted butter" over "Butter".
+      else if (groceryName(food).split(' ').length > item.name.split(' ').length) item.name = label;
       if (!item.from.includes(src.title)) item.from.push(src.title);
       if (src.addedAt > item.latestAt) item.latestAt = src.addedAt;
-      if (ing.quantity !== null) item.parts.push({ amount: ing.quantity * scale, unit: ing.unit });
+      if (ing.quantity !== null) {
+        // "3 lemon" as the unit of lemon juice is three lemons.
+        const fruit = note && (!ing.unit || key === singular(ing.unit.trim().toLowerCase()));
+        const group = fruit ? '' : note;
+        const part = { amount: ing.quantity * scale, unit: fruit ? '' : ing.unit.trim() || counts || '' };
+        item.parts.set(group, [...(item.parts.get(group) ?? []), part]);
+      }
     }
   }
   return [...items.values()]
-    .map(({ parts, ...item }) => ({ ...item, qty: sumAmounts(parts) }))
+    .map(({ parts, ...item }) => ({
+      ...item,
+      qty: [...parts]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([note, ps]) => [sumAmounts(ps), note].filter(Boolean).join(' '))
+        .join(' + '),
+    }))
     .sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name));
 }

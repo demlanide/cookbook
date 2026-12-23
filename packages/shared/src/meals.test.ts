@@ -122,9 +122,63 @@ describe('dietary', () => {
 
 describe('groceries', () => {
   it('normalizes names into merge keys', () => {
-    expect(groceryKey('Garlic cloves, minced')).toBe('garlic clove');
+    expect(groceryKey('Garlic cloves, minced')).toBe('garlic');
     expect(groceryKey('Tomatoes (ripe)')).toBe('tomato');
     expect(groceryKey('fresh Baby spinach')).toBe('baby spinach');
+  });
+
+  it('knows one food by its different names', () => {
+    const same = (...names: string[]) => expect(new Set(names.map(groceryKey)).size, names.join(' / ')).toBe(1);
+    same('Garlic', 'Garlic cloves', 'garlic clove', 'Cloves of garlic', 'Minced garlic', 'Garlic bulb');
+    same('Scallions', 'Green onions', 'Spring onion', 'Green onion whites');
+    same('Cilantro', 'Fresh coriander', 'Coriander leaves', 'Cilantro stems');
+    same('Celery', 'Celery stalks', 'Celery ribs');
+    same('Fresh thyme', 'Thyme sprigs', 'Fresh thyme leaves', 'Sprigs of thyme');
+    same('Eggs', 'Large egg', 'Egg yolks');
+    same('Lemon', 'Lemons', 'Lemon juice', 'Lemon zest', 'Freshly squeezed lemon juice');
+    same('Ground beef', 'Minced beef', 'Beef mince');
+    same('Chicken stock', 'Chicken broth');
+    same('Extra-virgin olive oil', 'Olive oil');
+    same('Red chilli', 'Red chili', 'Red chilies');
+  });
+
+  it('keeps foods apart that only sound alike', () => {
+    const apart = (...names: string[]) =>
+      expect(new Set(names.map(groceryKey)).size, names.join(' / ')).toBe(names.length);
+    apart('Garlic', 'Garlic powder', 'Ground cloves', 'Garlic butter');
+    apart('Thyme', 'Dried thyme');
+    apart('Cilantro', 'Ground coriander', 'Coriander seeds');
+    apart('Butter', 'Salted butter', 'Peanut butter', 'Butter beans');
+    apart('Lemon', 'Lemon extract', 'Lemongrass', 'Lemon pepper');
+    apart('Egg', 'Eggplant', 'Egg noodles');
+    apart('Beef', 'Ground beef');
+    apart('Ginger', 'Ground ginger');
+    apart('Bay leaves', 'Basil leaves');
+  });
+
+  it('adds up pieces of the same food', () => {
+    const one = (id: string, ingredients: Ingredient[]): GrocerySource => ({
+      id,
+      title: id,
+      ingredients,
+      baseServings: 1,
+      servings: 1,
+      addedAt: '2026-12-01T10:00:00Z',
+    });
+    const list = buildGroceryList(
+      [
+        one('A', [ing('Garlic cloves', 3), ing('Lemon', 1), ing('Butter', 2, 'tbsp'), ing('Egg yolks', 2)]),
+        one('B', [ing('Garlic', 1, 'clove'), ing('Lemon juice', 2, 'tbsp'), ing('Unsalted butter', 1, 'tbsp')]),
+        one('C', [ing('Garlic', 2, 'cloves'), ing('Lemon juice', 1, 'tbsp'), ing('Large eggs', 3)]),
+      ],
+      [],
+    );
+    expect(Object.fromEntries(list.map((i) => [i.name, i.qty]))).toEqual({
+      Garlic: '6 cloves',
+      Lemon: '1 + 3 tbsp juice',
+      'Unsalted butter': '3 tbsp',
+      Eggs: '2 yolks + 3',
+    });
   });
 
   it('sorts into aisles', () => {

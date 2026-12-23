@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import {
   aisleFor,
   buildGroceryList,
+  groceryKey,
   type Aisle,
   type GrocerySource,
   type Ingredient,
@@ -62,9 +63,12 @@ export async function getGroceryList(db: SQLiteDatabase, staples: string[]): Pro
       meal_entry_id: string | null;
     }>('SELECT * FROM grocery_sources ORDER BY added_at'),
     db.getAllAsync<{ id: string; name: string; checked: number }>('SELECT * FROM grocery_items ORDER BY added_at'),
-    db.getAllAsync<{ key: string; state: 'checked' | 'removed'; marked_at: string }>('SELECT * FROM grocery_marks'),
+    db.getAllAsync<{ key: string; state: 'checked' | 'removed'; marked_at: string }>(
+      'SELECT * FROM grocery_marks ORDER BY marked_at',
+    ),
   ]);
-  const markOf = new Map(marks.map((m) => [m.key, m]));
+  // Marks made when "garlic clove" and "garlic" were two items still count for the one they are now.
+  const markOf = new Map(marks.map((m) => [groceryKey(m.key), m]));
   const merged = buildGroceryList(
     sources.map((s): GrocerySource => ({
       id: s.id,
@@ -116,7 +120,9 @@ export async function setItemChecked(db: SQLiteDatabase, item: ListItem, checked
   } else if (checked) {
     await mark(db, item.id, 'checked');
   } else {
-    await db.runAsync('DELETE FROM grocery_marks WHERE key = ?', item.id);
+    const marks = await db.getAllAsync<{ key: string }>('SELECT key FROM grocery_marks');
+    for (const { key } of marks)
+      if (groceryKey(key) === item.id) await db.runAsync('DELETE FROM grocery_marks WHERE key = ?', key);
   }
 }
 

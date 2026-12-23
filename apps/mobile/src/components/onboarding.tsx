@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PageBar, usePageTop } from '@/components/page-bar';
+import { PageBar, PagePill, usePageTop } from '@/components/page-bar';
 import { PrimaryButton } from '@/components/ui';
 import { t } from '@/i18n';
 import { useNarrow, useScreen } from '@/lib/screen';
@@ -84,7 +84,10 @@ export function OnboardingStep({
           <PrimaryButton label={action} onPress={onAction} disabled={actionDisabled} style={!pages && narrow} />
         </View>
       </View>
-      <PageBar center={!side && progress} right={!side && skip} />
+      <PageBar
+        center={!side && progress}
+        right={!side && !editing && onSkip && <PagePill label={t('Skip')} onPress={onSkip} />}
+      />
     </View>
   );
 }

@@ -38,7 +38,8 @@ export function PageBar({
   right?: ReactNode;
   fade?: boolean;
 }) {
-  const { top } = useSafeAreaInsets();
+  const { top: clock } = useSafeAreaInsets();
+  const top = useTop();
   const { side, strip, stripTop } = useScreen();
   if (side)
     return (
@@ -53,7 +54,7 @@ export function PageBar({
     );
   return (
     <View pointerEvents="box-none" style={styles.bar}>
-      <TopFade below={fade ? BUTTONS + 18 : undefined} />
+      <TopFade below={fade ? top - clock + BUTTONS + 18 : undefined} />
       <View pointerEvents="box-none" style={[styles.row, { marginTop: top + 4 }]}>
         <SystemButton kind="back" label={label} onPress={onBack} />
         {center}

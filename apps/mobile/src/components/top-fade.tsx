@@ -4,11 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /**
  * White behind the clock and the battery, melting into the page, so what's scrolled never runs through them.
  */
-export function TopFade({ below = 14 }: { below?: number }) {
+export function TopFade({ below }: { below?: number }) {
   const { top } = useSafeAreaInsets();
-  // Nothing up there: iPhone Duo has them down the side.
-  if (top === 0) return null;
-  return <View pointerEvents="none" style={[styles.fade, { height: top + below }]} />;
+  // Nothing up there: iPhone Duo has them down the side, and a sheet starts below them. Buttons still need it.
+  if (top === 0 && below === undefined) return null;
+  return <View pointerEvents="none" style={[styles.fade, { height: top + (below ?? 14) }]} />;
 }
 
 const styles = StyleSheet.create({

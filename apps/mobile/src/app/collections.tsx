@@ -5,10 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Recipe } from '@dinnershelf/shared';
 
-import { ChevronLeft, ChevronRight, Plus } from '@/components/icons';
+import { ChevronRight, Plus } from '@/components/icons';
+import { PAGE_BAR, PageBar, PagePill } from '@/components/page-bar';
 import { RecipeArt } from '@/components/recipe-art';
 import { NewCollectionSheet } from '@/components/new-collection-sheet';
-import { CircleButton, Display, Eyebrow } from '@/components/ui';
+import { Display, Eyebrow } from '@/components/ui';
 import { listCollections, listRecipes, type CollectionWithCount } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta, sourceLabel } from '@/lib/format';
@@ -44,21 +45,12 @@ export default function CollectionsScreen() {
     <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + PAGE_BAR,
           paddingBottom: insets.bottom + 40,
           paddingHorizontal: space.gutter,
           gap: 18,
         }}
       >
-        <View style={styles.header}>
-          <CircleButton onPress={() => router.back()} accessibilityLabel="Back to Library">
-            <ChevronLeft />
-          </CircleButton>
-          <Pressable accessibilityRole="button" onPress={() => setNaming(true)} style={styles.newBtn}>
-            <Plus size={14} />
-            <Text style={styles.newText}>New</Text>
-          </Pressable>
-        </View>
         <View style={{ gap: 4 }}>
           <Eyebrow>{plural(collections.length, 'collection')}</Eyebrow>
           <Display size={46} italic>
@@ -125,6 +117,10 @@ export default function CollectionsScreen() {
           </View>
         )}
       </ScrollView>
+      <PageBar
+        label="Back to Library"
+        right={<PagePill label="New" icon={<Plus size={14} />} onPress={() => setNaming(true)} />}
+      />
       <NewCollectionSheet visible={naming} onClose={() => setNaming(false)} />
     </View>
   );
@@ -181,18 +177,6 @@ function Grid({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  newBtn: {
-    height: 40,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: color.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  newText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   chip: {
     height: 36,
     paddingHorizontal: 14,
@@ -236,4 +220,5 @@ const styles = StyleSheet.create({
   },
   rowThumb: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden' },
   rowTitle: { fontFamily: font.display, fontSize: 18, lineHeight: 21, color: color.ink },
+  newText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
 });

@@ -11,7 +11,46 @@ export type Product = {
   serving: number | null;
   /** What the whole pack holds, in `unit`. */
   pack: number | null;
+  /** `label`: added in Dinner Shelf from the pack itself. Otherwise it comes from Open Food Facts. */
+  source?: 'label';
 };
+
+/** A nutrition label as printed: its numbers are for `per` of `unit`. */
+export type ProductLabel = {
+  name: string;
+  brand: string | null;
+  unit: 'g' | 'ml';
+  per: number;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  serving: number | null;
+  pack: number | null;
+};
+
+/** A label's numbers for 100 g or ml; null when they can't be right (100 g of pure fat is about 900 kcal). */
+export function productFromLabel(code: string, l: ProductLabel): Product | null {
+  const name = l.name.trim().slice(0, 120);
+  if (!name || !(l.per > 0 && l.per <= 5000)) return null;
+  const of = (n: number) => Math.round((n / l.per) * 1000) / 10;
+  const per100 = { kcal: of(l.kcal), protein: of(l.protein), carbs: of(l.carbs), fat: of(l.fat) };
+  const { kcal, protein, carbs, fat } = per100;
+  if (![kcal, protein, carbs, fat].every((n) => Number.isFinite(n) && n >= 0)) return null;
+  // Labels round: a 5 g serving of oil can come out a little over what is possible.
+  if (kcal > 1000 || protein + carbs + fat > 125) return null;
+  const size = (n: number | null, max: number) => (n && n > 0 && n <= max ? n : null);
+  return {
+    code,
+    name,
+    brand: l.brand?.trim().slice(0, 60) || null,
+    unit: l.unit,
+    per100,
+    serving: size(l.serving, 2000) ?? (l.per === 100 ? null : l.per),
+    pack: size(l.pack, 10_000),
+    source: 'label',
+  };
+}
 
 export type ProductResult =
   | { ok: true; product: Product }

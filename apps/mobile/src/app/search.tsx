@@ -9,6 +9,7 @@ import { ChevronRight, Close, Search } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, Segmented } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
+import { TopFade } from '@/components/page-bar';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta, sourceLabel } from '@/lib/format';
 import { commonIngredients, norm, searchByIngredients, searchText } from '@/lib/library-search';
@@ -225,6 +226,7 @@ export default function SearchScreen() {
           ))}
         </View>
       </ScrollView>
+      <TopFade />
     </View>
   );
 }

@@ -24,6 +24,7 @@ import {
   Plus,
   Search,
 } from '@/components/icons';
+import { TopFade } from '@/components/page-bar';
 import { QuickLog } from '@/components/quick-log';
 import { addManualItem } from '@/db/groceries';
 import { listCollections, listRecipes } from '@/db/repo';
@@ -183,6 +184,8 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const fieldBottom = bottom + BAR + GAP;
   return (
     <View ref={root} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      {/* Over every tab, since this is. */}
+      <TopFade />
       {/* One sheet of frosted glass, edge to edge, from the bottom of the screen to the middle of the field. */}
       <EdgeGlass style={[styles.sheet, { height: fieldBottom + FIELD / 2 }]} />
 
@@ -386,18 +389,18 @@ function AskPanel({
           {chatting && (
             <Row icon={<ArrowUp size={18} />} title="Back to your chat" onPress={go(() => router.push('/ask'))} />
           )}
+          {/* The nearer the thumb, the more often it's used. */}
+          <Row
+            icon={<Link size={20} />}
+            title="Save a recipe"
+            note="A link, screenshots or your own"
+            onPress={go(() => router.push('/import'))}
+          />
           <Row
             icon={<Drop size={20} />}
             title="A glass of water"
             note={`${glasses} of ${goal} today`}
             onPress={onWater}
-          />
-          <Row icon={<Camera size={20} />} title="Snap a meal" note="Counted from a photo" onPress={onPhoto} />
-          <Row
-            icon={<Barcode size={20} />}
-            title="Scan a barcode"
-            note="Calories from the pack, free"
-            onPress={go(() => openScan())}
           />
           <Row
             icon={<ForkKnife size={20} />}
@@ -405,11 +408,12 @@ function AskPanel({
             note="Recipes for you, groceries too"
             onPress={go(() => router.push('/meals/plan'))}
           />
+          <Row icon={<Camera size={20} />} title="Snap a meal" note="Counted from a photo" onPress={onPhoto} />
           <Row
-            icon={<Link size={20} />}
-            title="Save a recipe"
-            note="A link, screenshots or your own"
-            onPress={go(() => router.push('/import'))}
+            icon={<Barcode size={20} />}
+            title="Scan a barcode"
+            note="Calories from the pack, free"
+            onPress={go(() => openScan())}
           />
         </>
       )}

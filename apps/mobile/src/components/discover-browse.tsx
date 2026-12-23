@@ -17,8 +17,9 @@ import {
 
 import { DiscoverArt, Grid } from '@/components/discover-cards';
 import { Glass } from '@/components/glass';
-import { ChevronLeft, ChevronRight, Close, Search } from '@/components/icons';
-import { CircleButton, Display, Eyebrow, Italic, SecondaryButton, Segmented } from '@/components/ui';
+import { ChevronRight, Close, Search } from '@/components/icons';
+import { PAGE_BAR, PageBar, PagePill, TopFade } from '@/components/page-bar';
+import { Display, Eyebrow, Italic, SecondaryButton, Segmented } from '@/components/ui';
 import { fetchIngredients, fetchList, useRemote } from '@/lib/discover';
 import { plural } from '@/lib/format';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
@@ -87,7 +88,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + (searching ? 8 : PAGE_BAR),
           paddingBottom: searching ? keyboard + insets.bottom + 100 : insets.bottom + 40,
           paddingHorizontal: space.gutter,
           gap: 18,
@@ -95,20 +96,6 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
       >
         {searching ? null : (
           <>
-            <View style={styles.header}>
-              <CircleButton onPress={() => router.back()} accessibilityLabel="Back to Discover">
-                <ChevronLeft />
-              </CircleButton>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Sorted by ${SORT_LABEL[sort]}. Switch to ${SORT_LABEL[nextSort]}`}
-                onPress={() => setSort(nextSort)}
-                style={styles.sort}
-              >
-                <Text style={styles.sortText}>{SORT_LABEL[sort]}</Text>
-              </Pressable>
-            </View>
-
             <View style={{ gap: 4 }}>
               <Eyebrow>{list.data ? plural(list.data.total, 'recipe') : ' '}</Eyebrow>
               <Display size={46}>
@@ -268,6 +255,20 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
           />
         )}
       </ScrollView>
+      {searching ? (
+        <TopFade />
+      ) : (
+        <PageBar
+          label="Back to Discover"
+          right={
+            <PagePill
+              label={SORT_LABEL[sort]}
+              a11y={`Sorted by ${SORT_LABEL[sort]}. Switch to ${SORT_LABEL[nextSort]}`}
+              onPress={() => setSort(nextSort)}
+            />
+          }
+        />
+      )}
       {searching && (
         // Where the field was on Discover: at the bottom, riding on the keyboard.
         <View style={[styles.dock, { bottom: keyboard ? keyboard + 8 : Math.max(insets.bottom - 6, 12) }]}>
@@ -307,7 +308,6 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dock: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 8 },
   field: {
     flex: 1,
@@ -333,15 +333,6 @@ const styles = StyleSheet.create({
   thumb: { width: 60, height: 60, borderRadius: 30 },
   rowTitle: { fontFamily: font.display, fontSize: 18, lineHeight: 21, color: color.ink },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sort: {
-    height: 40,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: color.border,
-    justifyContent: 'center',
-  },
-  sortText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   search: {
     height: 52,
     borderRadius: 26,
@@ -362,4 +353,13 @@ const styles = StyleSheet.create({
   },
   chipOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   chipText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
+  sort: {
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: color.border,
+    justifyContent: 'center',
+  },
+  sortText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
 });

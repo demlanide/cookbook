@@ -11,6 +11,7 @@ import { Ingredient, Step, productCode, type ImportResponse } from '@dinnershelf
 
 import { askAssistant, isFree, type AssistantInput } from './assistant';
 import { findProduct } from './barcode';
+import { ownProduct, readLabel, rememberRead, saveProduct, sharedProduct } from './label';
 import { userForToken, type AppleIdentity, type GoogleIdentity } from './auth';
 import { openDb, type Db } from './db';
 import { estimateFood, type FoodInput } from './food';
@@ -50,6 +51,20 @@ const FoodBody = z.object({
 const FOOD_DAILY_LIMIT = 150;
 /** Looking up packs is free, but not a way to copy the database through us. */
 const BARCODE_DAILY_LIMIT = 300;
+const LabelBody = z.object({ images: z.array(z.string().min(100).max(4_000_000)).min(1).max(2) });
+const amount = z.number().finite().nonnegative().max(20_000);
+const ProductBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  brand: z.string().max(60).nullable(),
+  unit: z.enum(['g', 'ml']),
+  per: amount.positive(),
+  kcal: amount,
+  protein: amount,
+  carbs: amount,
+  fat: amount,
+  serving: amount.nullable(),
+  pack: amount.nullable(),
+});
 const AssistantBody = z.object({
   text: z.string().max(2000).default(''),
   images: z.array(z.string().min(100).max(4_000_000)).max(2).default([]),
@@ -101,6 +116,7 @@ export type AppDeps = {
   swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
   estimateFood?: typeof estimateFood;
   findProduct?: (code: string) => ReturnType<typeof findProduct>;
+  readLabel?: typeof readLabel;
   askAssistant?: typeof askAssistant;
   avatarDeps?: AvatarDeps;
   /** Downloads covers to keep; tests pass a fake. */
@@ -353,13 +369,51 @@ export function createApp(deps: AppDeps = {}) {
   app.get('/food/barcode/:code', async (c) => {
     const code = productCode(c.req.param('code'));
     if (!code) return c.json({ ok: false, error: 'invalid' });
-    if (!underDailyCap(`barcode:${quota(c).subject}`, BARCODE_DAILY_LIMIT)) return c.json({ ok: false, error: 'limit' });
+    const { subject } = quota(c);
+    if (!underDailyCap(`barcode:${subject}`, BARCODE_DAILY_LIMIT)) return c.json({ ok: false, error: 'limit' });
+    const own = ownProduct(db, code, subject);
+    if (own) return c.json({ ok: true, product: own });
     try {
-      return c.json(await (deps.findProduct ?? findProduct)(code));
+      const found = await (deps.findProduct ?? findProduct)(code);
+      const added = found.ok ? null : sharedProduct(db, code);
+      return c.json(added ? { ok: true, product: added } : found);
     } catch (err) {
+      const added = sharedProduct(db, code);
+      if (added) return c.json({ ok: true, product: added });
       console.error('barcode lookup failed', err instanceof Error ? err.message : err);
       return c.json({ ok: false, error: 'failed' }, 502);
     }
+  });
+
+  /** Reads a pack's label from photos of it: one AI use. Nothing is kept until the person has checked it. */
+  app.post('/food/barcode/:code/label', bodyLimit({ maxSize: 9 * 1024 * 1024 }), async (c) => {
+    const code = productCode(c.req.param('code'));
+    const body = LabelBody.safeParse(await c.req.json().catch(() => null));
+    if (!code || !body.success) return c.json({ ok: false, message: 'Send { images }' }, 400);
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
+    if (!underDailyCap(subject)) return c.json({ ok: false, error: 'busy', message: 'That’s a lot for one day' });
+    try {
+      const label = await (deps.readLabel ?? readLabel)(body.data.images);
+      if (!label) return c.json({ ok: false, error: 'unreadable' });
+      countImport(db, subject);
+      rememberRead(db, code, subject, label);
+      return c.json({ ok: true, label });
+    } catch (err) {
+      console.error('label reading failed', err instanceof Error ? err.message : err);
+      return c.json({ ok: false, error: 'failed', message: 'Something went wrong' }, 502);
+    }
+  });
+
+  /** Keeps a pack someone added, read from its label or typed in. Free. */
+  app.put('/food/barcode/:code', bodyLimit({ maxSize: 8 * 1024 }), async (c) => {
+    const code = productCode(c.req.param('code'));
+    const body = ProductBody.safeParse(await c.req.json().catch(() => null));
+    if (!code || !body.success) return c.json({ ok: false, error: 'invalid' }, 400);
+    const { subject } = quota(c);
+    if (!underDailyCap(`barcode:${subject}`, BARCODE_DAILY_LIMIT)) return c.json({ ok: false, error: 'limit' });
+    const product = saveProduct(db, code, subject, body.data);
+    return product ? c.json({ ok: true, product }) : c.json({ ok: false, error: 'invalid' });
   });
 
   /** "Ask anything": one AI use an answer unless it only finds or adds what is free anyway, under the same daily cap as the food log. */

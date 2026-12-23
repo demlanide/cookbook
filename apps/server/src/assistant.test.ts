@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { AssistantAnswer } from '@dinnershelf/shared';
 
 import { createApp } from './app';
-import { cleanAnswer } from './assistant';
+import { cleanAnswer, OFF_TOPIC } from './assistant';
 
 const EMPTY = {
+  onTopic: true,
   reply: ' Hi ',
   food: null,
   water: 0,
@@ -73,6 +74,13 @@ describe('assistant', () => {
     });
     expect(recipe?.ingredients.map((i) => i.unit)).toEqual(['g', '']);
     expect(recipe?.source.author).toBe('Written by AI');
+  });
+
+  it('answers nothing off the subject, whatever the model wrote, and does not charge for it', async () => {
+    const off = cleanAnswer({ ...EMPTY, onTopic: false, reply: 'print("hello")', search: 'python', water: 2 });
+    expect(off).toMatchObject({ reply: OFF_TOPIC, search: null, water: 0, recipe: null });
+    const app = createApp({ askAssistant: async () => off });
+    for (let i = 0; i < 12; i++) expect(await (await ask(app, { text: 'code' })).json()).toMatchObject({ ok: true });
   });
 
   it('answers count as AI uses; failures and bad requests do not', async () => {

@@ -19,9 +19,12 @@ import { CreatorAvatar } from '@/components/creator-avatar';
 import { DietWarning } from '@/components/diet-warning';
 import { ArchCard, DiscoverArt, Pill } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
-import { Bookmark, ChevronLeft, Play, ShareIcon } from '@/components/icons';
+import { Bookmark, Play } from '@/components/icons';
+import { EdgeGlass, GlassButton } from '@/components/glass';
+import { PAGE_BAR, PageBar, PagePill } from '@/components/page-bar';
 import { ReportSheet } from '@/components/report-sheet';
-import { CircleButton, Display, Italic, SecondaryButton } from '@/components/ui';
+import { SystemButton } from '@/components/system-button';
+import { Display, Italic, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
@@ -39,10 +42,8 @@ export default function DiscoverRecipeScreen() {
 
   if (!r) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingHorizontal: space.gutter, gap: 20 }]}>
-        <CircleButton onPress={() => router.back()} accessibilityLabel="Back to Discover">
-          <ChevronLeft />
-        </CircleButton>
+      <View style={[styles.screen, { paddingTop: insets.top + PAGE_BAR, paddingHorizontal: space.gutter, gap: 20 }]}>
+        <PageBar label="Back to Discover" />
         {remote.error && (
           <>
             <Text style={type.body}>{remote.error}</Text>
@@ -63,6 +64,8 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
   const { save, savedId, sheet } = useDiscoverSave();
   const [tab, setTab] = useState<Tab>('ing');
   const [reporting, setReporting] = useState(false);
+  const [pastPhoto, setPastPhoto] = useState(false);
+  const underButtons = Math.max(insets.bottom - 6, 12);
   const local = savedId(r);
   const [head, tail] = splitTitle(r.title);
   const platform = SOURCE_LABEL[r.platform];
@@ -81,33 +84,12 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+      <ScrollView
+        onScroll={(e) => setPastPhoto(e.nativeEvent.contentOffset.y > (compact ? 220 : 300) - insets.top - 80)}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+      >
         <DiscoverArt card={r} style={[styles.hero, compact && { height: 220 }]}>
-          <View style={[styles.heroBar, { top: insets.top + 8 }]}>
-            <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to Discover">
-              <ChevronLeft />
-            </CircleButton>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel={`Original ${isVideo ? 'video' : 'recipe'} on ${platform}`}
-                onPress={() => open(r.sourceUrl)}
-                style={styles.originalBtn}
-              >
-                <Play size={11} />
-                <Text style={styles.originalText}>Original</Text>
-              </Pressable>
-              <CircleButton
-                bare
-                accessibilityLabel="Share recipe"
-                onPress={() =>
-                  Share.share({ message: `${r.title}${r.creator ? ` by ${r.creator}` : ''}: ${r.sourceUrl}` })
-                }
-              >
-                <ShareIcon size={17} />
-              </CircleButton>
-            </View>
-          </View>
           {r.viewCount ? (
             <View style={{ position: 'absolute', left: 8, bottom: 36 }}>
               <Pill>{formatCount(r.viewCount)} views</Pill>
@@ -258,19 +240,39 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
-        <Pressable accessibilityRole="button" onPress={addToMeals} style={styles.mealsBtn}>
-          <Text style={styles.mealsText}>Add to Meals</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
+      <PageBar
+        label="Back to Discover"
+        fade={pastPhoto}
+        right={
+          <>
+            <PagePill
+              role="link"
+              label="Original"
+              a11y={`Original ${isVideo ? 'video' : 'recipe'} on ${platform}`}
+              icon={<Play size={11} />}
+              onPress={() => open(r.sourceUrl)}
+            />
+            <SystemButton
+              kind="share"
+              label="Share recipe"
+              onPress={() =>
+                Share.share({ message: `${r.title}${r.creator ? ` by ${r.creator}` : ''}: ${r.sourceUrl}` })
+              }
+            />
+          </>
+        }
+      />
+      <View style={[styles.bottomBar, { paddingBottom: underButtons }]}>
+        <EdgeGlass style={[styles.bottomGlass, { height: underButtons + 28 }]} />
+        <GlassButton label="Add to Meals" onPress={addToMeals} style={{ flex: 1 }} />
+        <GlassButton
+          main
+          label={local ? 'Saved · Open' : 'Save to collection'}
+          icon={<Bookmark size={14} filled={!!local} color={color.onInk} />}
           // Saved: swap this Discover page for the library copy instead of stacking the same recipe on top.
           onPress={() => (local ? router.replace(`/recipe/${local}`) : save(r))}
-          style={styles.saveBtn}
-        >
-          <Bookmark size={14} filled={!!local} color={color.onInk} />
-          <Text style={styles.saveText}>{local ? 'Saved · Open' : 'Save to collection'}</Text>
-        </Pressable>
+          style={{ flex: 1.3 }}
+        />
       </View>
       {sheet}
       <ReportSheet
@@ -305,17 +307,6 @@ function Row({ a, b }: { a: string; b: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   hero: { height: 300 },
-  heroBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
-  originalBtn: {
-    height: 44,
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    backgroundColor: color.bg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  originalText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   card: {
     marginTop: -28,
     borderTopLeftRadius: 28,
@@ -347,31 +338,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingTop: 14,
     paddingHorizontal: space.gutter,
-    backgroundColor: color.bg,
-    borderTopWidth: 1,
-    borderTopColor: color.line,
     flexDirection: 'row',
     gap: 10,
   },
-  mealsBtn: {
-    flex: 1,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderColor: color.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mealsText: { fontFamily: font.medium, fontSize: 15, color: color.ink },
-  saveBtn: {
-    flex: 1.3,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: color.ink,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  saveText: { fontFamily: font.medium, fontSize: 15, color: color.onInk },
+  bottomGlass: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

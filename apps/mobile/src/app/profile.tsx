@@ -20,7 +20,7 @@ import { AppleButton } from '@/components/apple-button';
 import { useHealthConsent } from '@/components/health-consent';
 import { GoogleButton } from '@/components/google-button';
 import { ChevronRight, Person } from '@/components/icons';
-import { SystemButton } from '@/components/system-button';
+import { PAGE_BAR, PageBar } from '@/components/page-bar';
 import {
   Chip,
   Display,
@@ -124,19 +124,12 @@ export default function ProfileScreen() {
       <ScrollView
         style={styles.screen}
         contentContainerStyle={{
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + PAGE_BAR,
           paddingBottom: insets.bottom + 40,
           paddingHorizontal: space.gutter,
           gap: 22,
         }}
       >
-        <View style={styles.header}>
-          {/* Room for the back button, which stays pinned over the scroll like iOS's own. */}
-          <View style={{ width: 48 }} />
-          <Eyebrow>Profile</Eyebrow>
-          <View style={{ width: 48 }} />
-        </View>
-
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <View style={styles.avatar} accessibilityElementsHidden>
             {displayName ? (
@@ -453,11 +446,7 @@ export default function ProfileScreen() {
         {ai.sheet}
         {health.sheet}
       </ScrollView>
-      {/* The status bar keeps a white backing; content scrolls under it, not under the clock. */}
-      <View pointerEvents="none" style={[styles.statusBacking, { height: insets.top }]} />
-      <View style={[styles.back, { top: insets.top + 6 }]}>
-        <SystemButton kind="back" label="Back to library" onPress={() => router.back()} />
-      </View>
+      <PageBar label="Back to library" center={<Eyebrow>Profile</Eyebrow>} />
     </View>
   );
 }
@@ -486,9 +475,6 @@ function LinkRow({ title, note, onPress }: { title: string; note: string; onPres
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { position: 'absolute', left: space.gutter - 2 },
-  statusBacking: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: color.bg },
   avatar: {
     width: 64,
     height: 64,

@@ -19,12 +19,15 @@ import {
 import { useAiConsent } from '@/components/ai-consent';
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DietWarning } from '@/components/diet-warning';
-import { Basket, Bookmark, Check, ChevronLeft, ChevronRight, More, Play } from '@/components/icons';
+import { Basket, Check, ChevronRight, Play } from '@/components/icons';
 import { CalorieNote } from '@/components/calorie-note';
+import { EdgeGlass, GlassButton } from '@/components/glass';
 import { LimitSheet } from '@/components/limit-sheet';
+import { PAGE_BAR, PageBar } from '@/components/page-bar';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
-import { CircleButton, Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
+import { SystemButton } from '@/components/system-button';
+import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { addRecipeToGroceries } from '@/db/groceries';
 import { deleteRecipe, getRecipe, listCollections, setRecipeNotes, updateRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
@@ -68,11 +71,13 @@ export default function RecipeScreen() {
   const [tab, setTab] = useState<Tab>('ing');
   const [servings, setServings] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'collections' | 'actions' | null>(null);
+  const [pastPhoto, setPastPhoto] = useState(false);
 
   if (!recipe) return <View style={styles.screen} />;
   if (recipe.removedAt) return <RemovedRecipe recipe={recipe} />;
 
   const serv = servings ?? recipe.servings;
+  const underButtons = Math.max(insets.bottom - 6, 12);
   const startCooking = () =>
     router.push({ pathname: '/recipe/[id]/cook', params: { id: recipe.id, servings: String(serv) } });
   const inCollections = collections.filter((c) => recipe.collectionIds.includes(c.id)).map((c) => c.name);
@@ -148,26 +153,16 @@ export default function RecipeScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
-        <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={[styles.hero, compact && { height: 220 }]}>
-          <View style={[styles.heroBar, { top: insets.top + 8 }]}>
-            <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to library">
-              <ChevronLeft />
-            </CircleButton>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <CircleButton
-                filled
-                onPress={() => setSheet('collections')}
-                accessibilityLabel={`Saved to ${inCollections.join(', ') || 'Library'}, change collections`}
-              >
-                <Bookmark filled color={color.onTonal} />
-              </CircleButton>
-              <CircleButton bare onPress={() => setSheet('actions')} accessibilityLabel="More: cooked, delete">
-                <More />
-              </CircleButton>
-            </View>
-          </View>
-        </RecipeArt>
+      <ScrollView
+        onScroll={(e) => setPastPhoto(e.nativeEvent.contentOffset.y > (compact ? 220 : 300) - insets.top - 80)}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+      >
+        <RecipeArt
+          imageUri={recipe.imageUri}
+          tone={recipe.tone}
+          style={[styles.hero, compact && { height: 220 }]}
+        ></RecipeArt>
 
         <View style={styles.card}>
           <View style={{ gap: 6 }}>
@@ -242,6 +237,20 @@ export default function RecipeScreen() {
           <Notes recipe={recipe} />
         </View>
       </ScrollView>
+      <PageBar
+        label="Back to library"
+        fade={pastPhoto}
+        right={
+          <>
+            <SystemButton
+              kind="saved"
+              label={`Saved to ${inCollections.join(', ') || 'Library'}, change collections`}
+              onPress={() => setSheet('collections')}
+            />
+            <SystemButton kind="more" label="More: cooked, delete" onPress={() => setSheet('actions')} />
+          </>
+        }
+      />
 
       {toast && (
         <Pressable
@@ -259,32 +268,31 @@ export default function RecipeScreen() {
       )}
       <View
         onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
-        style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}
+        style={[styles.bottomBar, { paddingBottom: underButtons }]}
       >
+        {/* As on the tabs: glass from the bottom of the screen to the middle of the buttons. */}
+        <EdgeGlass style={[styles.bottomGlass, { height: underButtons + 28 }]} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add ingredients to grocery list"
+          <GlassButton
+            label="Add ingredients to grocery list"
+            icon={<Basket size={20} />}
+            iconOnly
             onPress={toGroceries}
-            style={styles.basketBtn}
-          >
-            <Basket size={20} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+          />
+          <GlassButton
+            label="Add to Meals"
             onPress={() =>
               router.push({ pathname: '/meals/add', params: { recipeId: recipe.id, servings: String(serv) } })
             }
-            style={styles.mealsBtn}
-          >
-            <Text style={styles.mealsBtnText}>Add to Meals</Text>
-          </Pressable>
+            style={{ flex: 1 }}
+          />
           {recipe.steps.length > 0 && (
-            <PrimaryButton
+            <GlassButton
+              main
               label="Start cooking"
               icon={<Play size={13} color={color.onInk} />}
               onPress={startCooking}
-              style={{ flex: 1.2, paddingHorizontal: 12 }}
+              style={{ flex: 1.2 }}
             />
           )}
         </View>
@@ -336,13 +344,15 @@ function RemovedRecipe({ recipe }: { recipe: Recipe }) {
       },
     ]);
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
-      <View style={{ paddingHorizontal: space.gutter }}>
-        <CircleButton onPress={() => router.back()} accessibilityLabel="Back to library">
-          <ChevronLeft />
-        </CircleButton>
-      </View>
-      <ScrollView contentContainerStyle={{ padding: space.gutter, paddingBottom: insets.bottom + 32, gap: 20 }}>
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + PAGE_BAR,
+          paddingHorizontal: space.gutter,
+          paddingBottom: insets.bottom + 32,
+          gap: 20,
+        }}
+      >
         <View style={{ gap: 6 }}>
           {credit ? <Text style={type.source}>{credit}</Text> : null}
           <Display size={32}>
@@ -362,6 +372,7 @@ function RemovedRecipe({ recipe }: { recipe: Recipe }) {
         ) : null}
         <SecondaryButton label="Delete from Library" onPress={remove} />
       </ScrollView>
+      <PageBar label="Back to library" />
     </View>
   );
 }
@@ -577,10 +588,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingTop: 14,
     paddingHorizontal: space.gutter,
-    backgroundColor: color.bg,
-    borderTopWidth: 1,
-    borderTopColor: color.line,
   },
+  bottomGlass: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   swapped: {
     paddingVertical: 12,
     paddingLeft: 14,
@@ -613,25 +622,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  basketBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: color.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mealsBtn: {
-    flex: 1,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderColor: color.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mealsBtnText: { fontFamily: font.medium, fontSize: 15, color: color.ink },
   cookCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -652,7 +642,6 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: color.bg },
   hero: { height: 300 },
-  heroBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   card: {
     marginTop: -28,
     borderTopLeftRadius: 28,

@@ -8,6 +8,7 @@ import type {
   ImportResponse,
   Ingredient,
   Nutrition,
+  ProductLabel,
   ProductResult,
   Step,
 } from '@dinnershelf/shared';
@@ -46,12 +47,17 @@ export async function importFromLink(url: string): Promise<ImportResponse> {
   }
 }
 
-async function post<T>(path: string, body: unknown, timeoutMs: number): Promise<{ status: number; json: T | null }> {
+async function post<T>(
+  path: string,
+  body: unknown,
+  timeoutMs: number,
+  method: 'POST' | 'PUT' = 'POST',
+): Promise<{ status: number; json: T | null }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
+      method,
       headers: { 'content-type': 'application/json', ...(await identityHeaders()) },
       body: JSON.stringify(body),
       signal: ctrl.signal,
@@ -208,6 +214,34 @@ export async function findProduct(code: string): Promise<ProductResult | { ok: f
     return { ok: false, error: ctrl.signal.aborted ? 'failed' : 'offline' };
   } finally {
     clearTimeout(timer);
+  }
+}
+
+export type LabelResult =
+  { ok: true; label: ProductLabel } | AiLimit | { ok: false; error: 'unreadable' | 'busy' | 'failed' | 'offline' };
+
+/** Reads a pack nobody has added yet from photos of it. One AI use. */
+export async function readLabel(code: string, images: string[]): Promise<LabelResult> {
+  try {
+    const { json } = await post<LabelResult>(`/food/barcode/${code}/label`, { images }, 60_000);
+    return json && typeof json.ok === 'boolean' ? json : { ok: false, error: 'failed' };
+  } catch (err) {
+    if (err instanceof OfflineError) return { ok: false, error: 'offline' };
+    throw err;
+  }
+}
+
+/** Keeps a pack, so the next scan finds it. Free. */
+export async function saveProduct(
+  code: string,
+  label: ProductLabel,
+): Promise<ProductResult | { ok: false; error: 'offline' }> {
+  try {
+    const { json } = await post<ProductResult>(`/food/barcode/${code}`, label, 15_000, 'PUT');
+    return json && typeof json.ok === 'boolean' ? json : { ok: false, error: 'failed' };
+  } catch (err) {
+    if (err instanceof OfflineError) return { ok: false, error: 'offline' };
+    throw err;
   }
 }
 

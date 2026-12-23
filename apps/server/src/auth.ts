@@ -235,7 +235,14 @@ export function signOut(db: Db, token: string) {
 
 /** Deletes the account and everything stored for it. */
 export function deleteUser(db: Db, userId: string) {
-  db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+  const subject = `user:${userId}`;
+  db.transaction(() => {
+    db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    db.prepare('DELETE FROM product_reads WHERE subject = ?').run(subject);
+    db.prepare('DELETE FROM products WHERE subject = ? AND shared = 0').run(subject);
+    // A label's numbers say nothing about the person: they stay, no longer tied to them.
+    db.prepare('UPDATE products SET subject = ? WHERE subject = ?').run(`gone:${randomUUID()}`, subject);
+  })();
 }
 
 function safeEqual(a: string, b: string) {

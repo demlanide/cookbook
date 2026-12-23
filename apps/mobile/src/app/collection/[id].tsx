@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Recipe } from '@dinnershelf/shared';
 
-import { ChevronLeft, ChevronRight, More, Plus, ShareIcon } from '@/components/icons';
+import { ChevronRight, Plus } from '@/components/icons';
+import { PAGE_BAR, PageBar } from '@/components/page-bar';
+import { SystemButton } from '@/components/system-button';
 import { RecipeArt } from '@/components/recipe-art';
-import { CircleButton, Display, Eyebrow, PrimaryButton, SecondaryButton, Sheet, SwitchRow } from '@/components/ui';
+import { Display, Eyebrow, PrimaryButton, SecondaryButton, Sheet, SwitchRow } from '@/components/ui';
 import { deleteCollection, listCollections, listRecipes, renameCollection, setCollectionPinned } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta, sourceLabel } from '@/lib/format';
@@ -73,26 +75,12 @@ export default function CollectionScreen() {
     <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + PAGE_BAR,
           paddingBottom: insets.bottom + 40,
           paddingHorizontal: space.gutter,
           gap: 18,
         }}
       >
-        <View style={styles.header}>
-          <CircleButton onPress={() => router.back()} accessibilityLabel="Back">
-            <ChevronLeft />
-          </CircleButton>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <CircleButton onPress={share} accessibilityLabel="Share collection">
-              <ShareIcon size={17} />
-            </CircleButton>
-            <CircleButton onPress={() => setMore(true)} accessibilityLabel="More options">
-              <More />
-            </CircleButton>
-          </View>
-        </View>
-
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <RecipeArt imageUri={cover} tone={c.tone} style={styles.cover} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -176,6 +164,14 @@ export default function CollectionScreen() {
           {mine.length > 0 && shown.length === 0 && <Text style={type.small}>No recipes match this filter.</Text>}
         </View>
       </ScrollView>
+      <PageBar
+        right={
+          <>
+            <SystemButton kind="share" label="Share collection" onPress={share} />
+            <SystemButton kind="more" label="More options" onPress={() => setMore(true)} />
+          </>
+        }
+      />
 
       <Sheet
         visible={more}
@@ -248,7 +244,6 @@ function SheetRow({ label, danger, onPress }: { label: string; danger?: boolean;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cover: {
     width: 88,
     height: 112,

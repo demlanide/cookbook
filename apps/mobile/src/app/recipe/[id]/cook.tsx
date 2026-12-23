@@ -13,8 +13,9 @@ import {
 } from '@dinnershelf/shared';
 
 import { DietWarning } from '@/components/diet-warning';
-import { ChevronLeft, ChevronRight, Close } from '@/components/icons';
-import { CircleButton, Eyebrow } from '@/components/ui';
+import { ChevronLeft, ChevronRight } from '@/components/icons';
+import { SystemButton } from '@/components/system-button';
+import { Eyebrow } from '@/components/ui';
 import { getRecipe } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
@@ -60,9 +61,7 @@ export default function CookScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
-        <CircleButton onPress={() => router.back()} accessibilityLabel="Exit cook mode">
-          <Close size={14} />
-        </CircleButton>
+        <SystemButton kind="close" label="Exit cook mode" onPress={() => router.back()} />
         <Eyebrow>{total ? `Step ${i + 1} of ${total}` : 'No steps'}</Eyebrow>
         <Pressable
           accessibilityRole="button"

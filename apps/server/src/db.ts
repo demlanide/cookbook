@@ -525,6 +525,28 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX android_testers_list ON android_testers (status, verified_at);
   `,
+  `
+  -- Packs Open Food Facts doesn't have, added by people from the label. Everyone's own entry is theirs
+  -- at once; others only see it (shared = 1) when it is just what was read from the photo, untouched.
+  CREATE TABLE products (
+    code TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    product TEXT NOT NULL,
+    shared INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (code, subject)
+  );
+  CREATE INDEX products_shared ON products (code, shared, updated_at);
+
+  -- What was read from a label's photo, to tell an untouched entry from an edited one.
+  CREATE TABLE product_reads (
+    code TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    label TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (code, subject)
+  );
+  `,
 ];
 
 export function openDb(file: string): Db {

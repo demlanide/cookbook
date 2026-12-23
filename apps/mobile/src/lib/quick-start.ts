@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 
-import type { FoodItem } from '@dinnershelf/shared';
+import type { FoodItem, Product } from '@dinnershelf/shared';
 
 import { takePhoto, type PickedImage } from '@/lib/photos';
 
 /** What a meal in Quick add begins with, when it comes from the camera or the scanner. */
 export type QuickStart =
   | { kind: 'food'; food: FoodItem }
-  /** `count`: a plate, counted at once. A pack's label waits, so a few words can be added. */
-  | { kind: 'photo'; photo: PickedImage; count: boolean }
+  /** A plate, counted at once. */
+  | { kind: 'photo'; photo: PickedImage }
   /** Type the numbers in. */
   | { kind: 'own' };
 
@@ -25,7 +25,7 @@ export function takeStart(): QuickStart | null {
 export async function snapMeal() {
   const photo = await takePhoto();
   if (!photo) return;
-  waiting = { kind: 'photo', photo, count: true };
+  waiting = { kind: 'photo', photo };
   router.push('/meals/quick');
 }
 
@@ -48,3 +48,13 @@ export function finishScan(s: QuickStart) {
     router.replace('/meals/quick');
   }
 }
+
+/** What "Add this pack" starts from: a code nobody knows, or a product whose numbers are off. */
+export type NewPack = { code: string; name?: string; product?: Product; onSaved: (p: Product) => void };
+let pack: NewPack | null = null;
+
+export function openNewPack(p: NewPack) {
+  pack = p;
+  router.push('/meals/pack');
+}
+export const currentPack = () => pack;

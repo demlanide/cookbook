@@ -1,10 +1,9 @@
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChevronLeft } from '@/components/icons';
-import { CircleButton, PrimaryButton } from '@/components/ui';
+import { PAGE_BAR, PageBar } from '@/components/page-bar';
+import { PrimaryButton } from '@/components/ui';
 import { color, font, space, type } from '@/theme';
 
 /**
@@ -33,17 +32,17 @@ export function OnboardingStep({
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + PAGE_BAR,
           paddingHorizontal: space.gutter,
           paddingBottom: 24,
           gap: 16,
         }}
       >
-        <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <CircleButton onPress={() => router.back()} accessibilityLabel="Back">
-            <ChevronLeft />
-          </CircleButton>
-          {!editing && (
+        {children}
+      </ScrollView>
+      <PageBar
+        center={
+          !editing && (
             <View
               accessible
               accessibilityLabel={`Step ${step} of 3`}
@@ -61,17 +60,17 @@ export function OnboardingStep({
                 />
               ))}
             </View>
-          )}
-          {!editing && onSkip ? (
+          )
+        }
+        right={
+          !editing &&
+          onSkip && (
             <Pressable accessibilityRole="button" onPress={onSkip} hitSlop={8}>
               <Text style={[type.link, { fontSize: 15 }]}>Skip</Text>
             </Pressable>
-          ) : (
-            <View style={{ width: 44 }} />
-          )}
-        </View>
-        {children}
-      </ScrollView>
+          )
+        }
+      />
       <View style={{ paddingHorizontal: space.gutter, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 20) + 8 }}>
         <PrimaryButton label={action} onPress={onAction} disabled={actionDisabled} />
       </View>

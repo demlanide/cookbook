@@ -8,8 +8,9 @@ import { SLOT_LABEL, slotForTime } from '@dinnershelf/shared';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Camera, ChevronLeft, Star } from '@/components/icons';
-import { CircleButton, Display, Eyebrow, Italic, PrimaryButton, SwitchRow } from '@/components/ui';
+import { Camera, Star } from '@/components/icons';
+import { SystemButton } from '@/components/system-button';
+import { Display, Eyebrow, Italic, PrimaryButton, SwitchRow } from '@/components/ui';
 import { logCookedMeal, plannedToday } from '@/db/meals';
 import { getRecipe, logCook, setRecipeImage } from '@/db/repo';
 import { getSettings } from '@/db/settings';
@@ -81,17 +82,16 @@ export default function CookDoneScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
-        <CircleButton
-          accessibilityLabel="Back to steps"
+        <SystemButton
+          kind="back"
+          label="Back to steps"
           onPress={() =>
             router.replace({
               pathname: '/recipe/[id]/cook',
               params: { id: recipe.id, servings: String(servings), step: String(Math.max(recipe.steps.length - 1, 0)) },
             })
           }
-        >
-          <ChevronLeft />
-        </CircleButton>
+        />
         <Eyebrow>{minutes ? `Cooked in ${minutes} min` : 'Cooked'}</Eyebrow>
         <View style={{ width: 44 }} />
       </View>

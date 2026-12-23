@@ -172,7 +172,7 @@ export default function QuickAddScreen() {
     if (s.kind === 'food') return addItems([s.food], s.food.name);
     if (s.kind === 'own') return void setTimeout(() => setEditing('new'), 600);
     setPhotos((ps) => [...ps, s.photo].slice(0, MAX_PHOTOS));
-    if (s.count) setTimeout(() => void count([s.photo]), 600);
+    setTimeout(() => void count([s.photo]), 600);
   };
   useEffect(() => {
     const s = editId ? null : takeStart();

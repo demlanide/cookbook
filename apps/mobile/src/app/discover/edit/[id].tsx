@@ -9,8 +9,9 @@ import type { EditDetail } from '@dinnershelf/shared';
 import { CollectionsSheet } from '@/components/collections-sheet';
 import { DiscoverArt } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
-import { Bookmark, ChevronLeft, Warning } from '@/components/icons';
-import { CircleButton, Display, Eyebrow, PrimaryButton, SecondaryButton } from '@/components/ui';
+import { Bookmark, Warning } from '@/components/icons';
+import { PAGE_BAR, PageBar } from '@/components/page-bar';
+import { Display, Eyebrow, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { addRecipeToCollections, createCollection } from '@/db/repo';
 import { fetchEdit, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
 import { plural } from '@/lib/format';
@@ -25,10 +26,8 @@ export default function EditScreen() {
   useEffect(() => track('discover_collection_view', { collectionId: id }), [id]);
   if (!edit.data) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + 8, paddingHorizontal: space.gutter, gap: 20 }]}>
-        <CircleButton onPress={() => router.back()} accessibilityLabel="Back to Discover">
-          <ChevronLeft />
-        </CircleButton>
+      <View style={[styles.screen, { paddingTop: insets.top + PAGE_BAR, paddingHorizontal: space.gutter, gap: 20 }]}>
+        <PageBar label="Back to Discover" />
         {edit.error && (
           <>
             <Text style={type.body}>{edit.error}</Text>
@@ -90,11 +89,6 @@ function EditView({ edit }: { edit: EditDetail }) {
           {recipes.slice(0, 3).map((r, i) => (
             <DiscoverArt key={r.id} card={r} style={[styles.arch, { marginTop: [30, 0, 50][i] }]} />
           ))}
-          <View style={[styles.heroBar, { top: insets.top + 8 }]}>
-            <CircleButton bare onPress={() => router.back()} accessibilityLabel="Back to Discover">
-              <ChevronLeft />
-            </CircleButton>
-          </View>
         </View>
         <View style={styles.body}>
           <View style={{ gap: 6 }}>
@@ -173,6 +167,7 @@ function EditView({ edit }: { edit: EditDetail }) {
           <Eyebrow style={{ textAlign: 'center' }}>Every recipe links to its creator</Eyebrow>
         </View>
       </ScrollView>
+      <PageBar label="Back to Discover" />
       {sheet}
       <CollectionsSheet
         visible={allSheet}
@@ -205,7 +200,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 12,
     borderBottomRightRadius: 12,
   },
-  heroBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
   body: {
     marginTop: -28,
     borderTopLeftRadius: 28,

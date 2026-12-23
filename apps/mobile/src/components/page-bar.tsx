@@ -14,7 +14,8 @@ export const PAGE_BAR = BUTTONS + 20;
 
 /**
  * The top of every page opened over the tabs: the system's back button, pinned, with the page
- * scrolling under it. Rendered after the scroll. Over a photo there's no fade until it has gone.
+ * scrolling under it. Rendered after the scroll. Over a photo (`fade` off) only the clock and the
+ * battery get the white, and the buttons get it too once the photo has gone.
  */
 export function PageBar({
   label = 'Back',
@@ -32,7 +33,7 @@ export function PageBar({
   const { top } = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={styles.bar}>
-      {fade && <TopFade below={BUTTONS + 18} />}
+      <TopFade below={fade ? BUTTONS + 18 : undefined} />
       <View pointerEvents="box-none" style={[styles.row, { marginTop: top + 4 }]}>
         <SystemButton kind="back" label={label} onPress={onBack} />
         {center}

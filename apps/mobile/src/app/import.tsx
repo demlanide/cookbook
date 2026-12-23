@@ -311,13 +311,13 @@ export default function ImportScreen() {
         <View accessibilityRole="tablist" style={styles.segment}>
           <SegmentTab
             label="Link"
-            icon={<LinkIcon size={15} color={mode === 'link' ? color.onInk : color.muted} />}
+            icon={<LinkIcon size={15} color={mode === 'link' ? color.onTonal : color.muted} />}
             on={mode === 'link'}
             onPress={() => setMode('link')}
           />
           <SegmentTab
             label="Screenshot"
-            icon={<Phone size={15} color={mode === 'photos' ? color.onInk : color.muted} />}
+            icon={<Phone size={15} color={mode === 'photos' ? color.onTonal : color.muted} />}
             on={mode === 'photos'}
             onPress={() => {
               runId.current++;
@@ -431,8 +431,8 @@ export default function ImportScreen() {
                               {r.title}
                             </Text>
                           </View>
-                          <View style={[styles.addCircle, on && { backgroundColor: color.ink }]}>
-                            {on ? <Check size={14} color={color.onInk} /> : <Plus size={14} />}
+                          <View style={[styles.addCircle, on && { backgroundColor: color.tonal }]}>
+                            {on ? <Check size={14} color={color.onTonal} /> : <Plus size={14} />}
                           </View>
                         </Pressable>
                       );
@@ -535,10 +535,10 @@ function SegmentTab({
       accessibilityRole="tab"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      style={[styles.segTab, on && { backgroundColor: color.ink }]}
+      style={[styles.segTab, on && { backgroundColor: color.tonal }]}
     >
       {icon}
-      <Text style={[styles.segLabel, on && { color: color.onInk }]}>{label}</Text>
+      <Text style={[styles.segLabel, on && { color: color.onTonal }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -608,8 +608,8 @@ function Reading({ url, into }: { url: string; into: string[] }) {
           {url.replace(/^https:\/\/(www\.)?/, '')}
         </Text>
         <Text style={[type.small, { color: color.body, paddingTop: 2 }]}>
-          You can close this. We’ll save it to your Library{into.length ? ` and ${collectionsLabel(into)}` : ''} when it’s
-          ready.
+          You can close this. We’ll save it to your Library{into.length ? ` and ${collectionsLabel(into)}` : ''} when
+          it’s ready.
         </Text>
       </View>
     </View>
@@ -751,10 +751,10 @@ const styles = StyleSheet.create({
     height: 42,
     paddingHorizontal: 18,
     borderRadius: 21,
-    backgroundColor: color.ink,
+    backgroundColor: color.tonal,
     justifyContent: 'center',
   },
-  pasteText: { fontFamily: font.medium, fontSize: 14, color: color.onInk },
+  pasteText: { fontFamily: font.medium, fontSize: 14, color: color.onTonal },
   hint: {
     padding: 18,
     borderRadius: 22,

@@ -138,7 +138,7 @@ export default function CollectionScreen() {
                   onPress={() => setFilter(f)}
                   style={[styles.chip, on && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, on && { color: color.onInk }]}>
+                  <Text style={[styles.chipText, on && { color: color.onTonal }]}>
                     {f === 'all' ? `All ${mine.length}` : label}
                   </Text>
                 </Pressable>
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     borderColor: color.border,
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: color.ink, borderColor: color.ink },
+  chipOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   chipText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   row: {
     flexDirection: 'row',

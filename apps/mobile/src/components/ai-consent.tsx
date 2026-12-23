@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Display, Italic, PrimaryButton, Sheet } from '@/components/ui';
-import { hasAiConsent, onAiConsentChange, setAiConsent } from '@/lib/ai-consent';
+import { allowAsk, hasAiConsent, hasAskConsent, onAiConsentChange, setAiConsent } from '@/lib/ai-consent';
 import { PRIVACY_URL } from '@/lib/config';
 import { color, type } from '@/theme';
 
@@ -21,21 +21,21 @@ import { color, type } from '@/theme';
  * `ensure()`: show <AiConsentContent> in that sheet's place instead, as Meals does for its
  * remove question; iOS can't open a second sheet over the first.
  */
-export function useAiConsent() {
+export function useAiConsent(forChat = false) {
   const [asking, setAsking] = useState(false);
   const pending = useRef<{ resolve: (allowed: boolean) => void; allowed: boolean } | null>(null);
 
   const ensure = useCallback((): Promise<boolean> => {
-    if (hasAiConsent()) return Promise.resolve(true);
+    if (forChat ? hasAskConsent() : hasAiConsent()) return Promise.resolve(true);
     return new Promise<boolean>((resolve) => {
       pending.current?.resolve(false);
       pending.current = { resolve, allowed: false };
       setAsking(true);
     });
-  }, []);
+  }, [forChat]);
 
   const answer = (allowed: boolean) => {
-    if (allowed) setAiConsent(true);
+    if (allowed) (forChat ? allowAsk : () => setAiConsent(true))();
     if (pending.current) pending.current.allowed = allowed;
     setAsking(false);
   };
@@ -46,28 +46,49 @@ export function useAiConsent() {
   };
 
   const sheet = (
-    <Sheet visible={asking} onClose={() => answer(false)} afterClose={settle} label="Reading recipes with AI">
-      <AiConsentContent onAllow={() => answer(true)} onNotNow={() => answer(false)} />
+    <Sheet
+      visible={asking}
+      onClose={() => answer(false)}
+      afterClose={settle}
+      label={forChat ? 'Asking the AI' : 'Reading recipes with AI'}
+    >
+      <AiConsentContent forChat={forChat} onAllow={() => answer(true)} onNotNow={() => answer(false)} />
     </Sheet>
   );
   return { ensure, sheet };
 }
 
 /** The question itself, for a sheet of its own or in place inside another sheet. */
-export function AiConsentContent({ onAllow, onNotNow }: { onAllow: () => void; onNotNow: () => void }) {
+export function AiConsentContent({
+  forChat = false,
+  onAllow,
+  onNotNow,
+}: {
+  forChat?: boolean;
+  onAllow: () => void;
+  onNotNow: () => void;
+}) {
   return (
     <View style={{ gap: 12, paddingTop: 6 }}>
       <Display size={28}>
-        Reading recipes <Italic>with AI</Italic>
+        {forChat ? 'Asking' : 'Reading recipes'} <Italic>{forChat ? 'the AI' : 'with AI'}</Italic>
       </Display>
       <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
-        To read a recipe from a link, screenshot or photo, and to estimate calories, Dinner Shelf sends what you share
-        to Anthropic’s Claude AI. Anthropic uses it only to answer us and doesn’t train its models on it.
+        {forChat
+          ? 'To answer you, Dinner Shelf sends what you type and the photos you add, with your diet, allergies and how many people you cook for, to Anthropic’s Claude AI. Your library, food log and name are not sent.'
+          : 'To read a recipe from a link, screenshot or photo, and to estimate calories, Dinner Shelf sends what you share to Anthropic’s Claude AI.'}{' '}
+        Anthropic uses it only to answer us and doesn’t train its models on it.
       </Text>
       <Text style={[type.body, { color: color.muted, lineHeight: 21 }]}>
-        Typing recipes and calories yourself never uses AI.
+        {forChat
+          ? 'Search, water and planning the week work without AI.'
+          : 'Typing recipes and calories yourself never uses AI.'}
       </Text>
-      <PrimaryButton label="Allow AI reading" onPress={onAllow} style={{ marginTop: 4 }} />
+      <PrimaryButton
+        label={forChat ? 'Allow and ask' : 'Allow AI reading'}
+        onPress={onAllow}
+        style={{ marginTop: 4 }}
+      />
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 24 }}>
         <Pressable accessibilityRole="button" hitSlop={8} onPress={onNotNow}>
           <Text style={type.link}>Not now</Text>

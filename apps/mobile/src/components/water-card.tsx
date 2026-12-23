@@ -40,15 +40,15 @@ export function WaterCard({
           accessibilityRole="button"
           accessibilityLabel={`One more glass, ${WATER_GLASS_ML} ml`}
           onPress={() => onChange(glasses + 1)}
-          style={[styles.btn, { backgroundColor: color.ink, borderColor: color.ink }]}
+          style={[styles.btn, { backgroundColor: color.tonal, borderColor: color.tonal }]}
         >
-          <Text style={[styles.btnText, { color: color.onInk }]}>+</Text>
+          <Text style={[styles.btnText, { color: color.onTonal }]}>+</Text>
         </Pressable>
       </View>
       <View style={styles.drops} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {Array.from({ length: shown }, (_, k) => (
           <Pressable key={k} onPress={() => onChange(k + 1 === glasses ? k : k + 1)} style={styles.drop}>
-            <Drop size={20} color={k < glasses ? color.ink : color.borderStrong} />
+            <Drop size={20} color={k < glasses ? color.mark : color.borderStrong} />
           </Pressable>
         ))}
       </View>

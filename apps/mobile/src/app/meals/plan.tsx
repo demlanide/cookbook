@@ -333,7 +333,7 @@ export default function PlanWeekScreen() {
                   onPress={() => toggleDay(d)}
                   style={[styles.dayToggle, on && styles.dayToggleOn, past && { opacity: 0.35 }]}
                 >
-                  <Text style={[styles.dayToggleText, on && { color: color.onInk }]}>{shortDow(parseDay(d))}</Text>
+                  <Text style={[styles.dayToggleText, on && { color: color.onTonal }]}>{shortDow(parseDay(d))}</Text>
                 </Pressable>
               );
             })}
@@ -728,7 +728,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayToggleOn: { backgroundColor: color.ink, borderColor: color.ink },
+  dayToggleOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   dayToggleText: { fontFamily: font.medium, fontSize: 12, color: color.ink },
   sourceRow: {
     flexDirection: 'row',

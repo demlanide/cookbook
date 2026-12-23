@@ -58,9 +58,9 @@ export function TrendingCard({ card, saved, onSave }: { card: DiscoverCard; save
         accessibilityRole="button"
         accessibilityLabel={saved ? `${card.title} is saved, open it` : `Save ${card.title} to a collection`}
         onPress={onSave}
-        style={[styles.saveBtn, saved && { backgroundColor: color.ink }]}
+        style={[styles.saveBtn, saved && { backgroundColor: color.tonal }]}
       >
-        <Bookmark size={14} filled={saved} color={saved ? color.onInk : color.ink} />
+        <Bookmark size={14} filled={saved} color={color.ink} />
       </Pressable>
     </View>
   );

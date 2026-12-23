@@ -78,8 +78,7 @@ export default function RecipeScreen() {
   const inCollections = collections.filter((c) => recipe.collectionIds.includes(c.id)).map((c) => c.name);
   const [head, tail] = splitTitle(recipe.title);
   const eyebrow = [
-    sourceLabel(recipe),
-    recipe.source.author,
+    ...new Set([sourceLabel(recipe), recipe.source.author]),
     inCollections.length ? inCollections[0] + (inCollections.length > 1 ? ` +${inCollections.length - 1}` : '') : null,
   ]
     .filter(Boolean)
@@ -161,7 +160,7 @@ export default function RecipeScreen() {
                 onPress={() => setSheet('collections')}
                 accessibilityLabel={`Saved to ${inCollections.join(', ') || 'Library'}, change collections`}
               >
-                <Bookmark filled color={color.onInk} />
+                <Bookmark filled color={color.onTonal} />
               </CircleButton>
               <CircleButton bare onPress={() => setSheet('actions')} accessibilityLabel="More: cooked, delete">
                 <More />
@@ -219,9 +218,9 @@ export default function RecipeScreen() {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
                   onPress={() => setTab(key)}
-                  style={[styles.tab, on && { backgroundColor: color.ink }]}
+                  style={[styles.tab, on && { backgroundColor: color.tonal }]}
                 >
-                  <Text style={[styles.tabLabel, on && { color: color.onInk }]}>{label}</Text>
+                  <Text style={[styles.tabLabel, on && { color: color.onTonal }]}>{label}</Text>
                 </Pressable>
               );
             })}
@@ -323,7 +322,7 @@ function RemovedRecipe({ recipe }: { recipe: Recipe }) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const [head, tail] = splitTitle(recipe.title);
-  const credit = [sourceLabel(recipe), recipe.source.author].filter(Boolean).join(' · ');
+  const credit = [...new Set([sourceLabel(recipe), recipe.source.author])].filter(Boolean).join(' · ');
   const remove = () =>
     Alert.alert('Delete from Library?', undefined, [
       { text: 'Keep it', style: 'cancel' },
@@ -647,7 +646,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: color.ink,
+    backgroundColor: color.tonal,
     alignItems: 'center',
     justifyContent: 'center',
   },

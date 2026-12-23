@@ -95,6 +95,7 @@ export default function RootLayout() {
         <Stack.Screen name="discover/[id]" />
         <Stack.Screen name="discover/edit/[id]" />
         <Stack.Screen name="discover/claim/[id]" options={sheet} />
+        <Stack.Screen name="ask" options={sheet} />
         <Stack.Screen name="meals/add" options={sheet} />
         <Stack.Screen name="meals/quick" options={sheet} />
         <Stack.Screen name="meals/plan" options={sheet} />

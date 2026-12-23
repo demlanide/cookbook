@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: color.ink,
+    backgroundColor: color.mark,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -237,7 +237,7 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
       onPress={onPress}
       style={[styles.pill, on && styles.pillOn]}
     >
-      <Text style={[styles.pillText, on && { color: color.onInk }]}>{label}</Text>
+      <Text style={[styles.pillText, on && { color: color.onTonal }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     borderColor: color.border,
     justifyContent: 'center',
   },
-  pillOn: { backgroundColor: color.ink, borderColor: color.ink },
+  pillOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   pillText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   empty: {
     paddingVertical: 22,
@@ -283,11 +283,11 @@ const styles = StyleSheet.create({
     height: 44,
     paddingHorizontal: 20,
     borderRadius: 22,
-    backgroundColor: color.ink,
+    backgroundColor: color.tonal,
     justifyContent: 'center',
     marginTop: 4,
   },
-  emptyBtnText: { fontFamily: font.medium, fontSize: 14, color: color.onInk },
+  emptyBtnText: { fontFamily: font.medium, fontSize: 14, color: color.onTonal },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

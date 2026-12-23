@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,15 +16,17 @@ import {
 } from '@dinnershelf/shared';
 
 import { DiscoverArt, Grid } from '@/components/discover-cards';
-import { ChevronLeft, ChevronRight, Search } from '@/components/icons';
+import { Glass } from '@/components/glass';
+import { ChevronLeft, ChevronRight, Close, Search } from '@/components/icons';
 import { CircleButton, Display, Eyebrow, Italic, SecondaryButton, Segmented } from '@/components/ui';
 import { fetchIngredients, fetchList, useRemote } from '@/lib/discover';
 import { plural } from '@/lib/format';
+import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { color, font, space, type } from '@/theme';
 
 /**
  * Browse and search Discover: one category, one creator, or everything. As the search screen
- * (`searching`), the field sits on top with Cancel, and results follow the typing.
+ * (`searching`), the field sits at the bottom, above the keyboard, and results follow the typing.
  */
 export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
   const params = useLocalSearchParams<{
@@ -35,6 +37,8 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
     q?: string;
   }>();
   const insets = useSafeAreaInsets();
+  const root = useRef<ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardOverlap(root);
   const [category, setCategory] = useState<DiscoverCategory>(params.category ?? 'trending');
   const [sort, setSort] = useState<DiscoverSort>(params.category === 'quick' ? 'quickest' : 'views');
   const [text, setText] = useState(params.q ?? '');
@@ -57,8 +61,8 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
   const offered = useRemote(() => (searching ? fetchIngredients() : Promise.resolve([])), [searching]);
   const suggestions = [...extra, ...(offered.data ?? []).filter((w) => !extra.includes(w))];
   const toggleHave = (w: string) => setHave(have.includes(w) ? have.filter((x) => x !== w) : [...have, w]);
-  const addTyped = () => {
-    const word = norm(text);
+  const addTyped = (typed: string) => {
+    const word = norm(typed);
     if (!word) return;
     if (!extra.includes(word)) setExtra([word, ...extra]);
     if (!have.includes(word)) setHave([...have, word]);
@@ -79,43 +83,17 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
   const nextSort = DISCOVER_SORTS[(DISCOVER_SORTS.indexOf(sort) + 1) % DISCOVER_SORTS.length];
 
   return (
-    <View style={styles.screen}>
+    <View ref={root} style={styles.screen}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 40,
+          paddingBottom: searching ? keyboard + insets.bottom + 100 : insets.bottom + 40,
           paddingHorizontal: space.gutter,
           gap: 18,
         }}
       >
-        {searching ? (
-          <>
-            <View style={styles.top}>
-              <View style={[styles.search, styles.searchActive]}>
-                <Search size={18} />
-                <TextInput
-                  value={text}
-                  onChangeText={setText}
-                  onSubmitEditing={byHave ? addTyped : () => setQ(text.trim())}
-                  onEndEditing={byHave ? undefined : () => setQ(text.trim())}
-                  submitBehavior={byHave ? 'submit' : 'blurAndSubmit'}
-                  placeholder={byHave ? 'Add another ingredient' : 'Search recipes, ingredients, creators'}
-                  placeholderTextColor={color.muted}
-                  accessibilityLabel={byHave ? 'Add an ingredient you have' : 'Search Discover'}
-                  returnKeyType={byHave ? 'done' : 'search'}
-                  autoCapitalize="none"
-                  autoFocus
-                  autoCorrect={false}
-                  style={styles.searchInput}
-                />
-              </View>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-                <Text style={type.link}>Cancel</Text>
-              </Pressable>
-            </View>
-          </>
-        ) : (
+        {searching ? null : (
           <>
             <View style={styles.header}>
               <CircleButton onPress={() => router.back()} accessibilityLabel="Back to Discover">
@@ -186,7 +164,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
                     onPress={() => toggleHave(w)}
                     style={[styles.chip, styles.haveChip, on && styles.chipOn]}
                   >
-                    <Text style={[styles.chipText, on && { color: color.onInk }]}>
+                    <Text style={[styles.chipText, on && { color: color.onTonal }]}>
                       {w.charAt(0).toUpperCase() + w.slice(1)}
                     </Text>
                   </Pressable>
@@ -213,7 +191,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
                   onPress={() => setCategory(c)}
                   style={[styles.chip, on && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, on && { color: color.onInk }]}>
+                  <Text style={[styles.chipText, on && { color: color.onTonal }]}>
                     {c === 'trending' ? 'All' : CATEGORY_LABEL[c]}
                   </Text>
                 </Pressable>
@@ -290,6 +268,39 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
           />
         )}
       </ScrollView>
+      {searching && (
+        // Where the field was on Discover: at the bottom, riding on the keyboard.
+        <View style={[styles.dock, { bottom: keyboard ? keyboard + 8 : Math.max(insets.bottom - 6, 12) }]}>
+          <Glass style={styles.field}>
+            <Search size={18} />
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              onSubmitEditing={(e) => (byHave ? addTyped(e.nativeEvent.text) : setQ(e.nativeEvent.text.trim()))}
+              onEndEditing={byHave ? undefined : (e) => setQ(e.nativeEvent.text.trim())}
+              submitBehavior={byHave ? 'submit' : 'blurAndSubmit'}
+              placeholder={byHave ? 'Add another ingredient' : 'Recipes, ingredients, creators'}
+              placeholderTextColor={color.muted}
+              accessibilityLabel={byHave ? 'Add an ingredient you have' : 'Search Discover'}
+              returnKeyType={byHave ? 'done' : 'search'}
+              autoCapitalize="none"
+              autoFocus
+              autoCorrect={false}
+              style={styles.searchInput}
+            />
+          </Glass>
+          <Glass style={styles.close}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close search"
+              onPress={() => router.back()}
+              style={styles.closeBtn}
+            >
+              <Close size={16} />
+            </Pressable>
+          </Glass>
+        </View>
+      )}
     </View>
   );
 }
@@ -297,8 +308,18 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  searchActive: { flex: 1, height: 48, borderWidth: 1.5, borderColor: color.ink, paddingHorizontal: 14 },
+  dock: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 8 },
+  field: {
+    flex: 1,
+    height: 52,
+    borderRadius: 26,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+  },
+  close: { width: 52, height: 52, borderRadius: 26 },
+  closeBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   haveChip: { height: 40, paddingHorizontal: 16, borderRadius: 20 },
   row: {
@@ -339,6 +360,6 @@ const styles = StyleSheet.create({
     borderColor: color.border,
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: color.ink, borderColor: color.ink },
+  chipOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   chipText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
 });

@@ -83,11 +83,9 @@ export default function CollectionsScreen() {
                   onPress={() => setSmart(id)}
                   style={[styles.chip, on && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, on && { color: color.onInk }]}>{label}</Text>
+                  <Text style={[styles.chipText, on && { color: color.onTonal }]}>{label}</Text>
                   {id && (
-                    <Text style={[styles.chipCount, on && { color: color.onInkMuted }]}>
-                      {recipes.filter(test).length}
-                    </Text>
+                    <Text style={[styles.chipCount, on && { color: color.body }]}>{recipes.filter(test).length}</Text>
                   )}
                 </Pressable>
               );
@@ -205,7 +203,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  chipOn: { backgroundColor: color.ink, borderColor: color.ink },
+  chipOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   chipText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   chipCount: { fontFamily: font.medium, fontSize: 13, color: color.muted },
   card: { flex: 1, gap: 10 },

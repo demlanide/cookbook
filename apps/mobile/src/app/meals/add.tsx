@@ -190,8 +190,8 @@ export default function AddToMealsScreen() {
                   onPress={() => setDay(k)}
                   style={[styles.day, on && styles.on]}
                 >
-                  <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
-                  <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
+                  <Text style={[styles.dayDow, on && { color: color.onTonal }]}>{shortDow(d)}</Text>
+                  <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
                 </Pressable>
               );
             })}
@@ -211,8 +211,8 @@ export default function AddToMealsScreen() {
                   onPress={() => setSlot(s)}
                   style={[styles.slot, on && styles.on]}
                 >
-                  <Text style={[styles.slotName, on && { color: color.onInk }]}>{SLOT_LABEL[s]}</Text>
-                  <Text style={[styles.slotNote, on && { color: color.onInk }]}>
+                  <Text style={[styles.slotName, on && { color: color.onTonal }]}>{SLOT_LABEL[s]}</Text>
+                  <Text style={[styles.slotNote, on && { color: color.onTonal }]}>
                     {taken(day, s) ? 'planned' : 'free'}
                   </Text>
                 </Pressable>
@@ -243,7 +243,7 @@ export default function AddToMealsScreen() {
                   onPress={() => setLaterSlot(s)}
                   style={[styles.laterSlot, on && styles.on]}
                 >
-                  <Text style={[styles.slotName, on && { color: color.onInk }]}>{SLOT_LABEL[s]}</Text>
+                  <Text style={[styles.slotName, on && { color: color.onTonal }]}>{SLOT_LABEL[s]}</Text>
                 </Pressable>
               );
             })}
@@ -262,8 +262,8 @@ export default function AddToMealsScreen() {
                   onPress={() => toggleLater(k)}
                   style={[styles.day, on && styles.on]}
                 >
-                  <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
-                  <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
+                  <Text style={[styles.dayDow, on && { color: color.onTonal }]}>{shortDow(d)}</Text>
+                  <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
                   {busy && !on && <View style={styles.busyDot} />}
                 </Pressable>
               );
@@ -294,7 +294,7 @@ export default function AddToMealsScreen() {
               </Text>
             </View>
             <View style={styles.bar}>
-              <View style={{ width: pct(dayTotal), backgroundColor: color.ink }} />
+              <View style={{ width: pct(dayTotal), backgroundColor: color.mark }} />
               <View style={{ width: pct(Math.min(kcal, Math.max(0, goal - dayTotal))), backgroundColor: '#C98F6B' }} />
             </View>
             <Text style={type.small}>
@@ -385,7 +385,7 @@ function RecipePicker({
                   onPress={() => setCollectionId(c.id)}
                   style={[styles.pill, on && styles.pillOn]}
                 >
-                  <Text style={[styles.pillText, on && { color: color.onInk }]}>{c.name}</Text>
+                  <Text style={[styles.pillText, on && { color: color.onTonal }]}>{c.name}</Text>
                 </Pressable>
               );
             })}
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 3,
   },
-  on: { backgroundColor: color.ink, borderColor: color.ink },
+  on: { backgroundColor: color.tonal, borderColor: color.tonal },
   dayDow: {
     fontFamily: font.medium,
     fontSize: 10,
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     borderColor: color.border,
     justifyContent: 'center',
   },
-  pillOn: { backgroundColor: color.ink, borderColor: color.ink },
+  pillOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   pillText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   pickRow: {
     flexDirection: 'row',

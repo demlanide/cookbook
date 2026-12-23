@@ -56,7 +56,7 @@ export function OnboardingStep({
                     flex: 1,
                     height: 4,
                     borderRadius: 2,
-                    backgroundColor: n <= step ? color.ink : color.borderSoft,
+                    backgroundColor: n <= step ? color.mark : color.borderSoft,
                   }}
                 />
               ))}

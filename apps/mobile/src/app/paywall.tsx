@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.ink },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.mark },
   screen: { flex: 1, backgroundColor: color.bg },
   // Measured from the scroll's padded content: level with the title, off the right edge.
   close: { position: 'absolute', top: 12, right: 14 },
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: color.ink,
+    backgroundColor: color.mark,
     alignItems: 'center',
     justifyContent: 'center',
   },

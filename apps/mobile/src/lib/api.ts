@@ -1,6 +1,15 @@
 import Constants from 'expo-constants';
 
-import type { FoodEstimate, ImportJob, ImportResponse, Ingredient, Nutrition, Step } from '@dinnershelf/shared';
+import type {
+  AssistantAnswer,
+  AssistantTurn,
+  FoodEstimate,
+  ImportJob,
+  ImportResponse,
+  Ingredient,
+  Nutrition,
+  Step,
+} from '@dinnershelf/shared';
 
 import { identityHeaders } from './session';
 
@@ -179,6 +188,27 @@ export async function estimateFood(text: string, images: string[]): Promise<Food
     return json ?? { ok: false, error: 'failed', message: 'No answer' };
   } catch (err) {
     if (err instanceof OfflineError) return { ok: false, error: 'offline', message: 'You’re offline' };
+    throw err;
+  }
+}
+
+export type AskResult =
+  { ok: true; answer: AssistantAnswer } | AiLimit | { ok: false; error: 'busy' | 'failed' | 'offline' };
+
+/** "Ask anything". Looking something up or logging water is free; the rest is one AI use. */
+export async function askAssistant(input: {
+  text: string;
+  images: string[];
+  history: AssistantTurn[];
+  diets: string[];
+  allergies: string[];
+  household: number;
+}): Promise<AskResult> {
+  try {
+    const { json } = await post<AskResult>('/assistant', input, 90_000);
+    return json && ('answer' in json || json.error) ? json : { ok: false, error: 'failed' };
+  } catch (err) {
+    if (err instanceof OfflineError) return { ok: false, error: 'offline' };
     throw err;
   }
 }

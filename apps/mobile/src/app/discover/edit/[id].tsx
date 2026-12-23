@@ -162,9 +162,9 @@ function EditView({ edit }: { edit: EditDetail }) {
                     accessibilityRole="button"
                     accessibilityLabel={saved ? `${r.title} is saved, open it` : `Save ${r.title}`}
                     onPress={() => save(r)}
-                    style={[styles.saveBtn, saved && { backgroundColor: color.ink, borderColor: color.ink }]}
+                    style={[styles.saveBtn, saved && { backgroundColor: color.tonal, borderColor: color.tonal }]}
                   >
-                    <Bookmark size={14} filled={saved} color={saved ? color.onInk : color.ink} />
+                    <Bookmark size={14} filled={saved} color={color.ink} />
                   </Pressable>
                 </View>
               );

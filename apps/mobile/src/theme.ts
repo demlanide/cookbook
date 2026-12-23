@@ -15,6 +15,14 @@ export const color = {
   scrim: 'rgba(17, 17, 17, 0.35)',
   onInk: '#FFFFFF',
   onInkMuted: '#D8D7D2',
+  /**
+   * Black (`ink` as a fill) is only for the one action that moves people forward: PrimaryButton, saving,
+   * cooking, paying. Whatever is merely chosen, or a smaller button, is `tonal` with ink on it.
+   */
+  tonal: '#E7E1D5',
+  onTonal: '#111111',
+  /** Ticks, done marks and progress, with white on top. */
+  mark: '#6F675B',
 } as const;
 
 /** Family names as registered by useFonts in the root layout. */

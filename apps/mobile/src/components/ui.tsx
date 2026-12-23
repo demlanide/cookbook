@@ -120,7 +120,7 @@ export function CircleButton({
       style={({ pressed }) => [
         styles.circle,
         filled
-          ? { backgroundColor: color.ink }
+          ? { backgroundColor: color.tonal }
           : { backgroundColor: color.bg, borderWidth: bare ? 0 : 1, borderColor: color.border },
         { opacity: pressed ? 0.75 : 1 },
         style,
@@ -243,7 +243,7 @@ export function Sheet({
   );
 }
 
-/** Toggle pill: diets, allergies, pantry staples. Black when on. */
+/** Toggle pill: diets, allergies, pantry staples. Tonal when on. */
 export function Chip({
   label,
   selected,
@@ -266,7 +266,7 @@ export function Chip({
         selected && styles.chipOn,
       ]}
     >
-      <Text style={[styles.chipLabel, { fontSize: size >= 44 ? 14 : 13 }, selected && { color: color.onInk }]}>
+      <Text style={[styles.chipLabel, { fontSize: size >= 44 ? 14 : 13 }, selected && { color: color.onTonal }]}>
         {label}
       </Text>
     </Pressable>
@@ -287,8 +287,11 @@ export function Segmented<T extends string>({
   label: string;
   height?: number;
 }) {
-  // Like the tab bar: the black pill slides to the chosen option and the labels fade as it passes.
-  const index = Math.max(0, options.findIndex(([key]) => key === value));
+  // Like the tab bar: the pill slides to the chosen option and the labels fade as it passes.
+  const index = Math.max(
+    0,
+    options.findIndex(([key]) => key === value),
+  );
   const [inner, setInner] = useState(0);
   const segW = inner > 0 ? (inner - SEG_GAP * (options.length - 1)) / options.length : 0;
   const pos = useRef(new Animated.Value(index)).current;
@@ -332,7 +335,7 @@ export function Segmented<T extends string>({
                 {
                   color: pos.interpolate({
                     inputRange: [i - 1, i, i + 1],
-                    outputRange: [color.muted, color.onInk, color.muted],
+                    outputRange: [color.muted, color.onTonal, color.muted],
                     extrapolate: 'clamp',
                   }),
                 },
@@ -404,7 +407,7 @@ export function SwitchRow({
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: color.ink, false: '#D8D7D2' }}
+        trackColor={{ true: color.mark, false: '#D8D7D2' }}
         accessibilityLabel={title}
       />
     </View>
@@ -413,7 +416,7 @@ export function SwitchRow({
 
 const styles = StyleSheet.create({
   chip: { borderWidth: 1, borderColor: color.border, backgroundColor: color.bg, justifyContent: 'center' },
-  chipOn: { backgroundColor: color.ink, borderColor: color.ink },
+  chipOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   chipLabel: { fontFamily: font.medium, color: color.ink },
   segmented: {
     flexDirection: 'row',
@@ -424,7 +427,7 @@ const styles = StyleSheet.create({
     borderColor: color.borderSoft,
   },
   segment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  segmentPill: { position: 'absolute', top: SEG_PAD, left: SEG_PAD, backgroundColor: color.ink },
+  segmentPill: { position: 'absolute', top: SEG_PAD, left: SEG_PAD, backgroundColor: color.tonal },
   segmentLabel: { fontFamily: font.medium, fontSize: 13, color: color.muted },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

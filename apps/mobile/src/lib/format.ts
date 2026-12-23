@@ -22,6 +22,8 @@ export function recipeMeta(r: Recipe): string {
 }
 
 export function sourceLabel(r: Recipe): string {
+  // Not typed by anyone: "Written by AI".
+  if (r.source.platform === 'manual' && r.source.author) return r.source.author;
   return SOURCE_LABEL[r.source.platform];
 }
 

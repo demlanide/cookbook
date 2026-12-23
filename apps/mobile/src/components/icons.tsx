@@ -111,3 +111,8 @@ export const Compass = (p: IconProps) =>
   stroke(p, ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'm15.5 8.5-2 5-5 2 2-5z'], 1.6);
 export const Person = (p: IconProps) =>
   stroke(p, ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4.5 20a7.5 7.5 0 0 1 15 0'], 1.7);
+export const Books = (p: IconProps) =>
+  stroke(p, ['M5 4h4v16H5z', 'M9 4h4v16H9z', 'm14 5.2 3.8-1 3.7 15.2-3.8 1z'], 1.6);
+export const ForkKnife = (p: IconProps) =>
+  stroke(p, ['M7 3v18M4 3v5a3 3 0 0 0 6 0V3', 'M17 21v-7M17 14c-2 0-3-2-3-5s1.5-6 3-6z'], 1.6);
+export const ArrowUp = (p: IconProps) => stroke(p, ['M12 19V5M5.5 11.5 12 5l6.5 6.5'], 2.2);

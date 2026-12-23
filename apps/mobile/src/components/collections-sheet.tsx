@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: font.medium, fontSize: 15, color: color.ink },
   count: { fontFamily: font.body, fontSize: 12, color: color.muted },
   box: { width: 24, height: 24, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: color.ink, borderWidth: 1, borderColor: color.ink },
+  boxOn: { backgroundColor: color.mark, borderWidth: 1, borderColor: color.mark },
   boxOff: { backgroundColor: color.bg, borderWidth: 1.5, borderColor: color.borderStrong },
   newRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   input: {
@@ -174,6 +174,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: color.ink,
   },
-  addBtn: { height: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: color.ink, justifyContent: 'center' },
-  addBtnText: { fontFamily: font.medium, fontSize: 15, color: color.onInk },
+  addBtn: {
+    height: 50,
+    paddingHorizontal: 18,
+    borderRadius: 25,
+    backgroundColor: color.tonal,
+    justifyContent: 'center',
+  },
+  addBtnText: { fontFamily: font.medium, fontSize: 15, color: color.onTonal },
 });

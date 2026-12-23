@@ -258,14 +258,14 @@ const styles = StyleSheet.create({
     height: 42,
     paddingHorizontal: 18,
     borderRadius: 21,
-    backgroundColor: color.ink,
+    backgroundColor: color.tonal,
     justifyContent: 'center',
   },
   pasteBtnText: {
     fontFamily: font.medium,
     fontSize: 14,
     letterSpacing: 0.5,
-    color: color.onInk,
+    color: color.onTonal,
   },
   folder: { width: 68, alignItems: 'center', gap: 8 },
   folderRing: {

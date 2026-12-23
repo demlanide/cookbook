@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     borderBottomColor: color.line,
   },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  dotDone: { backgroundColor: color.ink },
+  dotDone: { backgroundColor: color.mark },
   dotNow: { borderWidth: 2, borderColor: color.accent },
   dotNext: { borderWidth: 1.5, borderColor: color.borderStrong },
   footer: { paddingHorizontal: space.gutter, paddingTop: 12, gap: 12 },

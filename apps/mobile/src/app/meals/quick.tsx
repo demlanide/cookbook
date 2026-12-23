@@ -602,7 +602,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: color.ink,
+    backgroundColor: color.mark,
     alignItems: 'center',
     justifyContent: 'center',
   },

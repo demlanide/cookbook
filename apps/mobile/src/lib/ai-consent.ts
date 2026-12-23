@@ -12,12 +12,14 @@ export type AiConsent = { allowed: boolean; at: string };
 
 const GROUP = 'group.com.dinnershelf.app';
 const NAME = 'ai-consent.json';
+/** The chat also sends questions, diet and allergies, so it is asked about on its own, once. */
+const ASK_NAME = 'ask-consent.json';
 
-function consentFile(): File {
+function consentFile(name = NAME): File {
   const container = Paths.appleSharedContainers?.[GROUP];
   const folder = container ? new Directory(container, 'share') : new Directory(Paths.document);
   if (!folder.exists) folder.create({ idempotent: true, intermediates: true });
-  return new File(folder, NAME);
+  return new File(folder, name);
 }
 
 /** The recorded answer, or null when the person hasn't been asked yet. */
@@ -42,6 +44,22 @@ export function setAiConsent(allowed: boolean) {
   if (!file.exists) file.create();
   file.write(JSON.stringify({ allowed, at: new Date().toISOString() } satisfies AiConsent));
   for (const l of listeners) l(allowed);
+}
+
+/** The chat needs both: AI allowed at all, and what the chat sends. */
+export function hasAskConsent(): boolean {
+  try {
+    return hasAiConsent() && consentFile(ASK_NAME).exists;
+  } catch {
+    return false;
+  }
+}
+
+export function allowAsk() {
+  setAiConsent(true);
+  const file = consentFile(ASK_NAME);
+  if (!file.exists) file.create();
+  file.write(JSON.stringify({ allowed: true, at: new Date().toISOString() } satisfies AiConsent));
 }
 
 const listeners = new Set<(allowed: boolean) => void>();

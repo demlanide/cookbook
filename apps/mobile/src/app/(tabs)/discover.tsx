@@ -7,7 +7,6 @@ import { CATEGORY_LABEL, visibleCategories, type DiscoverCreator } from '@dinner
 
 import { DiscoverArt, Grid, TrendingCard } from '@/components/discover-cards';
 import { useDiscoverSave } from '@/components/discover-save';
-import { Search } from '@/components/icons';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
 import { CreatorAvatar } from '@/components/creator-avatar';
@@ -58,11 +57,6 @@ export default function DiscoverScreen() {
         }}
       >
         <TabHeader eyebrow={data?.edits.length ? 'Curated weekly' : 'What people are saving'} title="Discover" />
-
-        <Pressable accessibilityRole="search" onPress={() => router.push('/discover/search')} style={styles.search}>
-          <Search size={18} />
-          <Text style={[type.body, { color: color.muted }]}>Recipes, ingredients, creators</Text>
-        </Pressable>
 
         <ScrollView
           horizontal
@@ -203,9 +197,9 @@ export default function DiscoverScreen() {
                       accessibilityState={{ selected: on }}
                       accessibilityLabel={on ? `Following ${c.handle}` : `Follow ${c.handle}`}
                       onPress={() => toggleFollow(c)}
-                      style={[styles.follow, on && { backgroundColor: color.ink }]}
+                      style={[styles.follow, on && { backgroundColor: color.tonal }]}
                     >
-                      <Text style={[styles.followText, on && { color: color.onInk }]}>
+                      <Text style={[styles.followText, on && { color: color.onTonal }]}>
                         {on ? 'Following' : 'Follow'}
                       </Text>
                     </Pressable>
@@ -245,15 +239,6 @@ function SectionHead({ title, italic, onAll }: { title: string; italic: string; 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  search: {
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: color.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 18,
-  },
   cat: {
     height: 36,
     paddingHorizontal: 16,

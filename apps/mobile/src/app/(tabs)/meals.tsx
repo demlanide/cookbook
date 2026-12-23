@@ -206,14 +206,14 @@ export default function MealsScreen() {
                       key === todayKey && !on && { borderColor: color.ink },
                     ]}
                   >
-                    <Text style={[styles.dayDow, on && { color: color.onInk }]}>{shortDow(d)}</Text>
-                    <Text style={[styles.dayNum, on && { color: color.onInk }]}>{d.getDate()}</Text>
-                    <View style={[styles.dayTrack, { backgroundColor: on ? '#4A4A48' : color.borderSoft }]}>
+                    <Text style={[styles.dayDow, on && { color: color.onTonal }]}>{shortDow(d)}</Text>
+                    <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
+                    <View style={[styles.dayTrack, { backgroundColor: on ? '#CFC7B7' : color.borderSoft }]}>
                       <View
                         style={{
                           width: `${Math.round(pct * 100)}%`,
                           height: 3,
-                          backgroundColor: on ? color.onInk : color.accent,
+                          backgroundColor: color.accent,
                         }}
                       />
                     </View>
@@ -474,7 +474,7 @@ function DaySummary({
                 cy={54}
                 r={R}
                 fill="none"
-                stroke={color.ink}
+                stroke={color.mark}
                 strokeWidth={7}
                 strokeLinecap="round"
                 strokeDasharray={`${C * eFrac} ${C}`}
@@ -491,7 +491,7 @@ function DaySummary({
         </View>
         <View style={{ flex: 1, gap: 8 }}>
           <Text style={{ fontFamily: font.displayItalic, fontSize: 17, color: color.ink }}>{title}</Text>
-          <Legend dot={color.ink} label="Eaten" value={fmt(eatenKcal)} />
+          <Legend dot={color.mark} label="Eaten" value={fmt(eatenKcal)} />
           <Legend dot="#D8B79A" label="Planned" value={fmt(plannedKcal)} />
           <View style={[styles.legendRow, { paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E2E1DC' }]}>
             <Text style={[type.small, { fontSize: 13 }]}>Goal</Text>
@@ -513,7 +513,7 @@ function DaySummary({
                 style={{
                   width: `${Math.min(100, Math.round((val / g) * 100))}%`,
                   height: 4,
-                  backgroundColor: color.ink,
+                  backgroundColor: color.mark,
                 }}
               />
             </View>
@@ -582,9 +582,9 @@ function MealRow({
         accessibilityLabel={meal.logged ? `Eaten: ${meal.title}. Tap to undo` : `Log ${meal.title} as eaten`}
         onPress={onToggle}
         hitSlop={6}
-        style={[styles.logBtn, meal.logged && { backgroundColor: color.ink }]}
+        style={[styles.logBtn, meal.logged && { backgroundColor: color.tonal }]}
       >
-        {meal.logged ? <Check size={14} color={color.onInk} /> : <Text style={styles.logText}>Log</Text>}
+        {meal.logged ? <Check size={14} color={color.onTonal} /> : <Text style={styles.logText}>Log</Text>}
       </Pressable>
     </View>
   );
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
   },
-  dayOn: { backgroundColor: color.ink, borderColor: color.ink },
+  dayOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   dayDow: {
     fontFamily: font.medium,
     fontSize: 10,

@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioOn: { borderColor: color.ink },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.ink },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.mark },
   input: {
     minHeight: 50,
     maxHeight: 110,

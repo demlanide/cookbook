@@ -70,13 +70,13 @@ export default function CookScreen() {
           onPress={() => setShowIng((v) => !v)}
           style={[styles.ingBtn, showIng && styles.ingBtnOn]}
         >
-          <Text style={[styles.ingBtnText, showIng && { color: color.onInk }]}>Ingredients</Text>
+          <Text style={[styles.ingBtnText, showIng && { color: color.onTonal }]}>Ingredients</Text>
         </Pressable>
       </View>
 
       <View style={styles.segments} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {recipe.steps.map((_, k) => (
-          <View key={k} style={[styles.segment, { backgroundColor: k <= i ? color.ink : color.borderSoft }]} />
+          <View key={k} style={[styles.segment, { backgroundColor: k <= i ? color.mark : color.borderSoft }]} />
         ))}
       </View>
 
@@ -93,10 +93,10 @@ export default function CookScreen() {
                   onPress={() => go(t.step)}
                   style={[styles.otherChip, done && styles.otherDone]}
                 >
-                  <Text style={[styles.otherText, done && { color: color.onInk }]}>
+                  <Text style={[styles.otherText, done && { color: color.onTonal }]}>
                     Step {t.step + 1} · {t.label}
                   </Text>
-                  <Text style={[styles.otherTime, done && { color: color.onInk }]}>
+                  <Text style={[styles.otherTime, done && { color: color.onTonal }]}>
                     {done ? 'Done' : formatClock(secondsLeft(t, now))}
                   </Text>
                 </Pressable>
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
     borderColor: color.border,
     justifyContent: 'center',
   },
-  ingBtnOn: { backgroundColor: color.ink, borderColor: color.ink },
+  ingBtnOn: { backgroundColor: color.tonal, borderColor: color.tonal },
   ingBtnText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   segments: { flexDirection: 'row', gap: 4, paddingHorizontal: space.gutter, paddingTop: 18 },
   segment: { flex: 1, height: 4, borderRadius: 2 },
@@ -373,10 +373,10 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: 20,
     borderRadius: 24,
-    backgroundColor: color.ink,
+    backgroundColor: color.tonal,
     justifyContent: 'center',
   },
-  timerBtnText: { fontFamily: font.medium, fontSize: 14, color: color.onInk },
+  timerBtnText: { fontFamily: font.medium, fontSize: 14, color: color.onTonal },
   footer: { paddingHorizontal: space.gutter, paddingTop: 12, gap: 12 },
   prev: {
     width: 56,

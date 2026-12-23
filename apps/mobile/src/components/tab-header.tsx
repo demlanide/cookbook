@@ -41,14 +41,17 @@ function AccountButton() {
       onPress={() => router.push('/profile')}
       style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.7 }]}
     >
-      {letters ? <Text style={styles.avatarText}>{letters}</Text> : <Person size={20} color={color.onInk} />}
+      {letters ? <Text style={styles.avatarText}>{letters}</Text> : <Person size={20} color={color.onTonal} />}
     </Pressable>
   );
 }
 
 /** "Dana Smith" → "DS", "dana@x.com" → "D". */
 function initials(name: string | null): string | null {
-  const words = (name ?? '').split('@')[0].split(/[\s._-]+/).filter(Boolean);
+  const words = (name ?? '')
+    .split('@')[0]
+    .split(/[\s._-]+/)
+    .filter(Boolean);
   if (words.length === 0) return null;
   return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
 }
@@ -62,9 +65,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: color.ink,
+    backgroundColor: color.tonal,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: font.displayItalic, fontSize: 15, color: color.onInk },
+  avatarText: { fontFamily: font.displayItalic, fontSize: 15, color: color.onTonal },
 });

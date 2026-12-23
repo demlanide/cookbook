@@ -52,15 +52,15 @@ export function DietWarning({
             height: 36,
             paddingHorizontal: 14,
             borderRadius: 18,
-            backgroundColor: color.ink,
+            backgroundColor: color.tonal,
             opacity: busy ? 0.7 : 1,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 6,
           }}
         >
-          {busy && <ActivityIndicator size="small" color={color.onInk} />}
-          <Text style={{ fontFamily: font.medium, fontSize: 13, color: color.onInk }}>{action}</Text>
+          {busy && <ActivityIndicator size="small" color={color.onTonal} />}
+          <Text style={{ fontFamily: font.medium, fontSize: 13, color: color.onTonal }}>{action}</Text>
         </Pressable>
       ) : null}
     </View>

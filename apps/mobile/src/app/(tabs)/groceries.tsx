@@ -1,17 +1,16 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AISLES, STAPLES } from '@dinnershelf/shared';
 
-import { Basket, Check, Plus, ShareIcon } from '@/components/icons';
+import { Basket, Check, ShareIcon } from '@/components/icons';
 import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
 import { Chip, CircleButton, Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import {
-  addManualItem,
   clearChecked,
   clearGroceries,
   getGroceryList,
@@ -33,18 +32,12 @@ export default function GroceriesScreen() {
     (d) => (settings ? getGroceryList(d, settings.staples) : Promise.resolve(null)),
     [staplesKey],
   );
-  const [text, setText] = useState('');
   const [selected, setSelected] = useState<ListItem | null>(null);
 
   if (!settings || !list) return <View style={styles.screen} />;
 
   const { items } = list;
   const done = items.filter((i) => i.checked).length;
-  const add = async () => {
-    if (!text.trim()) return;
-    await addManualItem(db, text);
-    setText('');
-  };
   const eyebrow = !items.length
     ? 'Nothing planned yet'
     : list.recipeCount === 0
@@ -102,28 +95,11 @@ export default function GroceriesScreen() {
             </View>
             <View style={styles.progress}>
               <View
-                style={{ width: `${Math.round((done / items.length) * 100)}%`, height: 4, backgroundColor: color.ink }}
+                style={{ width: `${Math.round((done / items.length) * 100)}%`, height: 4, backgroundColor: color.mark }}
               />
             </View>
           </View>
         )}
-
-        <View style={styles.addRow}>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={add}
-            placeholder={items.length ? 'Add an item' : 'Add an item, e.g. coffee beans'}
-            placeholderTextColor={color.muted}
-            accessibilityLabel="Add an item"
-            returnKeyType="done"
-            blurOnSubmit={false}
-            style={styles.addInput}
-          />
-          <Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={add} style={styles.addBtn}>
-            {items.length ? <Plus size={16} color={color.onInk} /> : <Text style={styles.addBtnText}>Add</Text>}
-          </Pressable>
-        </View>
 
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
@@ -257,27 +233,6 @@ function Staples({ settings }: { settings: Settings }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   progress: { height: 4, borderRadius: 2, backgroundColor: color.borderSoft, overflow: 'hidden' },
-  addRow: {
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: color.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingLeft: 16,
-    paddingRight: 6,
-  },
-  addInput: { flex: 1, fontFamily: font.body, fontSize: 15, color: color.ink },
-  addBtn: {
-    minWidth: 42,
-    height: 42,
-    paddingHorizontal: 14,
-    borderRadius: 21,
-    backgroundColor: color.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addBtnText: { fontFamily: font.medium, fontSize: 14, color: color.onInk },
   emptyCard: {
     paddingVertical: 22,
     paddingHorizontal: 20,
@@ -313,7 +268,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxOn: { backgroundColor: color.ink, borderColor: color.ink, borderWidth: 1 },
+  boxOn: { backgroundColor: color.mark, borderColor: color.mark, borderWidth: 1 },
   itemName: { fontFamily: font.medium, fontSize: 15, color: color.ink },
   itemDone: { textDecorationLine: 'line-through', color: color.muted },
 });

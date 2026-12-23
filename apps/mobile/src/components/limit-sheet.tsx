@@ -47,7 +47,7 @@ export function LimitSheet({
         </Display>
       </View>
       <View style={{ gap: 6 }}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: color.ink }} />
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: color.mark }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text style={type.small}>
             {limit} of {limit} used

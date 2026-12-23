@@ -168,9 +168,9 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: tab === key }}
                 onPress={() => setTab(key)}
-                style={[styles.tab, tab === key && { backgroundColor: color.ink }]}
+                style={[styles.tab, tab === key && { backgroundColor: color.tonal }]}
               >
-                <Text style={[styles.tabLabel, tab === key && { color: color.onInk }]}>{label}</Text>
+                <Text style={[styles.tabLabel, tab === key && { color: color.onTonal }]}>{label}</Text>
               </Pressable>
             ))}
           </View>

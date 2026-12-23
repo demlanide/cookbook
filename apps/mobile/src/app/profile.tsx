@@ -140,11 +140,11 @@ export default function ProfileScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <View style={styles.avatar} accessibilityElementsHidden>
             {displayName ? (
-              <Text style={{ fontFamily: font.displayItalic, fontSize: 30, color: color.onInk }}>
+              <Text style={{ fontFamily: font.displayItalic, fontSize: 30, color: color.onTonal }}>
                 {displayName.charAt(0).toUpperCase()}
               </Text>
             ) : (
-              <Person size={30} color={color.onInk} />
+              <Person size={30} color={color.onTonal} />
             )}
           </View>
           <View style={{ flex: 1, gap: 2 }}>
@@ -180,7 +180,8 @@ export default function ProfileScreen() {
                   <Text style={{ fontFamily: font.displayItalic }}>Premium</Text>.
                 </Text>
                 <Text style={type.small}>
-                  Imports, food from a photo or text, and calorie estimates use one. Typing things in never does.
+                  Imports, food from a photo or text, recipes and answers from the AI, and calorie estimates use one.
+                  Typing things in, search and planning never do.
                 </Text>
               </View>
             )}
@@ -492,7 +493,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: color.ink,
+    backgroundColor: color.tonal,
     alignItems: 'center',
     justifyContent: 'center',
   },

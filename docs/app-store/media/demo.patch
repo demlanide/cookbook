@@ -1,0 +1,203 @@
+diff --git a/apps/mobile/src/app/_layout.tsx b/apps/mobile/src/app/_layout.tsx
+index b51675d..4bc5cdf 100644
+--- a/apps/mobile/src/app/_layout.tsx
++++ b/apps/mobile/src/app/_layout.tsx
+@@ -19,6 +19,7 @@ import { fonts } from '@/fonts';
+ import { useAfterLaunch } from '@/lib/after-launch';
+ import { carryOverDatabase, DATABASE_NAME } from '@/lib/carry-over';
+ import { color } from '@/theme';
++import { Tour } from '@/lib/tour';
+ 
+ SplashScreen.preventAutoHideAsync();
+ // Before the library is opened for the first time this launch.
+@@ -65,6 +66,7 @@ export default function RootLayout() {
+       <StatusBar style="dark" />
+       <BackgroundWork />
+       <ShareBridge />
++      <Tour />
+       {Platform.OS === 'android' && <AndroidShareIntake />}
+       <Stack
+         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}
+diff --git a/apps/mobile/src/app/recipe/[id]/cook.tsx b/apps/mobile/src/app/recipe/[id]/cook.tsx
+index d85d70e..aa2e3b7 100644
+--- a/apps/mobile/src/app/recipe/[id]/cook.tsx
++++ b/apps/mobile/src/app/recipe/[id]/cook.tsx
+@@ -1,7 +1,7 @@
+ import { useKeepAwake } from 'expo-keep-awake';
+ import { router, useLocalSearchParams } from 'expo-router';
+-import { useState } from 'react';
+-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
++import { useEffect, useState } from 'react';
++import { DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+ import { useSafeAreaInsets } from 'react-native-safe-area-context';
+ 
+ import { convertTemperatures, formatClock, ingredientsInStep } from '@dinnershelf/shared';
+@@ -45,6 +45,14 @@ export default function CookScreen() {
+   const timers = useTimers(params.id);
+   const now = useNow();
+ 
++  useEffect(() => {
++    const a = DeviceEventEmitter.addListener('tour-step', setStep);
++    const b = DeviceEventEmitter.addListener('tour-timer', () => {
++      const s = recipe?.steps[2];
++      if (recipe && s) toggleTimer({ recipeId: recipe.id, recipeTitle: recipe.title, step: 2, label: s.timerLabel ?? '', seconds: s.timerSeconds ?? 0 });
++    });
++    return () => (a.remove(), b.remove());
++  }, [recipe]);
+   if (!recipe) return <View style={styles.screen} />;
+ 
+   const servings = Number(params.servings) || recipe.servings;
+diff --git a/apps/mobile/src/app/search.tsx b/apps/mobile/src/app/search.tsx
+index 34af79f..8c5b13c 100644
+--- a/apps/mobile/src/app/search.tsx
++++ b/apps/mobile/src/app/search.tsx
+@@ -1,4 +1,4 @@
+-import { router } from 'expo-router';
++import { router, useLocalSearchParams } from 'expo-router';
+ import { useState } from 'react';
+ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+ import { useSafeAreaInsets } from 'react-native-safe-area-context';
+@@ -48,9 +48,10 @@ export default function SearchScreen() {
+ 
+   const recipes = useDbQuery(listRecipes, []);
+   const collections = useDbQuery(listCollections, []);
+-  const [mode, setMode] = useState<Mode>('text');
++  const { pick } = useLocalSearchParams<{ pick?: string }>();
++  const [mode, setMode] = useState<Mode>(pick ? 'have' : 'text');
+   const [q, setQ] = useState('');
+-  const [have, setHave] = useState<string[]>([]);
++  const [had, setHave] = useState<string[]>([]);
+   const [extra, setExtra] = useState<string[]>([]);
+   const [on, setOn] = useState<string[]>([]);
+ 
+@@ -62,6 +63,7 @@ export default function SearchScreen() {
+   const pool = recipes.filter((r) => active.every((f) => f.test(r)));
+   const collectionName = (r: Recipe) => collections.find((c) => r.collectionIds.includes(c.id))?.name ?? t('Library');
+   const byHave = mode === 'have';
++  const have = pick ? commonIngredients(recipes).slice(0, Number(pick)) : had;
+ 
+   const rows: Row[] = byHave
+     ? searchByIngredients(pool, have).map((h) => ({
+@@ -117,7 +119,7 @@ export default function SearchScreen() {
+                   placeholderTextColor={color.muted}
+                   accessibilityLabel={byHave ? t('Add an ingredient you have') : t('Search your recipes')}
+                   returnKeyType={byHave ? 'done' : 'search'}
+-                  autoFocus
++                  autoFocus={!pick}
+                   autoCorrect={false}
+                   autoCapitalize="none"
+                   style={styles.input}
+diff --git a/apps/mobile/src/components/pages.tsx b/apps/mobile/src/components/pages.tsx
+index 5e93823..d52e39a 100644
+--- a/apps/mobile/src/components/pages.tsx
++++ b/apps/mobile/src/components/pages.tsx
+@@ -1,5 +1,5 @@
+-import { Children, type ReactNode } from 'react';
+-import { ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
++import { Children, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
++import { DeviceEventEmitter, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+ import { useSafeAreaInsets } from 'react-native-safe-area-context';
+ 
+ import { useScreen } from '@/lib/screen';
+@@ -27,6 +27,19 @@ export function Pages({
+ }) {
+   const { pages, page } = useScreen();
+   const insets = useSafeAreaInsets();
++  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
++  useEffect(() => {
++    const sub = DeviceEventEmitter.addListener('tour-scroll', ({ to, ms }) => {
++      const t0 = Date.now();
++      const tick = () => {
++        const k = Math.min(1, (Date.now() - t0) / ms);
++        ref.current?.scrollTo({ y: to * (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2), animated: false });
++        if (k < 1) requestAnimationFrame(tick);
++      };
++      tick();
++    });
++    return () => sub.remove();
++  }, []);
+   const content = { paddingTop: top, paddingHorizontal: space.gutter, gap };
+   if (!pages)
+     return (
+@@ -44,7 +57,7 @@ export function Pages({
+       >
+         {left}
+       </ScrollView>
+-      <ScrollView {...scroll} style={styles.page} contentContainerStyle={[content, { paddingBottom: bottom }]}>
++      <ScrollView ref={ref} {...scroll} style={styles.page} contentContainerStyle={[content, { paddingBottom: bottom }]}>
+         {right}
+       </ScrollView>
+     </View>
+diff --git a/apps/mobile/src/lib/timers.ts b/apps/mobile/src/lib/timers.ts
+index c2d4fbd..fb00585 100644
+--- a/apps/mobile/src/lib/timers.ts
++++ b/apps/mobile/src/lib/timers.ts
+@@ -58,7 +58,7 @@ export function useNow(): number {
+ 
+ async function notifyAtEnd(timer: Timer, recipeTitle: string) {
+   await cancelNotification(timer.id);
+-  if (timer.endAt === null) return;
++  if (timer.endAt === null || __DEV__) return;
+   const perm = await Notifications.getPermissionsAsync();
+   const granted = perm.granted || (await Notifications.requestPermissionsAsync()).granted;
+   if (!granted) return;
+diff --git a/apps/mobile/src/lib/tour.tsx b/apps/mobile/src/lib/tour.tsx
+new file mode 100644
+index 0000000..c65ca82
+--- /dev/null
++++ b/apps/mobile/src/lib/tour.tsx
+@@ -0,0 +1,54 @@
++// Only while the store video is filmed (docs/app-store/media/demo.patch): the app shows itself around.
++import * as Linking from 'expo-linking';
++import { router } from 'expo-router';
++import { useSQLiteContext } from 'expo-sqlite';
++import { useEffect } from 'react';
++import { DeviceEventEmitter } from 'react-native';
++
++import { dayKey } from '@dinnershelf/shared';
++import { getGroceryList, setItemChecked } from '@/db/groceries';
++import { listMeals, setMealLogged } from '@/db/meals';
++
++const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
++
++export function Tour() {
++  const db = useSQLiteContext();
++  useEffect(() => {
++    const sub = Linking.addEventListener('url', async ({ url }) => {
++      if (!url.includes('tour')) return;
++      const start = Date.now() + 1500;
++      const at = (ms: number) => wait(Math.max(0, start + ms - Date.now()));
++      const day = dayKey(new Date());
++      const next = new Date();
++      next.setDate(next.getDate() + 7);
++      await at(500);
++      DeviceEventEmitter.emit('tour-scroll', { to: 330, ms: 2000 });
++      await at(3400);
++      router.push('/recipe/salmon');
++      await at(6800);
++      router.push('/recipe/salmon/cook?step=2');
++      await at(8400);
++      DeviceEventEmitter.emit('tour-timer');
++      await at(10800);
++      DeviceEventEmitter.emit('tour-step', 3);
++      await at(13000);
++      router.dismissAll();
++      router.navigate('/meals');
++      await at(15700);
++      const dinner = (await listMeals(db, day, day)).find((m) => m.slot === 'dinner');
++      if (dinner) await setMealLogged(db, dinner, true);
++      await at(17700);
++      router.push(`/meals/plan?week=${dayKey(next)}&collectionId=c1`);
++      await at(20900);
++      router.dismissAll();
++      router.navigate('/groceries');
++      for (let k = 0; k < 4; k++) {
++        await at(22300 + k * 650);
++        const open = (await getGroceryList(db, [])).items.filter((i) => !i.checked);
++        if (open[0]) await setItemChecked(db, open[0], true);
++      }
++    });
++    return () => sub.remove();
++  }, [db]);
++  return null;
++}

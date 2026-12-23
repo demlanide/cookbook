@@ -1,0 +1,22 @@
+// node preview.mjs <language>…: the App Preview of each language, to Apple's settings for 1920 × 886.
+import { bundle } from '@remotion/bundler';
+import { renderMedia, selectComposition } from '@remotion/renderer';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ff = (...a) => execFileSync('ffmpeg', ['-nostdin', '-loglevel', 'error', '-y', ...a], { stdio: 'inherit' });
+fs.mkdirSync('public/film', { recursive: true });
+for (const lang of process.argv.slice(2))
+  // The simulator records only frames that change; an even 30 a second is easier to cut.
+  ff('-i', `raw/${lang}/tour.mov`, '-vf', 'fps=30,scale=1426:1002,format=yuv420p', '-c:v', 'libx264', '-crf', '12', '-g', '15', `public/film/${lang}.mp4`);
+const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
+for (const lang of process.argv.slice(2)) {
+  const inputProps = { lang, words: JSON.parse(fs.readFileSync(`strings/${lang}.json`, 'utf8')).shots };
+  const composition = await selectComposition({ serveUrl, id: 'preview', inputProps });
+  fs.mkdirSync(`out/${lang}`, { recursive: true });
+  await renderMedia({ serveUrl, composition, inputProps, codec: 'h264', crf: 10, muted: true, concurrency: 6, outputLocation: `raw/${lang}/cut.mp4` });
+  ff('-i', `raw/${lang}/cut.mp4`, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-shortest', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0',
+    '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-b:v', '11M', '-minrate', '10M', '-maxrate', '12M', '-bufsize', '12M', '-r', '30',
+    '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', `out/${lang}/preview.mp4`);
+}

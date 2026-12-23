@@ -12,3 +12,4 @@ export * from './discover';
 export * from './units';
 export * from './pantry';
 export * from './plan-week';
+export * from './assistant';

@@ -9,6 +9,7 @@ import { z } from 'zod';
 
 import { Ingredient, Step, type ImportResponse } from '@dinnershelf/shared';
 
+import { askAssistant, isFree, type AssistantInput } from './assistant';
 import { userForToken, type AppleIdentity, type GoogleIdentity } from './auth';
 import { openDb, type Db } from './db';
 import { estimateFood, type FoodInput } from './food';
@@ -46,6 +47,17 @@ const FoodBody = z.object({
   images: z.array(z.string().min(100).max(4_000_000)).max(3).default([]),
 });
 const FOOD_DAILY_LIMIT = 150;
+const AssistantBody = z.object({
+  text: z.string().max(2000).default(''),
+  images: z.array(z.string().min(100).max(4_000_000)).max(2).default([]),
+  history: z
+    .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().min(1).max(4000) }))
+    .max(12)
+    .default([]),
+  diets: z.array(z.string().max(40)).max(20).default([]),
+  allergies: z.array(z.string().max(40)).max(30).default([]),
+  household: z.number().int().min(1).max(20).default(1),
+});
 
 /** Base64 JPEGs, resized on the phone to about 1280px wide. */
 const ImagesBody = z.object({
@@ -85,6 +97,7 @@ export type AppDeps = {
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
   swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
   estimateFood?: typeof estimateFood;
+  askAssistant?: typeof askAssistant;
   avatarDeps?: AvatarDeps;
   /** Downloads covers to keep; tests pass a fake. */
   fetchCover?: FetchCover;
@@ -303,18 +316,23 @@ export function createApp(deps: AppDeps = {}) {
    * like an import; Premium is unlimited but still capped per day so it can't serve as a free model.
    */
   const foodCalls = new Map<string, { day: string; count: number }>();
+  /** Counts a call against the day's cap; false when the cap is reached. */
+  const underDailyCap = (subject: string) => {
+    const day = new Date().toISOString().slice(0, 10);
+    const used = foodCalls.get(subject);
+    const count = used?.day === day ? used.count : 0;
+    if (count >= FOOD_DAILY_LIMIT) return false;
+    foodCalls.set(subject, { day, count: count + 1 });
+    return true;
+  };
   app.post('/food/estimate', bodyLimit({ maxSize: 12 * 1024 * 1024 }), async (c) => {
     const body = FoodBody.safeParse(await c.req.json().catch(() => null));
     if (!body.success || (!body.data.text.trim() && body.data.images.length === 0))
       return c.json({ ok: false, message: 'Send { text } or { images }' }, 400);
     const { subject, plan } = quota(c);
     if (!canImport(plan)) return c.json(limitReached(plan));
-    const day = new Date().toISOString().slice(0, 10);
-    const used = foodCalls.get(subject);
-    const count = used?.day === day ? used.count : 0;
-    if (count >= FOOD_DAILY_LIMIT)
+    if (!underDailyCap(subject))
       return c.json({ ok: false, error: 'limit', message: 'That’s a lot of logging for one day' });
-    foodCalls.set(subject, { day, count: count + 1 });
     try {
       const estimate = await (deps.estimateFood ?? estimateFood)(body.data as FoodInput);
       if (estimate) countImport(db, subject);
@@ -323,6 +341,24 @@ export function createApp(deps: AppDeps = {}) {
         : c.json({ ok: false, error: 'not_food', message: 'No food or drink found' });
     } catch (err) {
       console.error('food estimate failed', err instanceof Error ? err.message : err);
+      return c.json({ ok: false, error: 'failed', message: 'Something went wrong' }, 502);
+    }
+  });
+
+  /** "Ask anything": one AI use an answer unless it only finds or adds what is free anyway, under the same daily cap as the food log. */
+  app.post('/assistant', bodyLimit({ maxSize: 9 * 1024 * 1024 }), async (c) => {
+    const body = AssistantBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success || (!body.data.text.trim() && body.data.images.length === 0))
+      return c.json({ ok: false, message: 'Send { text } or { images }' }, 400);
+    const { subject, plan } = quota(c);
+    if (!canImport(plan)) return c.json(limitReached(plan));
+    if (!underDailyCap(subject)) return c.json({ ok: false, error: 'busy', message: 'That’s a lot for one day' });
+    try {
+      const answer = await (deps.askAssistant ?? askAssistant)(body.data as AssistantInput);
+      if (!isFree(answer)) countImport(db, subject);
+      return c.json({ ok: true, answer });
+    } catch (err) {
+      console.error('assistant failed', err instanceof Error ? err.message : err);
       return c.json({ ok: false, error: 'failed', message: 'Something went wrong' }, 502);
     }
   });

@@ -28,8 +28,8 @@ const SYSTEM = `You read packaged food for a calorie tracker. You get photos of 
 and its nutrition facts. Copy what is printed; never estimate a number that isn't there.
 
 - readable: true only when a printed nutrition table with calories (or kJ) is legible. Otherwise false, the rest 0 or empty.
-- name: the product as printed on the pack, without the brand, slogans or size ("Crunchy Peanut Butter"). If the front
-  isn't shown, say plainly what it is from whatever text there is. Only printed packaging counts, never handwriting.
+- name: the product as printed on the pack, without the brand, slogans or size ("Crunchy Peanut Butter"). If no
+  name is printed in the photos, leave it "": never make one up or describe the product. Only printed packaging counts, never handwriting.
 - brand: as printed, or null.
 - per: the amount all your numbers are for, in unit. Use the 100 g or 100 ml column when there is one (per = 100).
   Otherwise the serving, with its weight or volume in g or ml ("2 tbsp (32 g)" gives per 32). Take every number from that one column.

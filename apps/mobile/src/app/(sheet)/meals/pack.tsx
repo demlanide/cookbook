@@ -258,12 +258,27 @@ export default function PackScreen() {
         </ModalScroll>
         <ModalFooter onHeight={setFoot}>
           {form ? (
-            <PrimaryButton
-              label={busy ? 'Saving…' : 'Save product'}
-              disabled={!possible || busy}
-              style={(!possible || busy) && { opacity: 0.4 }}
-              onPress={save}
-            />
+            <>
+              <PrimaryButton
+                label={busy ? 'Saving…' : 'Save product'}
+                disabled={!possible || busy}
+                style={(!possible || busy) && { opacity: 0.4 }}
+                onPress={save}
+              />
+              {!start.product && !busy && (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => {
+                    setProblem(null);
+                    setForm(null);
+                  }}
+                  style={{ alignSelf: 'center' }}
+                >
+                  <Text style={type.link}>{read ? 'Take the photos again' : 'Take photos instead'}</Text>
+                </Pressable>
+              )}
+            </>
           ) : (
             <>
               <PrimaryButton

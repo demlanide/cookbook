@@ -42,24 +42,26 @@ const TABS: Record<string, { label: string; icon: SFSymbol; on: SFSymbol; fallba
     label: 'Library',
     icon: 'books.vertical',
     on: 'books.vertical.fill',
-    fallback: (c) => <Books size={24} color={c} />,
+    fallback: (c) => <Books size={21} color={c} />,
   },
-  discover: { label: 'Discover', icon: 'safari', on: 'safari.fill', fallback: (c) => <Compass size={24} color={c} /> },
+  discover: { label: 'Discover', icon: 'safari', on: 'safari.fill', fallback: (c) => <Compass size={21} color={c} /> },
   meals: {
     label: 'Meals',
     icon: 'fork.knife',
     on: 'fork.knife',
-    fallback: (c) => <ForkKnife size={24} color={c} />,
+    fallback: (c) => <ForkKnife size={21} color={c} />,
   },
-  groceries: { label: 'Groceries', icon: 'basket', on: 'basket.fill', fallback: (c) => <Basket size={24} color={c} /> },
+  groceries: { label: 'Groceries', icon: 'basket', on: 'basket.fill', fallback: (c) => <Basket size={21} color={c} /> },
 };
 
 const FIELD = 52;
-const BAR = 58;
-const PAD = 5;
+const BAR = 44;
+const PAD = 2;
+/** The light pill hugs its icon rather than filling the tab. */
+const PILL = 64;
 /** How far the glass sheet runs past the edges it is cut to. */
 const RIM = 24;
-const GAP = 10;
+const GAP = 8;
 /** Close to the iOS keyboard's own curve, so the field and the keyboard move as one. */
 const KEYBOARD_EASE = Easing.bezier(0.2, 0.9, 0.3, 1);
 /** How long a glass just added can be taken back. */
@@ -72,7 +74,7 @@ const UNDO_MS = 5_000;
  */
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const db = useSQLiteContext();
-  const bottom = Math.max(insets.bottom - 8, 12);
+  const bottom = Math.max(insets.bottom - 12, 10);
   const route = state.routes[state.index].name;
   const asks = route === 'index' || route === 'meals';
 
@@ -192,7 +194,10 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           {tabW > 0 && (
             <Animated.View
               pointerEvents="none"
-              style={[styles.pill, { width: tabW, transform: [{ translateX: Animated.multiply(pos, tabW) }] }]}
+              style={[
+                styles.pill,
+                { left: (tabW - PILL) / 2, transform: [{ translateX: Animated.multiply(pos, tabW) }] },
+              ]}
             />
           )}
           {state.routes.map((r, i) => {
@@ -210,7 +215,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
               >
                 <SymbolView
                   name={{ ios: on ? tab.on : tab.icon }}
-                  size={25}
+                  size={21}
                   weight={on ? 'semibold' : 'regular'}
                   tintColor={tint}
                   fallback={tab.fallback(tint)}
@@ -429,19 +434,19 @@ function Row({ icon, title, note, onPress }: { icon: ReactNode; title: string; n
 }
 
 /** Space to leave under scroll content so the last row clears the field and the tabs. */
-export const TAB_BAR_CLEARANCE = 180;
+export const TAB_BAR_CLEARANCE = 162;
 
 const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   sheetGlass: { position: 'absolute', top: -RIM, left: -RIM, right: -RIM, bottom: -RIM },
-  barWrap: { position: 'absolute', left: 16, right: 16 },
+  barWrap: { position: 'absolute', left: 28, right: 28 },
   tabs: { height: BAR, paddingVertical: PAD, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pill: {
     position: 'absolute',
     top: PAD,
     bottom: PAD,
-    left: 0,
+    width: PILL,
     borderRadius: BAR / 2 - PAD,
     backgroundColor: 'rgba(17,17,17,0.08)',
   },

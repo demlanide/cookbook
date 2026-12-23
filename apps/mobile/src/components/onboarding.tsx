@@ -20,6 +20,7 @@ export function OnboardingStep({
   action,
   onAction,
   actionDisabled,
+  intro,
   children,
 }: {
   step: 1 | 2 | 3;
@@ -28,24 +29,35 @@ export function OnboardingStep({
   action: string;
   onAction: () => void;
   actionDisabled?: boolean;
+  /** The question. Open wide it has the left page, and the answers the right one. */
+  intro: ReactNode;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const pageTop = usePageTop();
-  const { side } = useScreen();
+  const { side, pages, page } = useScreen();
   const narrow = useNarrow();
+  const content = { paddingTop: pageTop, paddingHorizontal: space.gutter, paddingBottom: 24, gap: 16 };
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: pageTop,
-          paddingHorizontal: space.gutter,
-          paddingBottom: 24,
-          gap: 16,
-        }}
-      >
-        <View style={[{ gap: 16 }, narrow]}>{children}</View>
-      </ScrollView>
+    <View style={{ flex: 1, flexDirection: pages ? 'row' : 'column', backgroundColor: color.bg }}>
+      {pages && (
+        <ScrollView style={{ flexGrow: 0, flexShrink: 0, width: page }} contentContainerStyle={content}>
+          {intro}
+        </ScrollView>
+      )}
+      <View style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={content}>
+          <View style={[{ gap: 16 }, !pages && narrow]}>
+            {!pages && intro}
+            {children}
+          </View>
+        </ScrollView>
+        <View
+          style={{ paddingHorizontal: space.gutter, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 20) + 8 }}
+        >
+          <PrimaryButton label={action} onPress={onAction} disabled={actionDisabled} style={!pages && narrow} />
+        </View>
+      </View>
       <PageBar
         center={
           !editing && (
@@ -77,9 +89,6 @@ export function OnboardingStep({
           )
         }
       />
-      <View style={{ paddingHorizontal: space.gutter, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 20) + 8 }}>
-        <PrimaryButton label={action} onPress={onAction} disabled={actionDisabled} style={narrow} />
-      </View>
     </View>
   );
 }

@@ -72,8 +72,8 @@ export default function RootLayout() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}
         screenLayout={({ route, children }) => {
-          // The sheet's own layout sees to both.
-          if (route.name === '(sheet)') return children;
+          // These are stacks of their own, which cut off what reaches into the strip: they see to it inside.
+          if (route.name === '(sheet)' || route.name === 'onboarding') return children;
           const page = <BesideStrip>{children}</BesideStrip>;
           return FULL_SCREEN.includes(route.name) ? <Measured>{page}</Measured> : page;
         }}

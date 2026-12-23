@@ -38,16 +38,21 @@ function DietForm({ settings }: { settings: Settings }) {
         await saveSettings(db, { diets, allergies });
         next();
       }}
+      intro={
+        <>
+          <Display fit size={36}>
+            {rich(t('How do *you eat?*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
+          </Display>
+          <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.muted }]}>
+            {t(
+              'We flag saved recipes that don’t fit and warn you in cook mode. You can change it any time in Profile.',
+            )}
+          </Text>
+        </>
+      }
     >
-      <Display fit size={36}>
-        {rich(t('How do *you eat?*'), (s) => (
-          <Italic>{s}</Italic>
-        ))}
-      </Display>
-      <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.muted }]}>
-        {t('We flag saved recipes that don’t fit and warn you in cook mode. You can change it any time in Profile.')}
-      </Text>
-
       <View style={{ gap: 10 }}>
         <Line style={heading}>{t('Diet')}</Line>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

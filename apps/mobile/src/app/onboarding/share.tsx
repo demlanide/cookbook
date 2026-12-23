@@ -27,36 +27,39 @@ export default function ShareHowToScreen() {
         await saveSettings(db, { onboarded: true });
         router.replace('/');
       }}
-    >
-      <Display size={36}>
-        {rich(t('Save from any app *in two taps*'), (s) => (
-          <Italic>{s}</Italic>
-        ))}
-      </Display>
+      intro={
+        <>
+          <Display size={36}>
+            {rich(t('Save from any app *in two taps*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
+          </Display>
 
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{ padding: 16, borderRadius: 24, backgroundColor: color.surface, gap: 12 }}
-      >
-        <Line style={type.small}>{t('The Share menu in any app')}</Line>
-        <View style={{ flexDirection: 'row', gap: 14 }}>
-          {[t('Messages'), ANDROID ? 'Gmail' : t('Mail')].map((n, i) => (
-            <ShareTile key={i} label={n} />
-          ))}
-          <View style={{ alignItems: 'center', gap: 6, width: 64 }}>
-            <Image
-              source={require('../../../assets/images/icon.png')}
-              style={{ width: 56, height: 56, borderRadius: 14, borderWidth: 2, borderColor: color.accent }}
-            />
-            <Line style={{ fontFamily: font.semibold, fontSize: 11, color: color.ink, textAlign: 'center' }}>
-              {ANDROID ? 'Dinner Shelf' : t('Save to Dinner Shelf')}
-            </Line>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ padding: 16, borderRadius: 24, backgroundColor: color.surface, gap: 12 }}
+          >
+            <Line style={type.small}>{t('The Share menu in any app')}</Line>
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              {[t('Messages'), ANDROID ? 'Gmail' : t('Mail')].map((n, i) => (
+                <ShareTile key={i} label={n} />
+              ))}
+              <View style={{ alignItems: 'center', gap: 6, width: 64 }}>
+                <Image
+                  source={require('../../../assets/images/icon.png')}
+                  style={{ width: 56, height: 56, borderRadius: 14, borderWidth: 2, borderColor: color.accent }}
+                />
+                <Line style={{ fontFamily: font.semibold, fontSize: 11, color: color.ink, textAlign: 'center' }}>
+                  {ANDROID ? 'Dinner Shelf' : t('Save to Dinner Shelf')}
+                </Line>
+              </View>
+              {!ANDROID && <ShareTile label={t('More')} dots />}
+            </View>
           </View>
-          {!ANDROID && <ShareTile label={t('More')} dots />}
-        </View>
-      </View>
-
+        </>
+      }
+    >
       <NumberedList
         divided
         items={

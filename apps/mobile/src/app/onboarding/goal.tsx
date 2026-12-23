@@ -74,57 +74,60 @@ function GoalForm({ settings }: { settings: Settings }) {
         await saveSettings(db, on ? { tracking: true, body, kcalGoal: kcal } : { tracking: false });
         next();
       }}
+      intro={
+        <>
+          <Display fit size={36}>
+            {rich(t('Track *calories?*'), (s) => (
+              <Italic>{s}</Italic>
+            ))}
+          </Display>
+
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('Calorie tracking')} style={{ gap: 8 }}>
+            {(
+              [
+                [true, t('Yes, set a daily goal'), t('Meals shows what is left for the day')],
+                [false, t('No, just recipes'), t('You still see calories on every recipe')],
+              ] as const
+            ).map(([value, label, note]) => {
+              const on = tracking === value;
+              return (
+                <Pressable
+                  key={String(value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => setTracking(value)}
+                  style={{
+                    minHeight: 64,
+                    paddingVertical: 10,
+                    paddingHorizontal: 16,
+                    borderRadius: 20,
+                    borderWidth: on ? 1.5 : 1,
+                    borderColor: on ? color.ink : color.border,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
+                >
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Line style={type.bodyMedium}>{label}</Line>
+                    <Line style={type.small}>{note}</Line>
+                  </View>
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      borderWidth: on ? 7 : 1.5,
+                      borderColor: on ? color.ink : color.borderStrong,
+                    }}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      }
     >
-      <Display fit size={36}>
-        {rich(t('Track *calories?*'), (s) => (
-          <Italic>{s}</Italic>
-        ))}
-      </Display>
-
-      <View accessibilityRole="radiogroup" accessibilityLabel={t('Calorie tracking')} style={{ gap: 8 }}>
-        {(
-          [
-            [true, t('Yes, set a daily goal'), t('Meals shows what is left for the day')],
-            [false, t('No, just recipes'), t('You still see calories on every recipe')],
-          ] as const
-        ).map(([value, label, note]) => {
-          const on = tracking === value;
-          return (
-            <Pressable
-              key={String(value)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => setTracking(value)}
-              style={{
-                minHeight: 64,
-                paddingVertical: 10,
-                paddingHorizontal: 16,
-                borderRadius: 20,
-                borderWidth: on ? 1.5 : 1,
-                borderColor: on ? color.ink : color.border,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-              }}
-            >
-              <View style={{ flex: 1, gap: 1 }}>
-                <Line style={type.bodyMedium}>{label}</Line>
-                <Line style={type.small}>{note}</Line>
-              </View>
-              <View
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  borderWidth: on ? 7 : 1.5,
-                  borderColor: on ? color.ink : color.borderStrong,
-                }}
-              />
-            </Pressable>
-          );
-        })}
-      </View>
-
       {tracking && (
         <View style={{ gap: 14 }}>
           <Segmented<GoalKind>

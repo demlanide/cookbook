@@ -107,27 +107,29 @@ function EditView({ edit }: { edit: EditDetail }) {
         </Line>
       </View>
       {edit.blurb ? <Text style={[type.body, { lineHeight: 22, color: color.body }]}>{edit.blurb}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <PrimaryButton
-          label={
-            unsaved.length === 0
-              ? t('All {n} saved', { n: edit.recipeCount })
-              : savingAll
-                ? t('Saving…')
-                : t('Save all {n}', { n: edit.recipeCount })
-          }
-          disabled={unsaved.length === 0 || savingAll}
-          onPress={() => setAllSheet(true)}
-          style={{ flex: 1, height: 52 }}
-        />
-        <SecondaryButton
-          label={t('Plan a week')}
-          onPress={plan}
-          disabled={savingAll}
-          style={{ flex: 1, borderColor: color.ink, borderWidth: 1.5 }}
-        />
-      </View>
     </>
+  );
+  const buttons = (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <PrimaryButton
+        label={
+          unsaved.length === 0
+            ? t('All {n} saved', { n: edit.recipeCount })
+            : savingAll
+              ? t('Saving…')
+              : t('Save all {n}', { n: edit.recipeCount })
+        }
+        disabled={unsaved.length === 0 || savingAll}
+        onPress={() => setAllSheet(true)}
+        style={{ flex: 1, height: 52 }}
+      />
+      <SecondaryButton
+        label={t('Plan a week')}
+        onPress={plan}
+        disabled={savingAll}
+        style={{ flex: 1, borderColor: color.ink, borderWidth: 1.5 }}
+      />
+    </View>
   );
   const list = (
     <>
@@ -195,12 +197,13 @@ function EditView({ edit }: { edit: EditDetail }) {
           </ScrollView>
           <ScrollView
             contentContainerStyle={{
-              paddingTop: safeTop,
+              paddingTop: safeTop + 12,
               paddingBottom: insets.bottom + 24,
               paddingHorizontal: space.gutter,
               gap: 16,
             }}
           >
+            {buttons}
             {list}
           </ScrollView>
         </View>
@@ -209,6 +212,7 @@ function EditView({ edit }: { edit: EditDetail }) {
           {arches}
           <View style={styles.body}>
             {intro}
+            {buttons}
             {list}
           </View>
         </ScrollView>

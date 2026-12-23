@@ -7,7 +7,8 @@ import { color, space } from '@/theme';
 
 /**
  * A screen's scroll in two parts. On an ordinary iPhone one follows the other; on iPhone Duo open
- * wide they are two pages on either side of the fold, each scrolling by itself.
+ * wide they are two pages on either side of the fold, each scrolling by itself: what is read or set
+ * once on the left, what is worked with on the right, where the buttons and the field are too.
  */
 export function Pages({
   left,
@@ -21,7 +22,7 @@ export function Pages({
   right: ReactNode;
   gap: number;
   top: number;
-  /** Room at the end, for what floats there. That is over the first page only. */
+  /** Room at the end, for what floats there. On two pages that is over the right one. */
   bottom: number;
 }) {
   const { pages, page } = useScreen();
@@ -39,15 +40,11 @@ export function Pages({
       <ScrollView
         {...scroll}
         style={{ flexGrow: 0, flexShrink: 0, width: page }}
-        contentContainerStyle={[content, { paddingBottom: bottom }]}
+        contentContainerStyle={[content, { paddingBottom: insets.bottom + 24 }]}
       >
         {left}
       </ScrollView>
-      <ScrollView
-        {...scroll}
-        style={styles.page}
-        contentContainerStyle={[content, { paddingBottom: insets.bottom + 24 }]}
-      >
+      <ScrollView {...scroll} style={styles.page} contentContainerStyle={[content, { paddingBottom: bottom }]}>
         {right}
       </ScrollView>
     </View>

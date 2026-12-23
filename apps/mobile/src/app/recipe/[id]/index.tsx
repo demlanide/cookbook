@@ -225,7 +225,10 @@ export default function RecipeScreen() {
   const ingredients = (
     <Ingredients recipe={recipe} servings={serv} onServings={setServings} units={settings?.units ?? undefined} />
   );
-  const steps = <Method recipe={recipe} onCook={startCooking} units={settings?.units ?? undefined} />;
+  // Open wide, the Start cooking button is always right under the method: no need for a second one.
+  const steps = (
+    <Method recipe={recipe} onCook={pages ? undefined : startCooking} units={settings?.units ?? undefined} />
+  );
   const rest = (
     <>
       {recipe.source.url && <SourceCard recipe={recipe} />}
@@ -254,11 +257,11 @@ export default function RecipeScreen() {
   return (
     <View style={styles.screen}>
       {pages ? (
-        // Open wide: what goes in on one page, what to do with it on the other.
+        // Open wide: what goes in on the left, what to do with it on the right, with the buttons.
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <ScrollView
             style={{ flexGrow: 0, flexShrink: 0, width: page }}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           >
             {photo}
             <View style={styles.card}>
@@ -267,7 +270,7 @@ export default function RecipeScreen() {
             </View>
           </ScrollView>
           <ScrollView
-            contentContainerStyle={[styles.second, { paddingTop: safeTop + 12, paddingBottom: insets.bottom + 24 }]}
+            contentContainerStyle={[styles.second, { paddingTop: safeTop + 12, paddingBottom: insets.bottom + 120 }]}
           >
             {method}
             {nutrition}
@@ -346,11 +349,7 @@ export default function RecipeScreen() {
             setToast(null);
             router.navigate('/groceries');
           }}
-          style={[
-            styles.toast,
-            { bottom: barHeight + 10 },
-            pages && { right: undefined, width: page - space.gutter * 2 },
-          ]}
+          style={[styles.toast, { bottom: barHeight + 10 }, pages && { left: page + space.gutter }]}
         >
           <Text style={[type.body, { color: color.onInk, flex: 1, fontSize: 14 }]}>{toast}</Text>
           <Line style={[type.link, { color: color.onInk }]}>{t('View')}</Line>
@@ -358,7 +357,7 @@ export default function RecipeScreen() {
       )}
       <View
         onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
-        style={[styles.bottomBar, { paddingBottom: underButtons }, pages && { right: undefined, width: page }]}
+        style={[styles.bottomBar, { paddingBottom: underButtons }, pages && { left: page }]}
       >
         {/* As on the tabs: glass from the bottom of the screen to the middle of the buttons. */}
         <EdgeGlass style={[styles.bottomGlass, { height: underButtons + 28 }]} />
@@ -530,10 +529,10 @@ function StepperButton({ label, a11y, onPress }: { label: string; a11y: string; 
   );
 }
 
-function Method({ recipe, onCook, units }: { recipe: Recipe; onCook: () => void; units?: UnitSystem }) {
+function Method({ recipe, onCook, units }: { recipe: Recipe; onCook?: () => void; units?: UnitSystem }) {
   return (
     <View style={{ gap: 14 }}>
-      {recipe.steps.length > 0 && (
+      {onCook && recipe.steps.length > 0 && (
         <Pressable accessibilityRole="button" onPress={onCook} style={styles.cookCard}>
           <View style={styles.cookPlay}>
             <Play size={12} color={color.onInk} />

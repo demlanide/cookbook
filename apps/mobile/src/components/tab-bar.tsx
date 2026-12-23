@@ -233,7 +233,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
           styles.sheet,
           { height: fieldBottom + FIELD / 2 },
           !!side && { [side]: -strip },
-          pages && { left: 0, right: undefined, width: page },
+          pages && { left: page },
         ]}
       />
 
@@ -283,7 +283,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         style={[
           styles.dock,
           { bottom: fieldBottom, transform: [{ translateY: rise }] },
-          pages && { right: undefined, width: page - 32 },
+          pages && { left: page + 16 },
           broad && styles.middle,
         ]}
       >

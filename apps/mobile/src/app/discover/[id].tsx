@@ -241,7 +241,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <ScrollView
             style={{ flexGrow: 0, flexShrink: 0, width: page }}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
           >
             {photo}
             <View style={styles.card}>
@@ -250,7 +250,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
             </View>
           </ScrollView>
           <ScrollView
-            contentContainerStyle={[styles.second, { paddingTop: safeTop + 12, paddingBottom: insets.bottom + 24 }]}
+            contentContainerStyle={[styles.second, { paddingTop: safeTop + 12, paddingBottom: insets.bottom + 120 }]}
           >
             {part(t('Method'), steps)}
             {part(t('Nutrition'), nutrients)}
@@ -338,7 +338,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
         style={[
           styles.bottomBar,
           { paddingBottom: underButtons },
-          pages && { right: undefined, width: page },
+          pages && { left: page },
           broad && { paddingHorizontal: (page - 520) / 2 },
         ]}
       >

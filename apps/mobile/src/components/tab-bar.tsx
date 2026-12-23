@@ -33,6 +33,7 @@ import { handOver, localIntent, useAskMessages } from '@/lib/ask';
 import { searchText } from '@/lib/library-search';
 import { pickPhoto, takePhoto, type PickedImage } from '@/lib/photos';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
+import { openScan } from '@/lib/quick-start';
 import { color, font, type } from '@/theme';
 
 /** The + with its quick-log menu, put away while the field does its jobs. */
@@ -396,7 +397,7 @@ function AskPanel({
             icon={<Barcode size={20} />}
             title="Scan a barcode"
             note="Calories from the pack, free"
-            onPress={go(() => router.push({ pathname: '/meals/quick', params: { scan: '1' } }))}
+            onPress={go(() => openScan())}
           />
           <Row
             icon={<ForkKnife size={20} />}

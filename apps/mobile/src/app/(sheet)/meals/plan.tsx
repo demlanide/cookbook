@@ -116,7 +116,12 @@ export default function PlanWeekScreen() {
     return { auto, choose };
   }, [recipes, settings, popular.data, source, usesPopular, seed]);
 
-  if (!collections || !recipes || !meals || !settings) return <View style={styles.screen} />;
+  if (!collections || !recipes || !meals || !settings)
+    return (
+      <View style={styles.screen}>
+        <ModalBar />
+      </View>
+    );
 
   const waiting = usesPopular && popular.loading && !popular.data;
   const suggested = fillWeek({

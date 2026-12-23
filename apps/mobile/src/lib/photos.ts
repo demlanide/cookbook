@@ -18,9 +18,16 @@ export async function pickScreenshots(limit = MAX_SCREENSHOTS): Promise<PickedIm
   return res.canceled ? [] : res.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height }));
 }
 
+/**
+ * The photo comes back while the camera is still sliding away, and iOS can't cleanly open a sheet
+ * over that. So whatever opens next waits until it's gone.
+ */
+const settled = () => new Promise<void>((done) => setTimeout(done, 500));
+
 /** One photo, for a recipe cover. */
 export async function pickPhoto(): Promise<PickedImage | null> {
   const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  await settled();
   return res.canceled ? null : { uri: res.assets[0].uri, width: res.assets[0].width, height: res.assets[0].height };
 }
 
@@ -28,14 +35,22 @@ export async function pickPhoto(): Promise<PickedImage | null> {
 export async function takePhoto(): Promise<PickedImage | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) {
-    Alert.alert(
-      'Camera is off for Dinner Shelf',
-      'Allow camera access in Settings to take photos in Dinner Shelf, or pick one from your library instead.',
+    const library = await new Promise<boolean>((answer) =>
+      Alert.alert(
+        'Camera is off for Dinner Shelf',
+        'Allow camera access in Settings to take photos in Dinner Shelf, or pick one from your library instead.',
+        [
+          { text: 'Choose from library', onPress: () => answer(true) },
+          { text: 'Cancel', style: 'cancel', onPress: () => answer(false) },
+        ],
+        { onDismiss: () => answer(false) },
+      ),
     );
-    return pickPhoto();
+    return library ? pickPhoto() : null;
   }
   try {
     const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+    await settled();
     return res.canceled ? null : { uri: res.assets[0].uri, width: res.assets[0].width, height: res.assets[0].height };
   } catch {
     // The simulator has no camera.

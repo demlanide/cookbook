@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Camera, Drop, Link, Pencil, Plus } from '@/components/icons';
+import { snapMeal } from '@/lib/quick-start';
 import { color, font } from '@/theme';
 
 const ADD = 56;
@@ -48,13 +49,14 @@ export function QuickLog({
       setTimeout(() => setPoured(false), 300);
     }, 650);
   };
-  const closeMenu = (then?: Href) => {
+  const closeMenu = (then?: Href | (() => void)) => {
     setOpen(false);
     Animated.spring(morph, { toValue: 0, useNativeDriver: false, damping: 22, stiffness: 300, mass: 0.8 }).start(
       ({ finished }) => {
         if (!finished) return;
         setShown(false);
-        if (then) router.push(then);
+        if (typeof then === 'function') then();
+        else if (then) router.push(then);
       },
     );
   };
@@ -108,7 +110,7 @@ export function QuickLog({
               icon={<Camera size={18} color={color.onInk} />}
               title="Snap a meal"
               note="A photo of your plate, counted"
-              onPress={() => closeMenu({ pathname: '/meals/quick', params: { photo: '1' } })}
+              onPress={() => closeMenu(snapMeal)}
             />
             <Action
               icon={<Drop size={18} color={color.onInk} />}

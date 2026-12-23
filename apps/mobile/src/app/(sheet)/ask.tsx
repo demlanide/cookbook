@@ -504,7 +504,7 @@ function RecipeCard({
       {savedId ? (
         <SecondaryButton
           label="Saved. Open it"
-          onPress={() => router.push(`/recipe/${savedId}`)}
+          onPress={() => router.replace(`/recipe/${savedId}`)}
           style={styles.cardBtn}
         />
       ) : (
@@ -541,7 +541,7 @@ function SearchCard({ q }: { q: string }) {
           art={<RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.thumb} />}
           source="In your library"
           title={r.title}
-          onPress={() => router.push(`/recipe/${r.id}`)}
+          onPress={() => router.replace(`/recipe/${r.id}`)}
         />
       ))}
       {others.map((c) => (
@@ -550,13 +550,13 @@ function SearchCard({ q }: { q: string }) {
           art={<DiscoverArt card={c} style={styles.thumb} />}
           source={c.creator ?? 'Discover'}
           title={c.title}
-          onPress={() => router.push(`/discover/${c.id}`)}
+          onPress={() => router.replace(`/discover/${c.id}`)}
         />
       ))}
       <Pressable
         accessibilityRole="button"
         hitSlop={6}
-        onPress={() => router.push({ pathname: '/discover/search', params: { q } })}
+        onPress={() => router.replace({ pathname: '/discover/search', params: { q } })}
         style={{ paddingVertical: 10 }}
       >
         <Text style={type.link}>See all in Discover</Text>

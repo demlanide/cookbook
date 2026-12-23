@@ -20,7 +20,7 @@ import {
 } from '@dinnershelf/shared';
 
 import { ChevronLeft, ChevronRight } from '@/components/icons';
-import { DockSearch, ModalDock, ModalFooter, ModalScroll } from '@/components/modal';
+import { DockSearch, ModalBar, ModalDock, ModalFooter, ModalScroll } from '@/components/modal';
 import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, Italic, PrimaryButton, Stepper, SwitchRow } from '@/components/ui';
 import { addMeal, listMeals } from '@/db/meals';
@@ -74,7 +74,12 @@ export default function AddToMealsScreen() {
   const to = dayKey(addDays(parseDay(day), 7) > days[6] ? addDays(parseDay(day), 7) : days[6]);
   const meals = useDbQuery((d) => listMeals(d, from, to), [from, to]);
 
-  if (!recipes || !collections || !settings || !meals) return <View style={styles.screen} />;
+  if (!recipes || !collections || !settings || !meals)
+    return (
+      <View style={styles.screen}>
+        <ModalBar />
+      </View>
+    );
   const recipe = recipes.find((r) => r.id === recipeId);
 
   if (!recipe) {
@@ -123,6 +128,7 @@ export default function AddToMealsScreen() {
 
   return (
     <View style={styles.screen}>
+      <ModalBar />
       <ModalScroll under={foot} contentContainerStyle={{ gap: 16 }}>
         <Display size={36}>
           Add to <Italic>Meals</Italic>
@@ -344,6 +350,7 @@ function RecipePicker({
   const shown = searchText(inCollection, collections, q);
   return (
     <View ref={root} style={styles.screen}>
+      <ModalBar />
       <ModalScroll under={dock} keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 0 }}>
         <Display size={36}>
           {slot ? `${SLOT_LABEL[slot]} ` : 'Pick a '}

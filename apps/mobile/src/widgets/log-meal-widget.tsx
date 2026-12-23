@@ -51,7 +51,7 @@ const LogMealWidget = (_props: LogMealProps, env: WidgetEnvironment) => {
       {logo}
       <Text modifiers={[font({ design: 'serif', size: 20 }), foregroundStyle(ink)]}>Log a meal</Text>
       <Spacer />
-      {row('camera.fill', 'Snap a photo', 'dinnershelf://meals/quick?photo=1')}
+      {row('camera.fill', 'Snap a photo', 'dinnershelf://meals?snap=1')}
       {row('pencil', 'Describe it', 'dinnershelf://meals/quick')}
       {row('link', 'Paste a link', 'dinnershelf://import')}
     </VStack>

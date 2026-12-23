@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppleButton } from '@/components/apple-button';
 import { GoogleButton } from '@/components/google-button';
 import { Check } from '@/components/icons';
-import { BarGlass } from '@/components/modal';
+import { BarFade, ModalBar } from '@/components/modal';
 import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
@@ -129,6 +129,7 @@ export default function PaywallScreen() {
 
   return (
     <View style={styles.screen}>
+      <ModalBar />
       <ScrollView
         onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 12)}
         scrollEventThrottle={32}
@@ -146,8 +147,8 @@ export default function PaywallScreen() {
             <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
           </View>
         )}
-        {/* Room for the close button pinned over the scroll's top-right corner. */}
-        <View style={{ height: 32 }} />
+        {/* Room for the button pinned over the scroll's top corner. */}
+        <View style={{ height: 44 }} />
         <View style={{ gap: 8 }}>
           <Text style={[type.source, { fontSize: 11 }]}>Dinner Shelf Premium</Text>
           <Display size={46}>
@@ -213,7 +214,7 @@ export default function PaywallScreen() {
         {inline && footer}
       </ScrollView>
       {/* Only once there is something to go under it: at rest the arches reach the corner. */}
-      {scrolled && <BarGlass />}
+      {scrolled && <BarFade />}
       {!inline && footer}
     </View>
   );

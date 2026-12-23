@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, type ScrollView } from 'react-native
 import { SLOT_LABEL, longDow, parseDay } from '@dinnershelf/shared';
 
 import { Check } from '@/components/icons';
-import { DockSearch, ModalDock, ModalScroll, SCROLL_TOP, closeModal } from '@/components/modal';
+import { DockSearch, ModalBar, ModalDock, ModalScroll, SCROLL_TOP, closeModal } from '@/components/modal';
 import { RecipeArt } from '@/components/recipe-art';
 import { Display, Italic } from '@/components/ui';
 import { listCollections, listRecipes } from '@/db/repo';
@@ -57,13 +57,19 @@ export default function ChooseRecipeScreen() {
   useEffect(() => {
     if (!choice) closeModal();
   }, [choice]);
-  if (!choice) return <View style={styles.screen} />;
+  if (!choice)
+    return (
+      <View style={styles.screen}>
+        <ModalBar />
+      </View>
+    );
 
   const items = q ? found : choice.items;
   const answered = asked === q && remote.data?.q === q;
   const failed = !!q && !answered && asked === q && !!remote.error;
   return (
     <View ref={root} style={styles.screen}>
+      <ModalBar />
       <ModalScroll ref={list} under={dock} keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 0 }}>
         <Display size={36}>
           {longDow(parseDay(choice.day))} <Italic>{SLOT_LABEL[choice.slot].toLowerCase()}</Italic>

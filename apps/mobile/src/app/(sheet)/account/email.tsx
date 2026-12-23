@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { ModalFooter, ModalScroll } from '@/components/modal';
+import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, Italic, PrimaryButton } from '@/components/ui';
 import { requestEmailCode, verifyEmailCode } from '@/lib/account';
 import { OfflineError } from '@/lib/api';
@@ -53,6 +53,7 @@ export default function EmailSignInScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+      <ModalBar />
       {/* The padding for the keyboard doesn't move what's pinned to the bottom, so that is one level deeper. */}
       <View style={{ flex: 1 }}>
         <ModalScroll under={foot} contentContainerStyle={{ gap: 16 }}>

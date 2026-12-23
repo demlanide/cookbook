@@ -6,6 +6,7 @@ import { RecipeEditor } from '@/components/recipe-editor';
 import { getRecipe, updateRecipe } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
+import { ModalBar } from '@/components/modal';
 import { color } from '@/theme';
 
 export default function EditRecipeScreen() {
@@ -13,7 +14,12 @@ export default function EditRecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipe = useDbQuery((d) => getRecipe(d, id), [id]);
 
-  if (!recipe) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+  if (!recipe)
+    return (
+      <View style={{ flex: 1, backgroundColor: color.bg }}>
+        <ModalBar />
+      </View>
+    );
 
   return (
     <RecipeEditor

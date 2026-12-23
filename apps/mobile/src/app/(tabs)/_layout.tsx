@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useEffect, useRef } from 'react';
 
@@ -14,12 +14,14 @@ export default function TabsLayout() {
 
   // Nothing saved yet: open on Discover, where there is something to look at and save. Decided
   // once when the tabs open, so an empty Library can still be opened from the tab bar afterwards.
+  // Opened from a widget or a link, that place wins.
+  const atHome = usePathname() === '/';
   const startDecided = useRef(false);
   useEffect(() => {
     if (startDecided.current || !onboarded || recipeCount === undefined) return;
     startDecided.current = true;
-    if (recipeCount === 0) router.replace('/discover');
-  }, [onboarded, recipeCount]);
+    if (recipeCount === 0 && atHome) router.replace('/discover');
+  }, [onboarded, recipeCount, atHome]);
 
   if (!settings || recipeCount === undefined) return null;
   // First launch: diet, calorie goal and how to save from other apps.

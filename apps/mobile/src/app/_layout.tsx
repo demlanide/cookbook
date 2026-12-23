@@ -10,7 +10,6 @@ import { Platform } from 'react-native';
 
 import { AndroidShareIntake } from '@/components/android-share-intake';
 import { ShareBridge } from '@/components/share-bridge';
-import { modalScreen } from '@/components/modal';
 import { ImportRunner } from '@/components/import-runner';
 import { SyncRunner } from '@/components/sync-runner';
 import { WidgetRunner } from '@/components/widget-runner';
@@ -46,6 +45,9 @@ function BackgroundWork() {
   );
 }
 
+/** Opened from a widget or a link, a sheet still has the tabs behind it. */
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   // Jost's useFonts loads any font map, Bodoni included.
   const [loaded, error] = useFonts({
@@ -70,31 +72,20 @@ export default function RootLayout() {
       {Platform.OS === 'android' && <AndroidShareIntake />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(sheet)" options={{ presentation: 'modal' }} />
         <Stack.Screen name="recipe/[id]/index" />
-        <Stack.Screen name="recipe/[id]/edit" options={modalScreen} />
-        <Stack.Screen name="recipe/new" options={modalScreen} />
         <Stack.Screen name="recipe/[id]/cook" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="recipe/[id]/done" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="import" options={modalScreen} />
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="profile" />
         <Stack.Screen name="collections" />
         <Stack.Screen name="search" />
         <Stack.Screen name="collection/[id]" />
-        <Stack.Screen name="account/email" options={modalScreen} />
-        <Stack.Screen name="paywall" options={modalScreen} />
         <Stack.Screen name="premium" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="discover/list" />
         <Stack.Screen name="discover/search" options={{ animation: 'fade', animationDuration: 200 }} />
         <Stack.Screen name="discover/[id]" />
         <Stack.Screen name="discover/edit/[id]" />
-        <Stack.Screen name="discover/claim/[id]" options={modalScreen} />
-        <Stack.Screen name="ask" options={modalScreen} />
-        <Stack.Screen name="meals/add" options={modalScreen} />
-        <Stack.Screen name="meals/quick" options={modalScreen} />
-        <Stack.Screen name="meals/scan" options={modalScreen} />
-        <Stack.Screen name="meals/plan" options={modalScreen} />
-        <Stack.Screen name="meals/choose" options={modalScreen} />
       </Stack>
     </SQLiteProvider>
   );

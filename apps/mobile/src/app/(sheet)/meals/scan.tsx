@@ -13,10 +13,11 @@ import {
 
 import { portionOf, productCode, type Product } from '@dinnershelf/shared';
 
-import { ModalBar, ModalFooter, ModalScroll, closeModal } from '@/components/modal';
+import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Chip, Display, Eyebrow, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { findProduct } from '@/lib/api';
-import { currentScan } from '@/lib/scan';
+import { takePhoto } from '@/lib/photos';
+import { finishScan } from '@/lib/quick-start';
 import { color, font, type } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -74,10 +75,9 @@ export default function ScanScreen() {
     setDigits('');
     setPhase({ kind: 'scanning' });
   };
-  /** Closes the scanner, then hands over: what opens next can't open over a closing sheet. */
-  const leave = (then?: () => void) => {
-    closeModal();
-    if (then) setTimeout(then, 600);
+  const photograph = async () => {
+    const photo = await takePhoto();
+    if (photo) finishScan({ kind: 'photo', photo, count: false });
   };
 
   const product = phase.kind === 'found' ? phase.product : null;
@@ -191,7 +191,7 @@ export default function ScanScreen() {
                       ? 'Its calories aren’t in the database. Photograph the label, or type the numbers in.'
                       : 'This pack isn’t in the database yet. Photograph the label, or type the numbers in.'}
                   </Text>
-                  <SecondaryButton label="Enter it yourself" onPress={() => leave(currentScan()?.onOwn)} />
+                  <SecondaryButton label="Enter it yourself" onPress={() => finishScan({ kind: 'own' })} />
                   <SecondaryButton label="Scan another" onPress={again} />
                 </View>
               ) : phase.kind === 'problem' ? (
@@ -226,8 +226,7 @@ export default function ScanScreen() {
                 disabled={!food}
                 style={!food && { opacity: 0.4 }}
                 onPress={() => {
-                  if (food) currentScan()?.onFood(food);
-                  closeModal();
+                  if (food) finishScan({ kind: 'food', food });
                 }}
               />
               <Pressable accessibilityRole="button" hitSlop={8} onPress={again} style={{ alignSelf: 'center' }}>
@@ -235,7 +234,7 @@ export default function ScanScreen() {
               </Pressable>
             </>
           ) : phase.kind === 'unknown' ? (
-            <PrimaryButton label="Photograph the label" onPress={() => leave(currentScan()?.onPhoto)} />
+            <PrimaryButton label="Photograph the label" onPress={photograph} />
           ) : phase.kind === 'problem' ? (
             <PrimaryButton label="Try again" onPress={again} />
           ) : (

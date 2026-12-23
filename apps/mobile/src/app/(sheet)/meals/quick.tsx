@@ -37,7 +37,7 @@ import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { estimateFood } from '@/lib/api';
 import { pickPhoto, takePhoto, toUploadJpeg, type PickedImage } from '@/lib/photos';
-import { openScan } from '@/lib/scan';
+import { openScan, takeStart, type QuickStart } from '@/lib/quick-start';
 import { color, font, type } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -54,7 +54,7 @@ const withKey = (i: FoodItem): Item => ({ ...i, key: String(nextKey++) });
  * add opens again to see what it was made of and change it.
  */
 export default function QuickAddScreen() {
-  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot; id?: string; photo?: string; scan?: string }>();
+  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot; id?: string }>();
   const editId = params.id ?? null;
   const db = useSQLiteContext();
   const [foot, setFoot] = useState(110);
@@ -167,31 +167,16 @@ export default function QuickAddScreen() {
     }
   };
 
-  // "Snap a meal" from the + button: straight to the camera, then counted. Cancelling leaves the screen open.
-  const snapped = useRef(false);
+  /** What the camera or the scanner brought. Sheets of their own wait until this screen has stopped moving. */
+  const begin = (s: QuickStart) => {
+    if (s.kind === 'food') return addItems([s.food], s.food.name);
+    if (s.kind === 'own') return void setTimeout(() => setEditing('new'), 600);
+    setPhotos((ps) => [...ps, s.photo].slice(0, MAX_PHOTOS));
+    if (s.count) setTimeout(() => void count([s.photo]), 600);
+  };
   useEffect(() => {
-    if (params.photo !== '1' || editId || snapped.current) return;
-    snapped.current = true;
-    takePhoto().then((p) => {
-      if (!p) return;
-      setPhotos([p]);
-      void count([p]);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const scan = () =>
-    openScan({
-      onFood: (food) => addItems([food], food.name),
-      onPhoto: () => takePhoto().then((p) => p && setPhotos((ps) => [...ps, p].slice(0, MAX_PHOTOS))),
-      onOwn: () => setEditing('new'),
-    });
-  // "Scan a barcode" from the tabs: straight to the scanner.
-  const scanned = useRef(false);
-  useEffect(() => {
-    if (params.scan !== '1' || editId || scanned.current) return;
-    scanned.current = true;
-    scan();
+    const s = editId ? null : takeStart();
+    if (s) begin(s);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -289,7 +274,7 @@ export default function QuickAddScreen() {
               accessibilityRole="button"
               accessibilityLabel="Scan a barcode"
               disabled={counting}
-              onPress={scan}
+              onPress={() => openScan(begin)}
               style={styles.photoBtn}
             >
               <Barcode size={20} />

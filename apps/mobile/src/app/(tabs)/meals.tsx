@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -32,6 +32,7 @@ import { groceriesFromMeal, listMeals, removeMeal, setMealLogged, type MealEntry
 import { getSettings, saveSettings, setWater } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural } from '@/lib/format';
+import { snapMeal } from '@/lib/quick-start';
 import { color, font, space, type } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -78,6 +79,14 @@ export default function MealsScreen() {
       setToday(new Date());
     }, []),
   );
+
+  // "Snap a photo" on the widget: straight to the camera, with nothing else moving under it.
+  const { snap } = useLocalSearchParams<{ snap?: string }>();
+  useEffect(() => {
+    if (snap !== '1') return;
+    router.setParams({ snap: undefined });
+    void snapMeal();
+  }, [snap]);
 
   const days = weekDays(week);
   const from = dayKey(days[0]);

@@ -1,25 +1,26 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useRoute } from 'expo-router';
+import { useNavigationState } from 'expo-router/react-navigation';
 import { type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EdgeGlass, Glass, HAS_GLASS } from '@/components/glass';
+import { EdgeGlass, Glass } from '@/components/glass';
 import { Close, Search } from '@/components/icons';
 import { CircleButton } from '@/components/ui';
 import { color, font, space, type } from '@/theme';
 
 /**
  * The frame every modal shares. The bar is the system's own, with nothing behind it: its buttons are
- * pinned Liquid Glass and what's scrolled goes under them the way it does in Apple's sheets. The same
- * at the bottom: buttons sit on glass that the content runs beneath.
+ * pinned Liquid Glass and what's scrolled fades to white under them. At the bottom, buttons sit on
+ * glass that the content runs beneath.
  */
 
 type Options = Exclude<ComponentProps<typeof Stack.Screen>['options'], ((...args: never[]) => unknown) | undefined>;
 
 const ios = Platform.OS === 'ios';
 
-/** The glass behind the bar. */
-const BAR_HEIGHT = 64;
+/** The fade behind the bar, down to a little below its buttons. */
+const FADE_HEIGHT = 76;
 /** Where a modal's scroll is at its top: that far above zero, under the bar. On Android the bar is outside it. */
 export const SCROLL_TOP = ios ? -70 : 0;
 
@@ -72,19 +73,28 @@ type Bar = {
   /** Large, on the left, for modals whose name should stay in sight. */
   heading?: ReactNode;
   left?: BarButton[];
-  /** From the corner inwards. The cross unless given. */
+  /** From the corner inwards. The cross unless given. Further into the sheet the way back takes its place. */
   right?: BarButton[];
 };
 
-function barOptions({ title = '', heading, left = [], right = [cross()] }: Bar): Options {
+function barOptions({ title = '', heading, left = [], right = [cross()] }: Bar, first: boolean): Options {
+  if (!first) {
+    const closes = (b: BarButton) => b.onPress === closeModal;
+    left = left.filter((b) => !closes(b));
+    right = right.filter((b) => !closes(b));
+  }
+  // A screen that asks before it is left keeps its own cross instead of the way back.
+  const headerBackVisible = !first && !left.some((b) => b.symbol === 'xmark');
   if (ios)
     return {
       title,
+      headerBackVisible,
       unstable_headerLeftItems: () => [
         ...(heading ? [{ type: 'custom' as const, element: <>{heading}</>, hidesSharedBackground: true }] : []),
         ...left.map(item),
       ],
-      unstable_headerRightItems: () => right.map(item),
+      // iOS lays them out left to right, so the corner's comes last.
+      unstable_headerRightItems: () => [...right].reverse().map(item),
     };
   const row = (buttons: BarButton[]) => (
     <View style={styles.row}>
@@ -95,6 +105,7 @@ function barOptions({ title = '', heading, left = [], right = [cross()] }: Bar):
   );
   return {
     title,
+    headerBackVisible,
     headerLeft: heading || left.length ? () => heading ?? row(left) : undefined,
     headerRight: () => row([...right].reverse()),
   };
@@ -106,31 +117,32 @@ export const cross = (onPress: () => void = closeModal, label = 'Close'): BarBut
   symbol: 'xmark',
 });
 
-/** What every modal route is presented with. */
-export const modalScreen: Options = {
-  presentation: 'modal',
+/** What every screen of the sheet starts with; each says what's in its bar with ModalBar. */
+export const sheetScreen: Options = {
   headerShown: true,
-  headerBackVisible: false,
   headerShadowVisible: false,
   headerTitleAlign: 'center',
+  headerTintColor: color.ink,
+  headerBackButtonDisplayMode: 'minimal',
   headerTitleStyle: { fontFamily: font.medium, fontSize: 15, color: color.muted },
-  // ModalScroll puts the glass there itself: iOS doesn't add its own under a bar made this way.
+  contentStyle: { backgroundColor: color.bg },
+  title: '',
+  // ModalScroll draws the fade there itself.
   scrollEdgeEffects: { top: 'hidden' },
   ...(ios ? { headerTransparent: true } : { headerStyle: { backgroundColor: color.bg } }),
-  // Before Liquid Glass the bar is the frosted one iOS had then.
-  ...(ios && !HAS_GLASS ? { headerBlurEffect: 'systemChromeMaterialLight' as const } : {}),
-  ...barOptions({}),
 };
 
-/** Changes the bar of the modal it is rendered in. Without it there is only the cross. */
+/** The bar of the modal it is rendered in. Every modal has one: on its own it is the cross, or the way back. */
 export function ModalBar(bar: Bar) {
-  return <Stack.Screen options={barOptions(bar)} />;
+  const key = useRoute().key;
+  const first = useNavigationState((state) => state.routes[0]?.key === key);
+  return <Stack.Screen options={barOptions(bar, first)} />;
 }
 
-/** What the scroll goes under at the top. */
-export const BarGlass = () => (ios && HAS_GLASS ? <EdgeGlass style={styles.barGlass} /> : null);
+/** What the scroll goes under at the top: white at the buttons, gone just below them. */
+export const BarFade = () => (ios ? <View pointerEvents="none" style={styles.barFade} /> : null);
 
-/** A modal's scroll: it starts below the bar and goes under it, behind glass. Must be the first thing in the screen. */
+/** A modal's scroll: it starts below the bar and fades out under it. Must be the first thing in the screen. */
 export function ModalScroll({
   under = 0,
   contentContainerStyle,
@@ -150,7 +162,7 @@ export function ModalScroll({
         {...rest}
         contentContainerStyle={[styles.body, contentContainerStyle, { paddingBottom: under + 24 }]}
       />
-      <BarGlass />
+      <BarFade />
     </>
   );
 }
@@ -241,7 +253,15 @@ export function DockSearch({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   body: { paddingHorizontal: space.gutter, paddingTop: 4, gap: 18 },
-  barGlass: { position: 'absolute', top: 0, left: 0, right: 0, height: BAR_HEIGHT },
+  barFade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: FADE_HEIGHT,
+    backgroundImage:
+      'linear-gradient(to bottom, #FFFFFF 0%, #FFFFFF 58%, rgba(255,255,255,0.86) 72%, rgba(255,255,255,0.4) 88%, rgba(255,255,255,0) 100%)',
+  },
   footer: {
     position: 'absolute',
     left: 0,

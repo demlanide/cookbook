@@ -9,7 +9,7 @@ import { NumberedList } from '@/components/onboarding';
 import { Display, Eyebrow, Italic, SecondaryButton } from '@/components/ui';
 import { rich, t } from '@/i18n';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
-import { useCompact } from '@/lib/screen';
+import { useCompact, useScreen } from '@/lib/screen';
 import { color, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -26,9 +26,10 @@ export default function WelcomeScreen() {
   const db = useSQLiteContext();
   // On a short screen the arches shrink and the text scrolls, so the buttons never cover it.
   const compact = useCompact();
+  const { pages, page } = useScreen();
   // Full-size arches only on the tallest phones; the rest shrink them so all three points show.
   const { height } = useWindowDimensions();
-  const k = compact ? 0.5 : height >= 920 ? 1 : 0.72;
+  const k = pages ? 1.6 : compact ? 0.5 : height >= 920 ? 1 : 0.72;
   const signIn = (how: typeof signInWithApple) => async () => {
     try {
       if (await how(db)) router.push('/onboarding/diet');
@@ -38,28 +39,31 @@ export default function WelcomeScreen() {
   };
   const apple = signIn(signInWithApple);
   const google = signIn(signInWithGoogle);
-  return (
+  const arches = (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        flexDirection: 'row',
+        gap: 10,
+        paddingTop: insets.top + 20,
+        paddingHorizontal: space.gutter,
+        height: insets.top + 20 + 340 * k,
+      }}
+    >
+      <View style={[ARCH, { flex: 1, height: 230 * k, marginTop: 40 * k, backgroundColor: '#D8B79A' }]} />
+      <View style={[ARCH, { flex: 1, height: 270 * k, backgroundColor: '#C98F6B' }]} />
+      <View style={[ARCH, { flex: 1, height: 230 * k, marginTop: 60 * k, backgroundColor: '#8E9A7E' }]} />
+    </View>
+  );
+  const words = (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            flexDirection: 'row',
-            gap: 10,
-            paddingTop: insets.top + 20,
-            paddingHorizontal: space.gutter,
-            height: insets.top + 20 + 340 * k,
-          }}
-        >
-          <View style={[ARCH, { flex: 1, height: 230 * k, marginTop: 40 * k, backgroundColor: '#D8B79A' }]} />
-          <View style={[ARCH, { flex: 1, height: 270 * k, backgroundColor: '#C98F6B' }]} />
-          <View style={[ARCH, { flex: 1, height: 230 * k, marginTop: 60 * k, backgroundColor: '#8E9A7E' }]} />
-        </View>
+        {!pages && arches}
         <View
           style={{
             flex: 1,
-            marginTop: -30,
+            marginTop: pages ? 0 : -30,
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
             backgroundColor: color.bg,
@@ -103,6 +107,13 @@ export default function WelcomeScreen() {
           {t('An account backs up your recipes and syncs them across devices.')}
         </Text>
       </View>
+    </View>
+  );
+  if (!pages) return words;
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: color.bg }}>
+      <View style={{ width: page, justifyContent: 'flex-end', paddingBottom: 40 }}>{arches}</View>
+      {words}
     </View>
   );
 }

@@ -17,7 +17,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { t, tn } from '@/i18n';
 import { secondsLeft, status } from '@/lib/timer-math';
 import { toggleTimer, useNow, useTimers } from '@/lib/timers';
-import { useCompact } from '@/lib/screen';
+import { useCompact, useNarrow, useScreen } from '@/lib/screen';
 import { ingredientAmount } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
@@ -27,6 +27,10 @@ export default function CookScreen() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
+  const narrow = useNarrow();
+  const { pages, page, broad } = useScreen();
+  // Room for the ingredients next to the step (under it when upright): nothing to switch.
+  const both = pages || broad;
   const params = useLocalSearchParams<{ id: string; servings?: string; step?: string }>();
   const recipe = useDbQuery((db) => getRecipe(db, params.id), [params.id]);
   const settings = useDbQuery(getSettings, []);
@@ -56,19 +60,37 @@ export default function CookScreen() {
     setShowIng(false);
   };
 
-  return (
+  const panel = (
+    <View style={styles.ingPanel}>
+      <Line style={type.small}>{tn(servings, 'For {n} servings', 'For {n} servings')}</Line>
+      {recipe.ingredients.map((ing, k) => (
+        <View key={`${ing.name}-${k}`} style={styles.ingLine}>
+          <Text style={[type.body, { flex: 1 }, both && uses.includes(ing) && { fontFamily: font.semibold }]}>
+            {ing.name}
+          </Text>
+          <Line style={[type.body, { color: color.muted }]}>{amount(ing)}</Line>
+        </View>
+      ))}
+    </View>
+  );
+
+  const steps = (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
         <SystemButton kind="close" label={t('Exit cook mode')} onPress={() => router.back()} />
         <Eyebrow>{total ? t('Step {n} of {total}', { n: i + 1, total }) : t('No steps')}</Eyebrow>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: showIng }}
-          onPress={() => setShowIng((v) => !v)}
-          style={[styles.ingBtn, showIng && styles.ingBtnOn]}
-        >
-          <Line style={[styles.ingBtnText, showIng && { color: color.onTonal }]}>{t('Ingredients')}</Line>
-        </Pressable>
+        {both ? (
+          <View style={{ width: 44 }} />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: showIng }}
+            onPress={() => setShowIng((v) => !v)}
+            style={[styles.ingBtn, showIng && styles.ingBtnOn]}
+          >
+            <Line style={[styles.ingBtnText, showIng && { color: color.onTonal }]}>{t('Ingredients')}</Line>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.segments} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -110,16 +132,8 @@ export default function CookScreen() {
           </View>
         )}
 
-        {showIng ? (
-          <View style={styles.ingPanel}>
-            <Line style={type.small}>{tn(servings, 'For {n} servings', 'For {n} servings')}</Line>
-            {recipe.ingredients.map((ing, k) => (
-              <View key={`${ing.name}-${k}`} style={styles.ingLine}>
-                <Text style={[type.body, { flex: 1 }]}>{ing.name}</Text>
-                <Line style={[type.body, { color: color.muted }]}>{amount(ing)}</Line>
-              </View>
-            ))}
-          </View>
+        {showIng && !both ? (
+          panel
         ) : s ? (
           <View style={{ gap: 16 }}>
             <Text style={type.small}>{recipe.title}</Text>
@@ -131,7 +145,7 @@ export default function CookScreen() {
             </Text>
             {warning && <DietWarning title={warning} />}
 
-            {uses.length > 0 && (
+            {uses.length > 0 && !pages && (
               <View style={{ gap: 8 }}>
                 <Eyebrow>{t('You’ll need')}</Eyebrow>
                 <View style={styles.chips}>
@@ -169,9 +183,10 @@ export default function CookScreen() {
         ) : (
           <Text style={type.body}>{t('This recipe has no steps yet. Add them in Edit recipe.')}</Text>
         )}
+        {broad && s && panel}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }, broad && narrow]}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable
             accessibilityRole="button"
@@ -202,6 +217,18 @@ export default function CookScreen() {
           {t('Timers keep running between steps. You get a notification when one ends.')}
         </Text>
       </View>
+    </View>
+  );
+  if (!pages) return steps;
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: color.bg }}>
+      <View style={{ width: page }}>{steps}</View>
+      <ScrollView
+        contentContainerStyle={{ padding: space.gutter, paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 12 }}
+      >
+        <Eyebrow>{t('Ingredients')}</Eyebrow>
+        {panel}
+      </ScrollView>
     </View>
   );
 }

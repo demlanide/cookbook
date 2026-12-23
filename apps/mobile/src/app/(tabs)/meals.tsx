@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -19,7 +19,8 @@ import {
 
 import { Basket, Check, ChevronLeft, ChevronRight, Plus } from '@/components/icons';
 import { RecipeArt } from '@/components/recipe-art';
-import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
+import { Pages } from '@/components/pages';
+import { useTabClearance } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
 import { CalorieNote } from '@/components/calorie-note';
 import { useHealthConsent } from '@/components/health-consent';
@@ -31,6 +32,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { capital, date, gap, num, rich, t, tn } from '@/i18n';
 import { weekRange } from '@/lib/plan-choice';
 import { snapMeal } from '@/lib/quick-start';
+import { useScreen } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -64,6 +66,7 @@ const QUICK_ADD: Record<MealSlot, string> = {
 export default function MealsScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const clearance = useTabClearance();
   const [today, setToday] = useState(() => new Date());
   const [week, setWeek] = useState(() => weekStart(new Date()));
   const [picked, setPicked] = useState<string | null>(null);
@@ -163,182 +166,196 @@ export default function MealsScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: insets.top + 12,
-          paddingBottom: TAB_BAR_CLEARANCE,
-          paddingHorizontal: space.gutter,
-          gap: 14,
-        }}
-      >
-        <TabHeader
-          title={t('Meals')}
-          eyebrow={relative ?? t('Week of {dates}', { dates: weekRange(week) })}
-          actions={
-            !weekEmpty && (
-              <Pressable accessibilityRole="button" onPress={() => router.navigate('/groceries')} style={styles.shop}>
-                <Basket size={15} />
-                <Line style={styles.shopText}>{t('Shop week')}</Line>
-              </Pressable>
-            )
-          }
-        />
-
-        <View style={styles.weekRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Previous week')}
-            hitSlop={8}
-            onPress={() => shiftWeek(-1)}
-            style={styles.weekBtn}
-          >
-            <ChevronLeft size={16} />
-          </Pressable>
-          <Line style={styles.weekText}>{weekRange(week)}</Line>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Next week')}
-            hitSlop={8}
-            onPress={() => shiftWeek(1)}
-            style={styles.weekBtn}
-          >
-            <ChevronRight size={16} />
-          </Pressable>
-          {weeksAway !== 0 && (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={backToThisWeek} style={{ marginLeft: 'auto' }}>
-              <Line style={type.link}>{t('This week')}</Line>
-            </Pressable>
-          )}
-        </View>
-
-        <WeekPager
-          week={week}
-          onWeek={(w) => shiftWeek(Math.round((w.getTime() - week.getTime()) / (7 * 86_400_000)))}
-          renderWeek={(start) => (
-            <View accessibilityRole="tablist" accessibilityLabel={t('Days')} style={styles.days}>
-              {weekDays(start).map((d) => {
-                const key = dayKey(d);
-                // The neighbours show the same weekday picked, so the strip doesn't jump on landing.
-                const on = key === selected || (dayKey(start) !== from && d.getDay() === selDate.getDay());
-                const list = (around ?? []).filter((m) => m.day === key);
-                const total = sum(list, 'kcal');
-                const pct = settings.tracking ? Math.min(1, total / goal) : Math.min(1, list.length / 4);
-                return (
-                  <Pressable
-                    key={key}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={
-                      list.length
-                        ? t('{day}, {n} kcal planned', { day: dayTitle(d, today), n: fmt(total) })
-                        : t('{day}, nothing planned', { day: dayTitle(d, today) })
-                    }
-                    onPress={() => setPicked(key)}
-                    style={[
-                      styles.day,
-                      on ? styles.dayOn : null,
-                      key === todayKey && !on && { borderColor: color.ink },
-                    ]}
-                  >
-                    <Line style={[styles.dayDow, on && { color: color.onTonal }]}>{date(d, { weekday: 'short' })}</Line>
-                    <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
-                    <View style={[styles.dayTrack, { backgroundColor: on ? '#CFC7B7' : color.borderSoft }]}>
-                      <View
-                        style={{
-                          width: `${Math.round(pct * 100)}%`,
-                          height: 3,
-                          backgroundColor: color.accent,
-                        }}
-                      />
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        />
-
-        {weekEmpty ? (
+      <Pages
+        top={insets.top + 12}
+        bottom={clearance}
+        gap={14}
+        left={
           <>
-            <View style={styles.leftRow}>
-              <Line style={[type.small, { fontSize: 13 }]}>{dayTitle(selDate, today)}</Line>
-              {settings.tracking && (
-                <Line style={[type.body, { fontSize: 13 }]}>
-                  {rich(t('*{n}* kcal left', { n: fmt(goal) }), (s) => (
-                    <Text style={{ fontFamily: font.display, fontSize: 22 }}>{s}</Text>
-                  ))}
-                </Line>
+            <TabHeader
+              title={t('Meals')}
+              eyebrow={relative ?? t('Week of {dates}', { dates: weekRange(week) })}
+              actions={
+                !weekEmpty && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.navigate('/groceries')}
+                    style={styles.shop}
+                  >
+                    <Basket size={15} />
+                    <Line style={styles.shopText}>{t('Shop week')}</Line>
+                  </Pressable>
+                )
+              }
+            />
+
+            <View style={styles.weekRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Previous week')}
+                hitSlop={8}
+                onPress={() => shiftWeek(-1)}
+                style={styles.weekBtn}
+              >
+                <ChevronLeft size={16} />
+              </Pressable>
+              <Line style={styles.weekText}>{weekRange(week)}</Line>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Next week')}
+                hitSlop={8}
+                onPress={() => shiftWeek(1)}
+                style={styles.weekBtn}
+              >
+                <ChevronRight size={16} />
+              </Pressable>
+              {weeksAway !== 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={backToThisWeek}
+                  style={{ marginLeft: 'auto' }}
+                >
+                  <Line style={type.link}>{t('This week')}</Line>
+                </Pressable>
               )}
             </View>
-            <View style={styles.emptyCard}>
-              <Display fit size={26} style={{ textAlign: 'center' }}>
-                {rich(t('Nothing *planned yet*'), (s) => (
-                  <Italic>{s}</Italic>
-                ))}
-              </Display>
-              <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
-                {t('We fill the week with recipes for you, and the grocery list too. Or just log what you eat.')}
-              </Text>
-              <PrimaryButton
-                label={t('Plan my week')}
-                onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
-                style={{ alignSelf: 'stretch', height: 52 }}
+
+            <WeekPager
+              week={week}
+              onWeek={(w) => shiftWeek(Math.round((w.getTime() - week.getTime()) / (7 * 86_400_000)))}
+              renderWeek={(start) => (
+                <View accessibilityRole="tablist" accessibilityLabel={t('Days')} style={styles.days}>
+                  {weekDays(start).map((d) => {
+                    const key = dayKey(d);
+                    // The neighbours show the same weekday picked, so the strip doesn't jump on landing.
+                    const on = key === selected || (dayKey(start) !== from && d.getDay() === selDate.getDay());
+                    const list = (around ?? []).filter((m) => m.day === key);
+                    const total = sum(list, 'kcal');
+                    const pct = settings.tracking ? Math.min(1, total / goal) : Math.min(1, list.length / 4);
+                    return (
+                      <Pressable
+                        key={key}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: on }}
+                        accessibilityLabel={
+                          list.length
+                            ? t('{day}, {n} kcal planned', { day: dayTitle(d, today), n: fmt(total) })
+                            : t('{day}, nothing planned', { day: dayTitle(d, today) })
+                        }
+                        onPress={() => setPicked(key)}
+                        style={[
+                          styles.day,
+                          on ? styles.dayOn : null,
+                          key === todayKey && !on && { borderColor: color.ink },
+                        ]}
+                      >
+                        <Line style={[styles.dayDow, on && { color: color.onTonal }]}>
+                          {date(d, { weekday: 'short' })}
+                        </Line>
+                        <Text style={[styles.dayNum, on && { color: color.onTonal }]}>{d.getDate()}</Text>
+                        <View style={[styles.dayTrack, { backgroundColor: on ? '#CFC7B7' : color.borderSoft }]}>
+                          <View
+                            style={{
+                              width: `${Math.round(pct * 100)}%`,
+                              height: 3,
+                              backgroundColor: color.accent,
+                            }}
+                          />
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            />
+
+            {weekEmpty ? (
+              <>
+                <View style={styles.leftRow}>
+                  <Line style={[type.small, { fontSize: 13 }]}>{dayTitle(selDate, today)}</Line>
+                  {settings.tracking && (
+                    <Line style={[type.body, { fontSize: 13 }]}>
+                      {rich(t('*{n}* kcal left', { n: fmt(goal) }), (s) => (
+                        <Text style={{ fontFamily: font.display, fontSize: 22 }}>{s}</Text>
+                      ))}
+                    </Line>
+                  )}
+                </View>
+                <View style={styles.emptyCard}>
+                  <Display fit size={26} style={{ textAlign: 'center' }}>
+                    {rich(t('Nothing *planned yet*'), (s) => (
+                      <Italic>{s}</Italic>
+                    ))}
+                  </Display>
+                  <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
+                    {t('We fill the week with recipes for you, and the grocery list too. Or just log what you eat.')}
+                  </Text>
+                  <PrimaryButton
+                    label={t('Plan my week')}
+                    onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
+                    style={{ alignSelf: 'stretch', height: 52 }}
+                  />
+                </View>
+              </>
+            ) : (
+              <DaySummary
+                title={dayTitle(selDate, today)}
+                tracking={settings.tracking}
+                goal={goal}
+                eaten={eaten}
+                planned={planned}
+                macros={macroGoals(goal, settings.macroSplit)}
               />
-            </View>
+            )}
           </>
-        ) : (
-          <DaySummary
-            title={dayTitle(selDate, today)}
-            tracking={settings.tracking}
-            goal={goal}
-            eaten={eaten}
-            planned={planned}
-            macros={macroGoals(goal, settings.macroSplit)}
-          />
-        )}
+        }
+        right={
+          <>
+            <View>
+              {MEAL_SLOTS.map((slot) => {
+                const inSlot = dayMeals.filter((m) => m.slot === slot);
+                if (!inSlot.length) return <EmptySlot key={slot} slot={slot} day={selected} />;
+                return inSlot.map((m) => (
+                  <MealRow
+                    key={m.id}
+                    meal={m}
+                    onToggle={() => setMealLogged(db, m, !m.logged)}
+                    onOpen={() =>
+                      m.recipeId
+                        ? router.push(`/recipe/${m.recipeId}`)
+                        : router.push({ pathname: '/meals/quick', params: { id: m.id } })
+                    }
+                    onMore={() => setActions(m)}
+                  />
+                ));
+              })}
+            </View>
 
-        <View>
-          {MEAL_SLOTS.map((slot) => {
-            const inSlot = dayMeals.filter((m) => m.slot === slot);
-            if (!inSlot.length) return <EmptySlot key={slot} slot={slot} day={selected} />;
-            return inSlot.map((m) => (
-              <MealRow
-                key={m.id}
-                meal={m}
-                onToggle={() => setMealLogged(db, m, !m.logged)}
-                onOpen={() =>
-                  m.recipeId
-                    ? router.push(`/recipe/${m.recipeId}`)
-                    : router.push({ pathname: '/meals/quick', params: { id: m.id } })
-                }
-                onMore={() => setActions(m)}
+            {settings.trackWater && (
+              <WaterCard
+                glasses={settings.water[selected] ?? 0}
+                goal={settings.waterGoal}
+                onChange={(n) => setWater(db, selected, n)}
               />
-            ));
-          })}
-        </View>
+            )}
 
-        {settings.trackWater && (
-          <WaterCard
-            glasses={settings.water[selected] ?? 0}
-            goal={settings.waterGoal}
-            onChange={(n) => setWater(db, selected, n)}
-          />
-        )}
-
-        {!weekEmpty && daysLeft && (
-          <SecondaryButton
-            label={t('Plan the rest of the week')}
-            onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
-            style={{ height: 48 }}
-          />
-        )}
-        <SecondaryButton
-          label={t('Quick add: snack, coffee, eating out')}
-          icon={<Plus size={15} />}
-          onPress={() => router.push({ pathname: '/meals/quick', params: { day: selected } })}
-          style={{ height: 48 }}
-        />
-      </ScrollView>
+            {!weekEmpty && daysLeft && (
+              <SecondaryButton
+                label={t('Plan the rest of the week')}
+                onPress={() => router.push({ pathname: '/meals/plan', params: { week: from } })}
+                style={{ height: 48 }}
+              />
+            )}
+            <SecondaryButton
+              label={t('Quick add: snack, coffee, eating out')}
+              icon={<Plus size={15} />}
+              onPress={() => router.push({ pathname: '/meals/quick', params: { day: selected } })}
+              style={{ height: 48 }}
+            />
+          </>
+        }
+      />
 
       <Sheet
         visible={actions !== null}
@@ -834,7 +851,7 @@ function WeekPager({
   onWeek: (start: Date) => void;
   renderWeek: (start: Date) => React.ReactNode;
 }) {
-  const { width } = useWindowDimensions();
+  const { page: width } = useScreen();
   // Weeks are counted from a fixed one, so a page's index never changes while the app is open.
   const [origin] = useState(() => addDays(weekStart(new Date()), -7 * PAGER_WEEKS));
   const indexOf = (d: Date) => Math.round((d.getTime() - origin.getTime()) / (7 * 86_400_000));
@@ -860,6 +877,8 @@ function WeekPager({
 
   return (
     <FlatList
+      // Opened, closed or turned, the pages get another width: start again at the same week.
+      key={width}
       ref={list}
       data={weeks}
       // New picks and new data reach the weeks in view.

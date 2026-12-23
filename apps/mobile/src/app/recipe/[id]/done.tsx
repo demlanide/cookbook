@@ -19,6 +19,7 @@ import { num, rich, t, tn } from '@/i18n';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { pickPhoto, takePhoto } from '@/lib/photos';
 import { clearTimers } from '@/lib/timers';
+import { useNarrow, useScreen } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { track } from '@/lib/events';
 import { Line } from '@/components/line';
@@ -27,6 +28,8 @@ import { Line } from '@/components/line';
 export default function CookDoneScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const { pages, page, broad } = useScreen();
+  const narrow = useNarrow();
   const params = useLocalSearchParams<{ id: string; servings?: string; started?: string }>();
   const recipe = useDbQuery((d) => getRecipe(d, params.id), [params.id]);
   const [rating, setRating] = useState<number | null>(null);
@@ -82,7 +85,32 @@ export default function CookDoneScreen() {
     }
   };
 
-  return (
+  const dish = photo ? (
+    <View style={{ gap: 10 }}>
+      <View style={styles.photo}>
+        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      </View>
+      <View style={styles.switchRow}>
+        <Line style={[type.bodyMedium, { flex: 1 }]}>{t('Use as the recipe photo')}</Line>
+        <Switch
+          value={cover}
+          onValueChange={setUseAsCover}
+          trackColor={{ true: color.ink, false: '#D8D7D2' }}
+          accessibilityLabel={t('Use as the recipe photo')}
+        />
+      </View>
+    </View>
+  ) : (
+    <Pressable accessibilityRole="button" onPress={() => addPhoto('camera')} style={[styles.photo, styles.photoEmpty]}>
+      <Camera size={24} />
+      <Line style={styles.photoTitle}>{t('Add a photo of your dish')}</Line>
+      <Pressable accessibilityRole="button" onPress={() => addPhoto('library')} hitSlop={8}>
+        <Line style={[type.small, { textDecorationLine: 'underline' }]}>{t('or choose one from your photos')}</Line>
+      </Pressable>
+    </Pressable>
+  );
+
+  const rest = (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
         <SystemButton
@@ -99,37 +127,8 @@ export default function CookDoneScreen() {
         <View style={{ width: 44 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
-        {photo ? (
-          <View style={{ gap: 10 }}>
-            <View style={styles.photo}>
-              <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            </View>
-            <View style={styles.switchRow}>
-              <Line style={[type.bodyMedium, { flex: 1 }]}>{t('Use as the recipe photo')}</Line>
-              <Switch
-                value={cover}
-                onValueChange={setUseAsCover}
-                trackColor={{ true: color.ink, false: '#D8D7D2' }}
-                accessibilityLabel={t('Use as the recipe photo')}
-              />
-            </View>
-          </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => addPhoto('camera')}
-            style={[styles.photo, styles.photoEmpty]}
-          >
-            <Camera size={24} />
-            <Line style={styles.photoTitle}>{t('Add a photo of your dish')}</Line>
-            <Pressable accessibilityRole="button" onPress={() => addPhoto('library')} hitSlop={8}>
-              <Line style={[type.small, { textDecorationLine: 'underline' }]}>
-                {t('or choose one from your photos')}
-              </Line>
-            </Pressable>
-          </Pressable>
-        )}
+      <ScrollView contentContainerStyle={[styles.body, broad && narrow]}>
+        {!pages && dish}
 
         <View style={{ gap: 6 }}>
           <Display fit size={44}>
@@ -165,7 +164,7 @@ export default function CookDoneScreen() {
         <SwitchRow title={t('Log to Meals')} note={logNote} value={log} onChange={setLogMeal} />
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }, broad && narrow]}>
         <PrimaryButton label={saving ? t('Saving…') : t('Done')} onPress={finish} disabled={saving} />
         <Pressable
           accessibilityRole="button"
@@ -178,6 +177,13 @@ export default function CookDoneScreen() {
           <Line style={[type.link, { textAlign: 'center' }]}>{t('Cook it again')}</Line>
         </Pressable>
       </View>
+    </View>
+  );
+  if (!pages) return rest;
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: color.bg }}>
+      <View style={{ width: page, padding: space.gutter, justifyContent: 'center' }}>{dish}</View>
+      {rest}
     </View>
   );
 }

@@ -17,12 +17,14 @@ import {
 import { DiscoverArt, Grid } from '@/components/discover-cards';
 import { Glass } from '@/components/glass';
 import { ChevronRight, Close, Search } from '@/components/icons';
-import { PAGE_BAR, PageBar, PagePill } from '@/components/page-bar';
+import { usePageTop, PageBar, PagePill } from '@/components/page-bar';
 import { TopFade } from '@/components/top-fade';
 import { Display, Eyebrow, Italic, SecondaryButton, Segmented } from '@/components/ui';
 import { commas, count, rich, t, tn } from '@/i18n';
 import { fetchIngredients, fetchList, useRemote } from '@/lib/discover';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
+import { Columns, Pages } from '@/components/pages';
+import { useScreen } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from './line';
 
@@ -39,6 +41,8 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
     q?: string;
   }>();
   const insets = useSafeAreaInsets();
+  const pageTop = usePageTop();
+  const { pages, page } = useScreen();
   const root = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(root);
   const [category, setCategory] = useState<DiscoverCategory>(params.category ?? 'trending');
@@ -85,193 +89,196 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
 
   return (
     <View ref={root} style={styles.screen}>
-      <ScrollView
+      <Pages
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingTop: insets.top + (searching ? 8 : PAGE_BAR),
-          paddingBottom: searching ? keyboard + insets.bottom + 100 : insets.bottom + 40,
-          paddingHorizontal: space.gutter,
-          gap: 18,
-        }}
-      >
-        {searching ? null : (
+        top={searching ? insets.top + 8 : pageTop}
+        bottom={searching ? keyboard + insets.bottom + 100 : insets.bottom + 40}
+        gap={18}
+        left={
           <>
-            <View style={{ gap: 4 }}>
-              <Eyebrow>{list.data ? tn(list.data.total, '{n} recipe', '{n} recipes') : ' '}</Eyebrow>
-              <Display size={46}>
-                {params.title ? (
-                  params.title
-                ) : category === 'trending' ? (
-                  rich(t('Trending *now*'), (s) => <Italic>{s}</Italic>)
-                ) : (
-                  <Italic>{t(CATEGORY_LABEL[category])}</Italic>
-                )}
-              </Display>
-            </View>
-
-            <View style={styles.search}>
-              <Search size={18} />
-              <TextInput
-                value={text}
-                onChangeText={setText}
-                onSubmitEditing={() => setQ(text.trim())}
-                onEndEditing={() => setQ(text.trim())}
-                placeholder={t('Search recipes, ingredients, creators')}
-                placeholderTextColor={color.muted}
-                accessibilityLabel={t('Search Discover')}
-                returnKeyType="search"
-                autoCorrect={false}
-                style={styles.searchInput}
-              />
-            </View>
-          </>
-        )}
-
-        {searching && (
-          <Segmented<'text' | 'have'>
-            label={t('Search by')}
-            options={[
-              ['text', t('Search')],
-              ['have', t('Use what I have')],
-            ]}
-            value={mode}
-            onChange={(m) => {
-              setMode(m);
-              setText(m === 'text' ? q : '');
-            }}
-          />
-        )}
-
-        {byHave && (
-          <View style={{ gap: 8 }}>
-            <Line style={type.small}>{t('What do you have? Tap to add')}</Line>
-            <View style={styles.wrap}>
-              {suggestions.map((w) => {
-                const on = have.includes(w);
-                return (
-                  <Pressable
-                    key={w}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => toggleHave(w)}
-                    style={[styles.chip, styles.haveChip, on && styles.chipOn]}
-                  >
-                    <Line style={[styles.chipText, on && { color: color.onTonal }]}>
-                      {w.charAt(0).toUpperCase() + w.slice(1)}
-                    </Line>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {!params.creator && pills.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -space.gutter }}
-            contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
-          >
-            {pills.map((c) => {
-              const on = c === category;
-              return (
-                <Pressable
-                  key={c}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setCategory(c)}
-                  style={[styles.chip, on && styles.chipOn]}
-                >
-                  <Line style={[styles.chipText, on && { color: color.onTonal }]}>
-                    {c === 'trending' ? t('All') : t(CATEGORY_LABEL[c])}
-                  </Line>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {searching && (
-          <View style={styles.countRow}>
-            <Eyebrow>
-              {byHave && have.length === 0
-                ? t('Tap what you have')
-                : list.data
-                  ? tn(list.data.total, '{n} recipe', '{n} recipes')
-                  : ' '}
-            </Eyebrow>
-            {!byHave && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={sortHint}
-                onPress={() => setSort(nextSort)}
-                style={styles.sort}
-              >
-                <Line style={styles.sortText}>{t(SORT_LABEL[sort])}</Line>
-              </Pressable>
-            )}
-          </View>
-        )}
-
-        {list.error && !list.data && (
-          <View style={{ gap: 10 }}>
-            <Text style={type.body}>{list.error}</Text>
-            <SecondaryButton label={t('Try again')} onPress={list.reload} />
-          </View>
-        )}
-        {list.data && list.data.items.length === 0 && !(byHave && have.length === 0) && (
-          <Line style={[type.body, { color: color.muted }]}>
-            {byHave
-              ? t('Nothing in Discover uses those yet.')
-              : q
-                ? t('Nothing here yet for “{q}”.', { q })
-                : t('Nothing here yet.')}
-          </Line>
-        )}
-        {byHave && have.length > 0 && list.data && (
-          <View>
-            {list.data.items.map((c) => (
-              <Pressable
-                key={c.id}
-                accessibilityRole="button"
-                onPress={() => router.push(`/discover/${c.id}`)}
-                style={styles.row}
-              >
-                <DiscoverArt card={c} style={styles.thumb} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Line style={type.source}>
-                    {c.match
-                      ? t('You have {n} of {total}', { n: c.match.have, total: c.match.total })
-                      : (c.creator ?? '')}
-                  </Line>
-                  <Text style={styles.rowTitle} numberOfLines={2}>
-                    {c.title}
-                  </Text>
-                  <Text style={type.small} numberOfLines={2}>
-                    {c.match?.missing.length
-                      ? t('Missing: {list}', { list: commas(c.match.missing) })
-                      : t('You have everything')}
-                  </Text>
+            {searching ? null : (
+              <>
+                <View style={{ gap: 4 }}>
+                  <Eyebrow>{list.data ? tn(list.data.total, '{n} recipe', '{n} recipes') : ' '}</Eyebrow>
+                  <Display size={46}>
+                    {params.title ? (
+                      params.title
+                    ) : category === 'trending' ? (
+                      rich(t('Trending *now*'), (s) => <Italic>{s}</Italic>)
+                    ) : (
+                      <Italic>{t(CATEGORY_LABEL[category])}</Italic>
+                    )}
+                  </Display>
                 </View>
-                <ChevronRight size={16} color={color.borderStrong} />
-              </Pressable>
-            ))}
-          </View>
-        )}
-        {!byHave && list.data && (
-          <Grid
-            cards={list.data.items}
-            badge={(c) =>
-              sort === 'quickest' && c.totalMinutes
-                ? t('{n} min', { n: c.totalMinutes })
-                : c.viewCount
-                  ? count(c.viewCount)
-                  : null
-            }
-          />
-        )}
-      </ScrollView>
+
+                <View style={styles.search}>
+                  <Search size={18} />
+                  <TextInput
+                    value={text}
+                    onChangeText={setText}
+                    onSubmitEditing={() => setQ(text.trim())}
+                    onEndEditing={() => setQ(text.trim())}
+                    placeholder={t('Search recipes, ingredients, creators')}
+                    placeholderTextColor={color.muted}
+                    accessibilityLabel={t('Search Discover')}
+                    returnKeyType="search"
+                    autoCorrect={false}
+                    style={styles.searchInput}
+                  />
+                </View>
+              </>
+            )}
+
+            {searching && (
+              <Segmented<'text' | 'have'>
+                label={t('Search by')}
+                options={[
+                  ['text', t('Search')],
+                  ['have', t('Use what I have')],
+                ]}
+                value={mode}
+                onChange={(m) => {
+                  setMode(m);
+                  setText(m === 'text' ? q : '');
+                }}
+              />
+            )}
+
+            {byHave && (
+              <View style={{ gap: 8 }}>
+                <Line style={type.small}>{t('What do you have? Tap to add')}</Line>
+                <View style={styles.wrap}>
+                  {suggestions.map((w) => {
+                    const on = have.includes(w);
+                    return (
+                      <Pressable
+                        key={w}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on }}
+                        onPress={() => toggleHave(w)}
+                        style={[styles.chip, styles.haveChip, on && styles.chipOn]}
+                      >
+                        <Line style={[styles.chipText, on && { color: color.onTonal }]}>
+                          {w.charAt(0).toUpperCase() + w.slice(1)}
+                        </Line>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {!params.creator && pills.length > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -space.gutter }}
+                contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
+              >
+                {pills.map((c) => {
+                  const on = c === category;
+                  return (
+                    <Pressable
+                      key={c}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setCategory(c)}
+                      style={[styles.chip, on && styles.chipOn]}
+                    >
+                      <Line style={[styles.chipText, on && { color: color.onTonal }]}>
+                        {c === 'trending' ? t('All') : t(CATEGORY_LABEL[c])}
+                      </Line>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            {searching && (
+              <View style={styles.countRow}>
+                <Eyebrow>
+                  {byHave && have.length === 0
+                    ? t('Tap what you have')
+                    : list.data
+                      ? tn(list.data.total, '{n} recipe', '{n} recipes')
+                      : ' '}
+                </Eyebrow>
+                {!byHave && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={sortHint}
+                    onPress={() => setSort(nextSort)}
+                    style={styles.sort}
+                  >
+                    <Line style={styles.sortText}>{t(SORT_LABEL[sort])}</Line>
+                  </Pressable>
+                )}
+              </View>
+            )}
+          </>
+        }
+        right={
+          <>
+            {list.error && !list.data && (
+              <View style={{ gap: 10 }}>
+                <Text style={type.body}>{list.error}</Text>
+                <SecondaryButton label={t('Try again')} onPress={list.reload} />
+              </View>
+            )}
+            {list.data && list.data.items.length === 0 && !(byHave && have.length === 0) && (
+              <Line style={[type.body, { color: color.muted }]}>
+                {byHave
+                  ? t('Nothing in Discover uses those yet.')
+                  : q
+                    ? t('Nothing here yet for “{q}”.', { q })
+                    : t('Nothing here yet.')}
+              </Line>
+            )}
+            {byHave && have.length > 0 && list.data && (
+              <Columns>
+                {list.data.items.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/discover/${c.id}`)}
+                    style={styles.row}
+                  >
+                    <DiscoverArt card={c} style={styles.thumb} />
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Line style={type.source}>
+                        {c.match
+                          ? t('You have {n} of {total}', { n: c.match.have, total: c.match.total })
+                          : (c.creator ?? '')}
+                      </Line>
+                      <Text style={styles.rowTitle} numberOfLines={2}>
+                        {c.title}
+                      </Text>
+                      <Text style={type.small} numberOfLines={2}>
+                        {c.match?.missing.length
+                          ? t('Missing: {list}', { list: commas(c.match.missing) })
+                          : t('You have everything')}
+                      </Text>
+                    </View>
+                    <ChevronRight size={16} color={color.borderStrong} />
+                  </Pressable>
+                ))}
+              </Columns>
+            )}
+            {!byHave && list.data && (
+              <Grid
+                cards={list.data.items}
+                badge={(c) =>
+                  sort === 'quickest' && c.totalMinutes
+                    ? t('{n} min', { n: c.totalMinutes })
+                    : c.viewCount
+                      ? count(c.viewCount)
+                      : null
+                }
+              />
+            )}
+          </>
+        }
+      />
       {searching ? (
         <TopFade />
       ) : (
@@ -282,7 +289,13 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
       )}
       {searching && (
         // Where the field was on Discover: at the bottom, riding on the keyboard.
-        <View style={[styles.dock, { bottom: keyboard ? keyboard + 8 : Math.max(insets.bottom - 6, 12) }]}>
+        <View
+          style={[
+            styles.dock,
+            { bottom: keyboard ? keyboard + 8 : Math.max(insets.bottom - 6, 12) },
+            pages && { right: undefined, width: page - 32 },
+          ]}
+        >
           <Glass style={styles.field}>
             <Search size={18} />
             <TextInput

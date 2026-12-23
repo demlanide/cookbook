@@ -7,12 +7,18 @@ import { Glass } from '@/components/glass';
 import { SystemButton } from '@/components/system-button';
 import { TopFade } from '@/components/top-fade';
 import { t } from '@/i18n';
+import { STRIP_EDGE, useScreen } from '@/lib/screen';
 import { color, font } from '@/theme';
 import { Line } from './line';
 
 const BUTTONS = 48;
-/** Where a page's content starts, below the safe area, to clear the bar's buttons. */
-export const PAGE_BAR = BUTTONS + 20;
+const PAGE_BAR = BUTTONS + 20;
+
+/** Where a page's content starts, to clear the bar. With the buttons down the side, that's near the top. */
+export function usePageTop() {
+  const { top } = useSafeAreaInsets();
+  return useScreen().side ? top + 20 : top + PAGE_BAR;
+}
 
 /**
  * The top of every page opened over the tabs: the system's back button, pinned, with the page
@@ -33,6 +39,18 @@ export function PageBar({
   fade?: boolean;
 }) {
   const { top } = useSafeAreaInsets();
+  const { side, strip, stripTop } = useScreen();
+  if (side)
+    return (
+      <View
+        pointerEvents="box-none"
+        style={[styles.strip, { [side]: STRIP_EDGE - strip, width: strip - STRIP_EDGE, top: stripTop }]}
+      >
+        <SystemButton kind="back" label={label} onPress={onBack} />
+        {right}
+        {center}
+      </View>
+    );
   return (
     <View pointerEvents="box-none" style={styles.bar}>
       <TopFade below={fade ? BUTTONS + 18 : undefined} />
@@ -59,9 +77,15 @@ export function PagePill({
   role?: 'button' | 'link';
   onPress: () => void;
 }) {
+  const { side, strip } = useScreen();
   return (
-    <Glass style={styles.pill}>
-      <Pressable accessibilityRole={role} accessibilityLabel={a11y ?? label} onPress={onPress} style={styles.pillIn}>
+    <Glass style={[styles.pill, !!side && { maxWidth: strip - STRIP_EDGE }]}>
+      <Pressable
+        accessibilityRole={role}
+        accessibilityLabel={a11y ?? label}
+        onPress={onPress}
+        style={[styles.pillIn, !!side && { paddingHorizontal: 10 }]}
+      >
         {icon}
         <Line style={styles.pillText}>{label}</Line>
       </Pressable>
@@ -71,6 +95,7 @@ export function PagePill({
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
+  strip: { position: 'absolute', alignItems: 'center', gap: 10 },
   row: {
     height: BUTTONS,
     paddingHorizontal: 16,

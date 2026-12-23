@@ -36,6 +36,7 @@ import { searchText } from '@/lib/library-search';
 import { pickPhoto, takePhoto, type PickedImage } from '@/lib/photos';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { openScan } from '@/lib/quick-start';
+import { STRIP_EDGE, useScreen } from '@/lib/screen';
 import { color, font, type } from '@/theme';
 import { Line } from './line';
 
@@ -75,6 +76,8 @@ const PAD = 2;
 /** The light pill hugs its icon rather than filling the tab. */
 const PILL = 64;
 const GAP = 8;
+/** A tab's height where they stand one under another. */
+const RAIL_TAB = 58;
 /** Close to the iOS keyboard's own curve, so the field and the keyboard move as one. */
 const KEYBOARD_EASE = Easing.bezier(0.2, 0.9, 0.3, 1);
 /** How long a glass just added can be taken back. */
@@ -88,6 +91,9 @@ const UNDO_MS = 5_000;
 export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const db = useSQLiteContext();
   const bottom = Math.max(insets.bottom - 12, 10);
+  // iPhone Duo: the tabs stand in the strip under the clock, and the field gets the bottom to itself.
+  const { side, strip, stripTop, pages, page, broad } = useScreen();
+  const fieldBottom = side ? bottom : bottom + BAR + GAP;
   const route = state.routes[state.index].name;
   const asks = route === 'index' || route === 'meals';
 
@@ -99,7 +105,7 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
 
   // Only for its own field: a sheet's keyboard over the tabs doesn't move it.
   const overlap = useKeyboardOverlap(root);
-  const lift = typing && overlap > 0 ? Math.max(0, overlap + 8 - (bottom + BAR + GAP)) : 0;
+  const lift = typing && overlap > 0 ? Math.max(0, overlap + 8 - fieldBottom) : 0;
   const rise = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(rise, { toValue: -lift, duration: 280, easing: KEYBOARD_EASE, useNativeDriver: true }).start();
@@ -193,50 +199,76 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
     }).start();
   }, [pos, state.index]);
 
-  const fieldBottom = bottom + BAR + GAP;
+  const tabs = state.routes.map((r, i) => {
+    const on = state.index === i;
+    const tab = TABS[r.name];
+    const tint = on ? color.ink : color.muted;
+    return (
+      <Pressable
+        key={r.key}
+        accessibilityRole="tab"
+        accessibilityLabel={tab.label}
+        accessibilityState={{ selected: on }}
+        onPress={() => !on && navigateToTab(r.key)}
+        style={side ? styles.railTab : styles.tab}
+      >
+        <SymbolView
+          name={{ ios: on ? tab.on : tab.icon }}
+          size={21}
+          weight={on ? 'semibold' : 'regular'}
+          tintColor={tint}
+          fallback={tab.fallback(tint)}
+        />
+      </Pressable>
+    );
+  });
+
   return (
     <View ref={root} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       {/* Over every tab, since this is. */}
       <TopFade />
       {/* One sheet of frosted glass, edge to edge, from the bottom of the screen to the middle of the field. */}
-      <EdgeGlass style={[styles.sheet, { height: fieldBottom + FIELD / 2 }]} />
+      <EdgeGlass
+        style={[
+          styles.sheet,
+          { height: fieldBottom + FIELD / 2 },
+          !!side && { [side]: -strip },
+          pages && { left: 0, right: undefined, width: page },
+        ]}
+      />
 
-      <View style={[styles.barWrap, { bottom }]}>
-        <View accessibilityRole="tablist" style={styles.tabs} onLayout={(e) => setInner(e.nativeEvent.layout.width)}>
-          {tabW > 0 && (
+      {side ? (
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.rail,
+            { [side]: STRIP_EDGE - strip, width: strip - STRIP_EDGE, top: stripTop, bottom: insets.bottom },
+          ]}
+        >
+          <View accessibilityRole="tablist">
             <Animated.View
               pointerEvents="none"
-              style={[
-                styles.pill,
-                { left: (tabW - PILL) / 2, transform: [{ translateX: Animated.multiply(pos, tabW) }] },
-              ]}
+              style={[styles.railPill, { transform: [{ translateY: Animated.multiply(pos, RAIL_TAB) }] }]}
             />
-          )}
-          {state.routes.map((r, i) => {
-            const on = state.index === i;
-            const tab = TABS[r.name];
-            const tint = on ? color.ink : color.muted;
-            return (
-              <Pressable
-                key={r.key}
-                accessibilityRole="tab"
-                accessibilityLabel={tab.label}
-                accessibilityState={{ selected: on }}
-                onPress={() => !on && navigateToTab(r.key)}
-                style={styles.tab}
-              >
-                <SymbolView
-                  name={{ ios: on ? tab.on : tab.icon }}
-                  size={21}
-                  weight={on ? 'semibold' : 'regular'}
-                  tintColor={tint}
-                  fallback={tab.fallback(tint)}
-                />
-              </Pressable>
-            );
-          })}
+            {tabs}
+          </View>
         </View>
-      </View>
+      ) : (
+        <View style={[styles.barWrap, { bottom }, broad && styles.middle]}>
+          <View accessibilityRole="tablist" style={styles.tabs} onLayout={(e) => setInner(e.nativeEvent.layout.width)}>
+            {tabW > 0 && (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.pill,
+                  { left: (tabW - PILL) / 2, transform: [{ translateX: Animated.multiply(pos, tabW) }] },
+                ]}
+              />
+            )}
+            {tabs}
+          </View>
+        </View>
+      )}
 
       {typing && asks && (
         <Pressable
@@ -248,7 +280,12 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
 
       <Animated.View
         pointerEvents="box-none"
-        style={[styles.dock, { bottom: fieldBottom, transform: [{ translateY: rise }] }]}
+        style={[
+          styles.dock,
+          { bottom: fieldBottom, transform: [{ translateY: rise }] },
+          pages && { right: undefined, width: page - 32 },
+          broad && styles.middle,
+        ]}
       >
         {undo && !typing && (
           <Glass style={styles.toast}>
@@ -459,7 +496,10 @@ function Row({ icon, title, note, onPress }: { icon: ReactNode; title: string; n
 }
 
 /** Space to leave under scroll content so the last row clears the field and the tabs. */
-export const TAB_BAR_CLEARANCE = 162;
+const TAB_BAR_CLEARANCE = 162;
+export function useTabClearance() {
+  return useScreen().side ? TAB_BAR_CLEARANCE - BAR - GAP : TAB_BAR_CLEARANCE;
+}
 
 const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
@@ -476,6 +516,18 @@ const styles = StyleSheet.create({
   },
   veil: { backgroundColor: 'rgba(255,255,255,0.6)' },
   dock: { position: 'absolute', left: 16, right: 16, gap: 10 },
+  // On a broad page, in the middle rather than edge to edge.
+  middle: { left: '50%', right: undefined, width: 520, marginLeft: -260 },
+  rail: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  railTab: { width: PILL, height: RAIL_TAB, alignItems: 'center', justifyContent: 'center' },
+  railPill: {
+    position: 'absolute',
+    top: (RAIL_TAB - BAR) / 2,
+    width: PILL,
+    height: BAR,
+    borderRadius: BAR / 2,
+    backgroundColor: 'rgba(17,17,17,0.08)',
+  },
   fieldGlass: { height: FIELD, borderRadius: FIELD / 2 },
   field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 6 },
   lead: { width: 46, height: FIELD, paddingLeft: 6, alignItems: 'center', justifyContent: 'center' },

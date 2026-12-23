@@ -7,6 +7,7 @@ import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { rich, t } from '@/i18n';
 import { openManageSubscription } from '@/lib/billing';
 import { fetchPlan, shortDay } from '@/lib/plan';
+import { useNarrow } from '@/lib/screen';
 import { color, font, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -14,6 +15,7 @@ import { Line } from '@/components/line';
 export default function PremiumStartedScreen() {
   const { trialEnd, price } = useLocalSearchParams<{ trialEnd?: string; price?: string }>();
   const insets = useSafeAreaInsets();
+  const narrow = useNarrow();
   const trial = !!trialEnd;
   const steps: [string, string][] = trial
     ? [
@@ -34,7 +36,10 @@ export default function PremiumStartedScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 50, paddingHorizontal: 24, paddingBottom: 24, gap: 24 }}
+        contentContainerStyle={[
+          { paddingTop: insets.top + 50, paddingHorizontal: 24, paddingBottom: 24, gap: 24 },
+          narrow,
+        ]}
       >
         <View style={styles.check}>
           <Check size={28} color={color.onInk} strokeWidth={2.4} />
@@ -79,7 +84,10 @@ export default function PremiumStartedScreen() {
         </View>
       </ScrollView>
       <View
-        style={{ paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 20) + 8, gap: 12, alignItems: 'center' }}
+        style={[
+          { paddingHorizontal: 24, paddingBottom: Math.max(insets.bottom, 20) + 8, gap: 12, alignItems: 'center' },
+          narrow,
+        ]}
       >
         <PrimaryButton
           label={t('Start cooking')}

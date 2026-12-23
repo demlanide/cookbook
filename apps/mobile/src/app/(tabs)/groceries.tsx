@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AISLES, STAPLES } from '@dinnershelf/shared';
+import { AISLES, STAPLES, type Aisle } from '@dinnershelf/shared';
 
 import { Basket, Check, ShareIcon } from '@/components/icons';
-import { TAB_BAR_CLEARANCE } from '@/components/tab-bar';
+import { Pages } from '@/components/pages';
+import { useTabClearance } from '@/components/tab-bar';
 import { TabHeader } from '@/components/tab-header';
 import { Chip, CircleButton, Display, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
 import {
@@ -21,12 +22,15 @@ import {
 import { getSettings, saveSettings, type Settings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { rich, t, tn } from '@/i18n';
-import { color, font, space, type } from '@/theme';
+import { useScreen } from '@/lib/screen';
+import { color, font, type } from '@/theme';
 import { Line } from '@/components/line';
 
 export default function GroceriesScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const clearance = useTabClearance();
+  const { pages, broad } = useScreen();
   const settings = useDbQuery(getSettings, []);
   const staplesKey = settings?.staples.join('|');
   const list = useDbQuery(
@@ -63,99 +67,131 @@ export default function GroceriesScreen() {
       { text: t('Clear list'), style: 'destructive', onPress: () => clearGroceries(db) },
     ]);
 
+  const aisle = (aisle: Aisle) => {
+    const inAisle = items.filter((i) => i.aisle === aisle);
+    if (!inAisle.length) return null;
+    return (
+      <View key={aisle}>
+        <View style={styles.aisleHead}>
+          <Line style={styles.aisleName}>{t(aisle)}</Line>
+          <Line style={type.small}>{tn(inAisle.length, '{n} item', '{n} items')}</Line>
+        </View>
+        {inAisle.map((it) => (
+          <Item
+            key={it.id}
+            item={it}
+            onToggle={() => setItemChecked(db, it, !it.checked)}
+            onMore={() => setSelected(it)}
+          />
+        ))}
+      </View>
+    );
+  };
+  // Two columns of about the same length, in the order of the shop: the first one ends halfway through the list.
+  const shown = AISLES.filter((a) => items.some((i) => i.aisle === a));
+  const before = (n: number) => items.filter((i) => shown.slice(0, n).includes(i.aisle)).length;
+  const half = shown.reduce(
+    (best, _, n) =>
+      Math.abs(before(n + 1) - items.length / 2) < Math.abs(before(best) - items.length / 2) ? n + 1 : best,
+    0,
+  );
+  const first = shown.slice(0, half);
+  const second = shown.slice(half);
+
   return (
     <View style={styles.screen}>
-      <ScrollView
+      <Pages
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingTop: insets.top + 12,
-          paddingBottom: TAB_BAR_CLEARANCE,
-          paddingHorizontal: space.gutter,
-          gap: 18,
-        }}
-      >
-        <TabHeader
-          eyebrow={eyebrow}
-          title={t('Groceries')}
-          actions={
-            items.length > 0 && (
-              <CircleButton onPress={share} accessibilityLabel={t('Share list')}>
-                <ShareIcon />
-              </CircleButton>
-            )
-          }
-        />
-
-        {items.length > 0 && (
-          <View style={{ gap: 8 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Line style={[type.bodyMedium, { fontSize: 13 }]}>
-                {t('{done} of {total} in cart', { done, total: items.length })}
-              </Line>
-              <Line style={[type.small, { fontSize: 13 }]}>{tn(items.length - done, '{n} to go', '{n} to go')}</Line>
-            </View>
-            <View style={styles.progress}>
-              <View
-                style={{ width: `${Math.round((done / items.length) * 100)}%`, height: 4, backgroundColor: color.mark }}
-              />
-            </View>
-          </View>
-        )}
-
-        {items.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Basket size={28} strokeWidth={1.4} />
-            <Display size={26} style={{ textAlign: 'center' }} fit>
-              {rich(t('Your list *fills itself*'), (s) => (
-                <Italic>{s}</Italic>
-              ))}
-            </Display>
-            <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
-              {t('Plan meals for the week and every ingredient lands here, merged and sorted by aisle.')}
-            </Text>
-            <PrimaryButton
-              label={t('Plan meals')}
-              onPress={() => router.navigate('/meals')}
-              style={{ alignSelf: 'stretch', height: 52 }}
+        top={insets.top + 12}
+        bottom={clearance}
+        gap={18}
+        left={
+          <>
+            <TabHeader
+              eyebrow={eyebrow}
+              title={t('Groceries')}
+              actions={
+                items.length > 0 && (
+                  <CircleButton onPress={share} accessibilityLabel={t('Share list')}>
+                    <ShareIcon />
+                  </CircleButton>
+                )
+              }
             />
-          </View>
-        ) : (
-          <View style={{ gap: 22 }}>
-            {AISLES.map((aisle) => {
-              const inAisle = items.filter((i) => i.aisle === aisle);
-              if (!inAisle.length) return null;
-              return (
-                <View key={aisle}>
-                  <View style={styles.aisleHead}>
-                    <Line style={styles.aisleName}>{t(aisle)}</Line>
-                    <Line style={type.small}>{tn(inAisle.length, '{n} item', '{n} items')}</Line>
-                  </View>
-                  {inAisle.map((it) => (
-                    <Item
-                      key={it.id}
-                      item={it}
-                      onToggle={() => setItemChecked(db, it, !it.checked)}
-                      onMore={() => setSelected(it)}
-                    />
-                  ))}
-                </View>
-              );
-            })}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {done > 0 && (
-                <SecondaryButton
-                  label={t('Clear checked')}
-                  onPress={() => clearChecked(db, items)}
-                  style={{ flex: 1 }}
-                />
-              )}
-              <SecondaryButton label={t('Clear list')} onPress={confirmClear} style={{ flex: 1 }} />
-            </View>
-          </View>
-        )}
 
-        <Staples settings={settings} />
-      </ScrollView>
+            {items.length > 0 && (
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Line style={[type.bodyMedium, { fontSize: 13 }]}>
+                    {t('{done} of {total} in cart', { done, total: items.length })}
+                  </Line>
+                  <Line style={[type.small, { fontSize: 13 }]}>
+                    {tn(items.length - done, '{n} to go', '{n} to go')}
+                  </Line>
+                </View>
+                <View style={styles.progress}>
+                  <View
+                    style={{
+                      width: `${Math.round((done / items.length) * 100)}%`,
+                      height: 4,
+                      backgroundColor: color.mark,
+                    }}
+                  />
+                </View>
+              </View>
+            )}
+
+            {items.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Basket size={28} strokeWidth={1.4} />
+                <Display size={26} style={{ textAlign: 'center' }} fit>
+                  {rich(t('Your list *fills itself*'), (s) => (
+                    <Italic>{s}</Italic>
+                  ))}
+                </Display>
+                <Text style={[type.small, { fontSize: 13, lineHeight: 19, textAlign: 'center' }]}>
+                  {t('Plan meals for the week and every ingredient lands here, merged and sorted by aisle.')}
+                </Text>
+                <PrimaryButton
+                  label={t('Plan meals')}
+                  onPress={() => router.navigate('/meals')}
+                  style={{ alignSelf: 'stretch', height: 52 }}
+                />
+              </View>
+            ) : (
+              pages && <View style={{ gap: 22 }}>{first.map(aisle)}</View>
+            )}
+          </>
+        }
+        right={
+          <>
+            {items.length > 0 && (
+              <View style={{ gap: 22 }}>
+                {broad ? (
+                  <View style={{ flexDirection: 'row', gap: 28 }}>
+                    <View style={{ flex: 1, gap: 22 }}>{first.map(aisle)}</View>
+                    <View style={{ flex: 1, gap: 22 }}>{second.map(aisle)}</View>
+                  </View>
+                ) : (
+                  (pages ? second : shown).map(aisle)
+                )}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {done > 0 && (
+                    <SecondaryButton
+                      label={t('Clear checked')}
+                      onPress={() => clearChecked(db, items)}
+                      style={{ flex: 1 }}
+                    />
+                  )}
+                  <SecondaryButton label={t('Clear list')} onPress={confirmClear} style={{ flex: 1 }} />
+                </View>
+              </View>
+            )}
+
+            <Staples settings={settings} />
+          </>
+        }
+      />
 
       <Sheet visible={selected !== null} onClose={() => setSelected(null)} label={t('Item actions')}>
         {selected && (

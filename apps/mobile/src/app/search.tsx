@@ -14,6 +14,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { commas, t, tn } from '@/i18n';
 import { recipeMeta, sourceLabel } from '@/lib/format';
 import { commonIngredients, norm, searchByIngredients, searchText } from '@/lib/library-search';
+import { Columns, Pages } from '@/components/pages';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -42,6 +43,7 @@ type Row = { recipe: Recipe; label: string; meta: string };
 /** Search your own recipes by name, ingredient or creator, or by what's in the fridge. */
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
+
   const recipes = useDbQuery(listRecipes, []);
   const collections = useDbQuery(listCollections, []);
   const [mode, setMode] = useState<Mode>('text');
@@ -93,144 +95,147 @@ export default function SearchScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView
+      <Pages
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{
-          paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 40,
-          paddingHorizontal: space.gutter,
-          gap: 16,
-        }}
-      >
-        <View style={styles.top}>
-          <View style={styles.field}>
-            <Search size={17} />
-            <TextInput
-              value={q}
-              onChangeText={setQ}
-              onSubmitEditing={byHave ? addTyped : undefined}
-              submitBehavior={byHave ? 'submit' : 'blurAndSubmit'}
-              placeholder={byHave ? t('Add another ingredient') : t('Title, ingredient, creator')}
-              placeholderTextColor={color.muted}
-              accessibilityLabel={byHave ? t('Add an ingredient you have') : t('Search your recipes')}
-              returnKeyType={byHave ? 'done' : 'search'}
-              autoFocus
-              autoCorrect={false}
-              autoCapitalize="none"
-              style={styles.input}
-            />
-            {q !== '' && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('Clear')}
-                hitSlop={10}
-                onPress={() => setQ('')}
-              >
-                <Close size={15} color={color.muted} />
-              </Pressable>
-            )}
-          </View>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-            <Line style={type.link}>{t('Cancel')}</Line>
-          </Pressable>
-        </View>
-
-        <Segmented<Mode>
-          label={t('Search by')}
-          options={[
-            ['text', t('Search')],
-            ['have', t('Use what I have')],
-          ]}
-          value={mode}
-          onChange={(m) => {
-            setMode(m);
-            setQ('');
-          }}
-        />
-
-        {byHave && (
-          <View style={{ gap: 8 }}>
-            <Line style={type.small}>{t('What do you have? Tap to add')}</Line>
-            <View style={styles.wrap}>
-              {suggestions.map((w) => (
-                <Pill
-                  key={w}
-                  label={w[0].toUpperCase() + w.slice(1)}
-                  on={have.includes(w)}
-                  onPress={() => setHave(toggle(have, w))}
+        top={insets.top + 8}
+        bottom={insets.bottom + 40}
+        gap={16}
+        left={
+          <>
+            <View style={styles.top}>
+              <View style={styles.field}>
+                <Search size={17} />
+                <TextInput
+                  value={q}
+                  onChangeText={setQ}
+                  onSubmitEditing={byHave ? addTyped : undefined}
+                  submitBehavior={byHave ? 'submit' : 'blurAndSubmit'}
+                  placeholder={byHave ? t('Add another ingredient') : t('Title, ingredient, creator')}
+                  placeholderTextColor={color.muted}
+                  accessibilityLabel={byHave ? t('Add an ingredient you have') : t('Search your recipes')}
+                  returnKeyType={byHave ? 'done' : 'search'}
+                  autoFocus
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  style={styles.input}
                 />
-              ))}
-            </View>
-          </View>
-        )}
-
-        {filters.length > 0 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            style={{ marginHorizontal: -space.gutter }}
-            contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
-          >
-            {filters.map((f) => (
-              <Pill key={f.id} label={f.label} on={on.includes(f.id)} onPress={() => setOn(toggle(on, f.id))} />
-            ))}
-          </ScrollView>
-        )}
-
-        <Eyebrow>{countLabel}</Eyebrow>
-
-        {nothing && (
-          <View style={styles.empty}>
-            <Display fit size={22} style={{ textAlign: 'center' }}>
-              {t('Nothing in your library')}
-            </Display>
-            <Line style={[type.small, { textAlign: 'center', lineHeight: 19 }]}>
-              {active.length > 0
-                ? t('Try fewer filters, or look for it in Discover.')
-                : t('Look for it in Discover instead.')}
-            </Line>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                router.push({
-                  pathname: '/discover/search',
-                  params: { q: byHave ? have.join(' ') : q.trim() },
-                })
-              }
-              style={styles.emptyBtn}
-            >
-              <Line style={styles.emptyBtnText}>{t('Search Discover')}</Line>
-            </Pressable>
-          </View>
-        )}
-
-        <View>
-          {rows.map(({ recipe: r, label, meta }) => (
-            <Pressable
-              key={r.id}
-              accessibilityRole="button"
-              onPress={() => router.push(`/recipe/${r.id}`)}
-              style={styles.row}
-            >
-              <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.thumb} />
-              <View style={{ flex: 1, gap: 3 }}>
-                <Line style={type.source}>{label}</Line>
-                <Text style={styles.title} numberOfLines={2}>
-                  {r.title}
-                </Text>
-                {meta !== '' && (
-                  <Text style={type.small} numberOfLines={2}>
-                    {meta}
-                  </Text>
+                {q !== '' && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Clear')}
+                    hitSlop={10}
+                    onPress={() => setQ('')}
+                  >
+                    <Close size={15} color={color.muted} />
+                  </Pressable>
                 )}
               </View>
-              <ChevronRight size={16} color={color.borderStrong} />
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
+                <Line style={type.link}>{t('Cancel')}</Line>
+              </Pressable>
+            </View>
+
+            <Segmented<Mode>
+              label={t('Search by')}
+              options={[
+                ['text', t('Search')],
+                ['have', t('Use what I have')],
+              ]}
+              value={mode}
+              onChange={(m) => {
+                setMode(m);
+                setQ('');
+              }}
+            />
+
+            {byHave && (
+              <View style={{ gap: 8 }}>
+                <Line style={type.small}>{t('What do you have? Tap to add')}</Line>
+                <View style={styles.wrap}>
+                  {suggestions.map((w) => (
+                    <Pill
+                      key={w}
+                      label={w[0].toUpperCase() + w.slice(1)}
+                      on={have.includes(w)}
+                      onPress={() => setHave(toggle(have, w))}
+                    />
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {filters.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={{ marginHorizontal: -space.gutter }}
+                contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
+              >
+                {filters.map((f) => (
+                  <Pill key={f.id} label={f.label} on={on.includes(f.id)} onPress={() => setOn(toggle(on, f.id))} />
+                ))}
+              </ScrollView>
+            )}
+
+            <Eyebrow>{countLabel}</Eyebrow>
+          </>
+        }
+        right={
+          <>
+            {nothing && (
+              <View style={styles.empty}>
+                <Display fit size={22} style={{ textAlign: 'center' }}>
+                  {t('Nothing in your library')}
+                </Display>
+                <Line style={[type.small, { textAlign: 'center', lineHeight: 19 }]}>
+                  {active.length > 0
+                    ? t('Try fewer filters, or look for it in Discover.')
+                    : t('Look for it in Discover instead.')}
+                </Line>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/discover/search',
+                      params: { q: byHave ? have.join(' ') : q.trim() },
+                    })
+                  }
+                  style={styles.emptyBtn}
+                >
+                  <Line style={styles.emptyBtnText}>{t('Search Discover')}</Line>
+                </Pressable>
+              </View>
+            )}
+
+            <Columns>
+              {rows.map(({ recipe: r, label, meta }) => (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/recipe/${r.id}`)}
+                  style={styles.row}
+                >
+                  <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.thumb} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Line style={type.source}>{label}</Line>
+                    <Text style={styles.title} numberOfLines={2}>
+                      {r.title}
+                    </Text>
+                    {meta !== '' && (
+                      <Text style={type.small} numberOfLines={2}>
+                        {meta}
+                      </Text>
+                    )}
+                  </View>
+                  <ChevronRight size={16} color={color.borderStrong} />
+                </Pressable>
+              ))}
+            </Columns>
+          </>
+        }
+      />
       <TopFade />
     </View>
   );

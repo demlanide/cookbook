@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  useWindowDimensions,
   View,
   type PressableProps,
   type StyleProp,
@@ -170,6 +171,14 @@ export function Sheet({
   }, [afterClose]);
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 20) + 16;
+  // Broad screens: as wide as it needs, and on iPhone Duo open wide on the page right of the fold.
+  const { width } = useWindowDimensions();
+  const place =
+    width < 600
+      ? null
+      : width >= 800 && insets.right > 0
+        ? { width: width / 2 - insets.right, marginLeft: width / 2 }
+        : { width: Math.min(560, width), alignSelf: 'center' as const };
   // Kept mounted while it slides away.
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
@@ -241,7 +250,7 @@ export function Sheet({
         <Animated.View
           accessibilityViewIsModal
           accessibilityLabel={label}
-          style={[styles.sheet, { paddingBottom: flush ? 0 : bottomPad, transform: [{ translateY }] }]}
+          style={[styles.sheet, place, { paddingBottom: flush ? 0 : bottomPad, transform: [{ translateY }] }]}
         >
           {/* White under the sheet, so the keyboard's rounded corners show white, not the scrim. */}
           <View style={styles.skirt} />

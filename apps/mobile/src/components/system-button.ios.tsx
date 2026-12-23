@@ -18,7 +18,8 @@ const SYMBOL = {
  */
 export function SystemButton({ kind, label, onPress }: SystemButtonProps) {
   return (
-    <Host matchContents>
+    // In the strip at the side of iPhone Duo the button is outside the safe area, and must still take taps.
+    <Host matchContents ignoreSafeArea="all">
       <Button
         role={kind === 'close' ? 'close' : undefined}
         onPress={onPress}

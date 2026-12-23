@@ -22,7 +22,7 @@ import { Basket, Check, ChevronRight, Play } from '@/components/icons';
 import { CalorieNote } from '@/components/calorie-note';
 import { EdgeGlass, GlassButton } from '@/components/glass';
 import { LimitSheet } from '@/components/limit-sheet';
-import { PAGE_BAR, PageBar } from '@/components/page-bar';
+import { usePageTop, PageBar } from '@/components/page-bar';
 import { RecipeActionsSheet } from '@/components/recipe-actions-sheet';
 import { RecipeArt } from '@/components/recipe-art';
 import { SystemButton } from '@/components/system-button';
@@ -34,7 +34,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { commas, gap, num, rich, t, tn } from '@/i18n';
 import { OfflineError, swapIngredients } from '@/lib/api';
 import { ingredientAmount, sourceLabel, splitTitle } from '@/lib/format';
-import { useCompact } from '@/lib/screen';
+import { useCompact, useScreen } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -49,6 +49,7 @@ export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
+  const { pages, page, broad } = useScreen();
   const db = useSQLiteContext();
   const recipe = useDbQuery((d) => getRecipe(d, id), [id]);
   const collections = useDbQuery(listCollections, []) ?? [];
@@ -169,97 +170,152 @@ export default function RecipeScreen() {
     );
   };
 
+  const photoHeight = broad ? 380 : compact ? 220 : 300;
+  const photo = (
+    <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={[styles.hero, { height: photoHeight }]} />
+  );
+  const summary = (
+    <>
+      <View style={{ gap: 6 }}>
+        <Line style={type.source}>{eyebrow}</Line>
+        <Display size={32}>
+          {head}
+          <Italic>{tail}</Italic>
+        </Display>
+      </View>
+
+      <View style={styles.stats}>
+        <Stat value={recipe.totalMinutes ? String(recipe.totalMinutes) : '–'} label={t('min')} />
+        <Stat value={String(serv)} label={tn(serv, 'servings', 'servings')} />
+        <Stat value={recipe.nutrition ? String(Math.round(recipe.nutrition.kcal)) : '–'} label={t('kcal')} />
+        <Stat
+          value={recipe.nutrition ? t('{n} g', { n: Math.round(recipe.nutrition.protein) }) : '–'}
+          label={t('protein')}
+          last
+        />
+      </View>
+
+      {warning && (!swapped || stillWrong) && (
+        <DietWarning
+          title={warning.title}
+          detail={warning.detail}
+          action={swapping ? t('Finding…') : t('Swap')}
+          onAction={swap}
+          busy={swapping}
+        />
+      )}
+      {swapped && (
+        <View accessibilityRole="alert" style={styles.swapped}>
+          <Check size={16} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontFamily: font.semibold, fontSize: 14, color: color.ink }}>{swapped.summary}</Text>
+            <Text style={[type.small, { lineHeight: 17 }]}>
+              {t('Saved to your copy.')}
+              {stillWrong && gap + stillWrong}
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={undoSwap} style={styles.undo}>
+            <Line style={{ fontFamily: font.medium, fontSize: 13, color: color.ink }}>{t('Undo')}</Line>
+          </Pressable>
+        </View>
+      )}
+    </>
+  );
+  const ingredients = (
+    <Ingredients recipe={recipe} servings={serv} onServings={setServings} units={settings?.units ?? undefined} />
+  );
+  const steps = <Method recipe={recipe} onCook={startCooking} units={settings?.units ?? undefined} />;
+  const rest = (
+    <>
+      {recipe.source.url && <SourceCard recipe={recipe} />}
+      {recipe.source.recipeUrl && <FullRecipeLink url={recipe.source.recipeUrl} />}
+      <Notes recipe={recipe} />
+    </>
+  );
+  // With room for everything at once there are no tabs, so each part says what it is.
+  const method = (
+    <View style={{ gap: 14 }}>
+      <Display fit size={26}>
+        {t('Method')}
+      </Display>
+      {steps}
+    </View>
+  );
+  const nutrition = (
+    <View style={{ gap: 12 }}>
+      <Display fit size={26}>
+        {t('Nutrition')}
+      </Display>
+      <NutritionPanel nutrition={recipe.nutrition} />
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
-      <ScrollView
-        onScroll={(e) => setPastPhoto(e.nativeEvent.contentOffset.y > (compact ? 220 : 300) - insets.top - 80)}
-        scrollEventThrottle={32}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
-      >
-        <RecipeArt
-          imageUri={recipe.imageUri}
-          tone={recipe.tone}
-          style={[styles.hero, compact && { height: 220 }]}
-        ></RecipeArt>
-
-        <View style={styles.card}>
-          <View style={{ gap: 6 }}>
-            <Line style={type.source}>{eyebrow}</Line>
-            <Display size={32}>
-              {head}
-              <Italic>{tail}</Italic>
-            </Display>
-          </View>
-
-          <View style={styles.stats}>
-            <Stat value={recipe.totalMinutes ? String(recipe.totalMinutes) : '–'} label={t('min')} />
-            <Stat value={String(serv)} label={tn(serv, 'servings', 'servings')} />
-            <Stat value={recipe.nutrition ? String(Math.round(recipe.nutrition.kcal)) : '–'} label={t('kcal')} />
-            <Stat
-              value={recipe.nutrition ? t('{n} g', { n: Math.round(recipe.nutrition.protein) }) : '–'}
-              label={t('protein')}
-              last
-            />
-          </View>
-
-          {warning && (!swapped || stillWrong) && (
-            <DietWarning
-              title={warning.title}
-              detail={warning.detail}
-              action={swapping ? t('Finding…') : t('Swap')}
-              onAction={swap}
-              busy={swapping}
-            />
-          )}
-          {swapped && (
-            <View accessibilityRole="alert" style={styles.swapped}>
-              <Check size={16} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontFamily: font.semibold, fontSize: 14, color: color.ink }}>{swapped.summary}</Text>
-                <Text style={[type.small, { lineHeight: 17 }]}>
-                  {t('Saved to your copy.')}
-                  {stillWrong && gap + stillWrong}
-                </Text>
-              </View>
-              <Pressable accessibilityRole="button" onPress={undoSwap} style={styles.undo}>
-                <Line style={{ fontFamily: font.medium, fontSize: 13, color: color.ink }}>{t('Undo')}</Line>
-              </Pressable>
+      {pages ? (
+        // Open wide: what goes in on one page, what to do with it on the other.
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <ScrollView
+            style={{ flexGrow: 0, flexShrink: 0, width: page }}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+          >
+            {photo}
+            <View style={styles.card}>
+              {summary}
+              {ingredients}
             </View>
-          )}
-
-          <View accessibilityRole="tablist" style={styles.tabs}>
-            {TABS.map(([key, label]) => {
-              const on = tab === key;
-              return (
-                <Pressable
-                  key={key}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setTab(key)}
-                  style={[styles.tab, on && { backgroundColor: color.tonal }]}
-                >
-                  <Line style={[styles.tabLabel, on && { color: color.onTonal }]}>{label}</Line>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {tab === 'ing' && (
-            <Ingredients
-              recipe={recipe}
-              servings={serv}
-              onServings={setServings}
-              units={settings?.units ?? undefined}
-            />
-          )}
-          {tab === 'steps' && <Method recipe={recipe} onCook={startCooking} units={settings?.units ?? undefined} />}
-          {tab === 'nut' && <NutritionPanel nutrition={recipe.nutrition} />}
-
-          {recipe.source.url && <SourceCard recipe={recipe} />}
-          {recipe.source.recipeUrl && <FullRecipeLink url={recipe.source.recipeUrl} />}
-          <Notes recipe={recipe} />
+          </ScrollView>
+          <ScrollView contentContainerStyle={[styles.second, { paddingBottom: insets.bottom + 24 }]}>
+            {method}
+            {nutrition}
+            {rest}
+          </ScrollView>
         </View>
-      </ScrollView>
+      ) : (
+        <ScrollView
+          onScroll={(e) => setPastPhoto(e.nativeEvent.contentOffset.y > photoHeight - insets.top - 80)}
+          scrollEventThrottle={32}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        >
+          {photo}
+          <View style={styles.card}>
+            {summary}
+            {broad ? (
+              <>
+                <View style={{ flexDirection: 'row', gap: 28, paddingTop: 6 }}>
+                  <View style={{ flex: 1 }}>{ingredients}</View>
+                  <View style={{ flex: 1 }}>{method}</View>
+                </View>
+                {nutrition}
+              </>
+            ) : (
+              <>
+                <View accessibilityRole="tablist" style={styles.tabs}>
+                  {TABS.map(([key, label]) => {
+                    const on = tab === key;
+                    return (
+                      <Pressable
+                        key={key}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: on }}
+                        onPress={() => setTab(key)}
+                        style={[styles.tab, on && { backgroundColor: color.tonal }]}
+                      >
+                        <Line style={[styles.tabLabel, on && { color: color.onTonal }]}>{label}</Line>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {tab === 'ing' && ingredients}
+                {tab === 'steps' && steps}
+                {tab === 'nut' && <NutritionPanel nutrition={recipe.nutrition} />}
+              </>
+            )}
+            {rest}
+          </View>
+        </ScrollView>
+      )}
       <PageBar
         label={t('Back to library')}
         fade={pastPhoto}
@@ -287,7 +343,11 @@ export default function RecipeScreen() {
             setToast(null);
             router.navigate('/groceries');
           }}
-          style={[styles.toast, { bottom: barHeight + 10 }]}
+          style={[
+            styles.toast,
+            { bottom: barHeight + 10 },
+            pages && { right: undefined, width: page - space.gutter * 2 },
+          ]}
         >
           <Text style={[type.body, { color: color.onInk, flex: 1, fontSize: 14 }]}>{toast}</Text>
           <Line style={[type.link, { color: color.onInk }]}>{t('View')}</Line>
@@ -295,11 +355,11 @@ export default function RecipeScreen() {
       )}
       <View
         onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
-        style={[styles.bottomBar, { paddingBottom: underButtons }]}
+        style={[styles.bottomBar, { paddingBottom: underButtons }, pages && { right: undefined, width: page }]}
       >
         {/* As on the tabs: glass from the bottom of the screen to the middle of the buttons. */}
         <EdgeGlass style={[styles.bottomGlass, { height: underButtons + 28 }]} />
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={[{ flexDirection: 'row', gap: 10 }, broad && styles.middle]}>
           <GlassButton
             label={t('Add ingredients to grocery list')}
             icon={<Basket size={20} />}
@@ -356,6 +416,7 @@ export default function RecipeScreen() {
 function RemovedRecipe({ recipe }: { recipe: Recipe }) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const pageTop = usePageTop();
   const [head, tail] = splitTitle(recipe.title);
   const credit = [...new Set([sourceLabel(recipe), recipe.source.platform === 'manual' ? null : recipe.source.author])]
     .filter(Boolean)
@@ -376,7 +437,7 @@ function RemovedRecipe({ recipe }: { recipe: Recipe }) {
     <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + PAGE_BAR,
+          paddingTop: pageTop,
           paddingHorizontal: space.gutter,
           paddingBottom: insets.bottom + 32,
           gap: 20,
@@ -676,6 +737,8 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: color.bg },
   hero: { height: 300 },
+  second: { paddingTop: 20, paddingHorizontal: space.gutter, gap: 26 },
+  middle: { width: 520, alignSelf: 'center' },
   card: {
     marginTop: -28,
     borderTopLeftRadius: 28,

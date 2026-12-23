@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { AndroidShareIntake } from '@/components/android-share-intake';
+import { BesideStrip } from '@/components/beside-strip';
 import { ShareBridge } from '@/components/share-bridge';
 import { ImportRunner } from '@/components/import-runner';
 import { PurchaseRunner } from '@/components/purchase-runner';
@@ -65,7 +66,13 @@ export default function RootLayout() {
       <BackgroundWork />
       <ShareBridge />
       {Platform.OS === 'android' && <AndroidShareIntake />}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}
+        // A sheet measures its own sides.
+        screenLayout={({ route, children }) =>
+          route.name === '(sheet)' ? children : <BesideStrip>{children}</BesideStrip>
+        }
+      >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(sheet)" options={{ presentation: 'modal' }} />
         <Stack.Screen name="recipe/[id]/index" />

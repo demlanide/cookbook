@@ -8,6 +8,7 @@ import { toneFor, type DiscoverCard } from '@dinnershelf/shared';
 import { Bookmark } from '@/components/icons';
 import { t } from '@/i18n';
 import { views } from '@/lib/format';
+import { useScreen } from '@/lib/screen';
 import { color, font } from '@/theme';
 import { Line } from './line';
 
@@ -121,10 +122,11 @@ export function ArchCard({ card }: { card: DiscoverCard }) {
   );
 }
 
-/** Lays cards out two per row. */
+/** Lays cards out two per row, four on a broad page. */
 export function Grid({ cards, badge }: { cards: DiscoverCard[]; badge?: (c: DiscoverCard) => string | null }) {
+  const columns = useScreen().broad ? 4 : 2;
   const rows: DiscoverCard[][] = [];
-  for (let i = 0; i < cards.length; i += 2) rows.push(cards.slice(i, i + 2));
+  for (let i = 0; i < cards.length; i += columns) rows.push(cards.slice(i, i + columns));
   return (
     <View style={{ gap: 18 }}>
       {rows.map((row) => (
@@ -132,7 +134,9 @@ export function Grid({ cards, badge }: { cards: DiscoverCard[]; badge?: (c: Disc
           {row.map((c) => (
             <GridCard key={c.id} card={c} badge={badge?.(c)} />
           ))}
-          {row.length === 1 && <View style={{ flex: 1 }} />}
+          {Array.from({ length: columns - row.length }, (_, i) => (
+            <View key={i} style={{ flex: 1 }} />
+          ))}
         </View>
       ))}
     </View>

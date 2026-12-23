@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Recipe } from '@dinnershelf/shared';
 
 import { ChevronRight, Plus } from '@/components/icons';
-import { PAGE_BAR, PageBar } from '@/components/page-bar';
+import { usePageTop, PageBar } from '@/components/page-bar';
 import { SystemButton } from '@/components/system-button';
 import { RecipeArt } from '@/components/recipe-art';
 import { Display, Eyebrow, PrimaryButton, SecondaryButton, Sheet, SwitchRow } from '@/components/ui';
@@ -15,6 +15,7 @@ import { deleteCollection, listCollections, listRecipes, renameCollection, setCo
 import { useDbQuery } from '@/db/use-db-query';
 import { num, t, tn } from '@/i18n';
 import { recipeMeta, sourceLabel } from '@/lib/format';
+import { Columns, Pages } from '@/components/pages';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -30,6 +31,7 @@ export default function CollectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const pageTop = usePageTop();
   const collections = useDbQuery(listCollections, []);
   const recipes = useDbQuery(listRecipes, []);
   const [filter, setFilter] = useState<Filter>('all');
@@ -75,105 +77,111 @@ export default function CollectionScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingTop: insets.top + PAGE_BAR,
-          paddingBottom: insets.bottom + 40,
-          paddingHorizontal: space.gutter,
-          gap: 18,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <RecipeArt imageUri={cover} tone={c.tone} style={styles.cover} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Eyebrow>{t('Collection')}</Eyebrow>
-            <Display size={36}>{c.name}</Display>
-            <Line style={type.small}>
-              {[
-                tn(mine.length, '{n} recipe', '{n} recipes'),
-                avgMin ? t('avg {n} min', { n: avgMin }) : null,
-                avgKcal ? t('{n} kcal', { n: num(avgKcal) }) : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Line>
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <PrimaryButton
-            label={t('Add recipe')}
-            icon={<Plus size={15} color={color.onInk} />}
-            onPress={() => router.push({ pathname: '/import', params: { collectionId: c.id } })}
-            style={{ flex: 1, height: 52 }}
-          />
-          <SecondaryButton
-            label={t('Plan the week')}
-            disabled={mine.length === 0}
-            onPress={() => router.push({ pathname: '/meals/plan', params: { collectionId: c.id } })}
-            style={{ flex: 1, borderWidth: 1.5, borderColor: color.ink, opacity: mine.length ? 1 : 0.4 }}
-          />
-        </View>
-
-        {pills.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -space.gutter }}
-            contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
-          >
-            {pills.map(([f, label]) => {
-              const on = f === active;
-              return (
-                <Pressable
-                  key={f}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setFilter(f)}
-                  style={[styles.chip, on && styles.chipOn]}
-                >
-                  <Line style={[styles.chipText, on && { color: color.onTonal }]}>
-                    {f === 'all' ? t('All {n}', { n: mine.length }) : label}
-                  </Line>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        <View>
-          {shown.map((r) => (
-            <Pressable
-              key={r.id}
-              accessibilityRole="button"
-              onPress={() => router.push(`/recipe/${r.id}`)}
-              style={styles.row}
-            >
-              <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.rowThumb} />
-              <View style={{ flex: 1, gap: 3 }}>
-                <Line style={type.source}>{sourceLabel(r)}</Line>
-                <Text style={styles.rowTitle} numberOfLines={2}>
-                  {r.title}
-                </Text>
+      <Pages
+        top={pageTop}
+        bottom={insets.bottom + 40}
+        gap={18}
+        left={
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <RecipeArt imageUri={cover} tone={c.tone} style={styles.cover} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Eyebrow>{t('Collection')}</Eyebrow>
+                <Display size={36}>{c.name}</Display>
                 <Line style={type.small}>
-                  {[recipeMeta(r), r.cookedCount > 0 ? t('Cooked') : null].filter(Boolean).join(' · ')}
+                  {[
+                    tn(mine.length, '{n} recipe', '{n} recipes'),
+                    avgMin ? t('avg {n} min', { n: avgMin }) : null,
+                    avgKcal ? t('{n} kcal', { n: num(avgKcal) }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </Line>
               </View>
-              <ChevronRight size={16} color={color.borderStrong} />
-            </Pressable>
-          ))}
-          {mine.length === 0 && (
-            <Text style={[type.body, { color: color.muted, lineHeight: 22 }]}>
-              {t('Nothing here yet. Add a recipe from a link, or save one to “{name}” from any recipe’s bookmark.', {
-                name: c.name,
-              })}
-            </Text>
-          )}
-          {mine.length > 0 && shown.length === 0 && (
-            <Line style={type.small}>{t('No recipes match this filter.')}</Line>
-          )}
-        </View>
-      </ScrollView>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <PrimaryButton
+                label={t('Add recipe')}
+                icon={<Plus size={15} color={color.onInk} />}
+                onPress={() => router.push({ pathname: '/import', params: { collectionId: c.id } })}
+                style={{ flex: 1, height: 52 }}
+              />
+              <SecondaryButton
+                label={t('Plan the week')}
+                disabled={mine.length === 0}
+                onPress={() => router.push({ pathname: '/meals/plan', params: { collectionId: c.id } })}
+                style={{ flex: 1, borderWidth: 1.5, borderColor: color.ink, opacity: mine.length ? 1 : 0.4 }}
+              />
+            </View>
+
+            {pills.length > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -space.gutter }}
+                contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
+              >
+                {pills.map(([f, label]) => {
+                  const on = f === active;
+                  return (
+                    <Pressable
+                      key={f}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setFilter(f)}
+                      style={[styles.chip, on && styles.chipOn]}
+                    >
+                      <Line style={[styles.chipText, on && { color: color.onTonal }]}>
+                        {f === 'all' ? t('All {n}', { n: mine.length }) : label}
+                      </Line>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </>
+        }
+        right={
+          <>
+            <Columns>
+              {shown.map((r) => (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/recipe/${r.id}`)}
+                  style={styles.row}
+                >
+                  <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.rowThumb} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Line style={type.source}>{sourceLabel(r)}</Line>
+                    <Text style={styles.rowTitle} numberOfLines={2}>
+                      {r.title}
+                    </Text>
+                    <Line style={type.small}>
+                      {[recipeMeta(r), r.cookedCount > 0 ? t('Cooked') : null].filter(Boolean).join(' · ')}
+                    </Line>
+                  </View>
+                  <ChevronRight size={16} color={color.borderStrong} />
+                </Pressable>
+              ))}
+              {mine.length === 0 && (
+                <Text style={[type.body, { color: color.muted, lineHeight: 22 }]}>
+                  {t(
+                    'Nothing here yet. Add a recipe from a link, or save one to “{name}” from any recipe’s bookmark.',
+                    {
+                      name: c.name,
+                    },
+                  )}
+                </Text>
+              )}
+              {mine.length > 0 && shown.length === 0 && (
+                <Line style={type.small}>{t('No recipes match this filter.')}</Line>
+              )}
+            </Columns>
+          </>
+        }
+      />
       <PageBar
         right={
           <>

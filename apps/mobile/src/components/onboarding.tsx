@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PAGE_BAR, PageBar } from '@/components/page-bar';
+import { PageBar, usePageTop } from '@/components/page-bar';
 import { PrimaryButton } from '@/components/ui';
 import { t } from '@/i18n';
+import { useNarrow, useScreen } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from './line';
 
@@ -30,17 +31,20 @@ export function OnboardingStep({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const pageTop = usePageTop();
+  const { side } = useScreen();
+  const narrow = useNarrow();
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: insets.top + PAGE_BAR,
+          paddingTop: pageTop,
           paddingHorizontal: space.gutter,
           paddingBottom: 24,
           gap: 16,
         }}
       >
-        {children}
+        <View style={[{ gap: 16 }, narrow]}>{children}</View>
       </ScrollView>
       <PageBar
         center={
@@ -48,7 +52,7 @@ export function OnboardingStep({
             <View
               accessible
               accessibilityLabel={t('Step {n} of {total}', { n: step, total: 3 })}
-              style={{ flexDirection: 'row', gap: 4, width: 96 }}
+              style={{ flexDirection: 'row', gap: 4, width: side ? 56 : 96 }}
             >
               {[1, 2, 3].map((n) => (
                 <View
@@ -74,7 +78,7 @@ export function OnboardingStep({
         }
       />
       <View style={{ paddingHorizontal: space.gutter, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 20) + 8 }}>
-        <PrimaryButton label={action} onPress={onAction} disabled={actionDisabled} />
+        <PrimaryButton label={action} onPress={onAction} disabled={actionDisabled} style={narrow} />
       </View>
     </View>
   );

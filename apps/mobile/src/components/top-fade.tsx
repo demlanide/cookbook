@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
  */
 export function TopFade({ below = 14 }: { below?: number }) {
   const { top } = useSafeAreaInsets();
+  // Nothing up there: iPhone Duo has them down the side.
+  if (top === 0) return null;
   return <View pointerEvents="none" style={[styles.fade, { height: top + below }]} />;
 }
 

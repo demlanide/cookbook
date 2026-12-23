@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 import { AndroidShareIntake } from '@/components/android-share-intake';
 import { ShareBridge } from '@/components/share-bridge';
 import { ImportRunner } from '@/components/import-runner';
+import { PurchaseRunner } from '@/components/purchase-runner';
 import { SyncRunner } from '@/components/sync-runner';
 import { WidgetRunner } from '@/components/widget-runner';
 import { migrate } from '@/db/migrate';
@@ -39,6 +40,7 @@ function BackgroundWork() {
   return (
     <>
       <SyncRunner />
+      <PurchaseRunner />
       <ImportRunner />
       <WidgetRunner />
     </>

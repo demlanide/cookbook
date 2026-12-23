@@ -19,6 +19,8 @@ export const config = {
   dataDir: process.env.DS_DATA_DIR ?? path.join(root, 'data'),
   /** Sign in with Apple tokens must be issued for this app. */
   appleBundleId: process.env.DS_APPLE_BUNDLE_ID ?? 'com.dinnershelf.app',
+  /** The app's Apple ID in App Store Connect (public); Apple signs purchases for it. */
+  appleAppId: Number(process.env.DS_APPLE_APP_ID || 6831851047),
   /** Sign in with Google (Android): the OAuth client IDs its ID tokens may be issued for, comma-separated. Public; our web client by default. */
   googleClientIds: (process.env.DS_GOOGLE_CLIENT_IDS ?? '187651527260-nkg5jlqfkj8e911mpj5vulmud6hlka0h.apps.googleusercontent.com').split(',').map((s) => s.trim()).filter(Boolean),
   /** Unlocks the /admin routes (claims, Edits). Unset: admin is off. */

@@ -547,6 +547,14 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (code, subject)
   );
   `,
+  `
+  -- Premium bought through Apple (every App Store but the US one). provider is 'apple' for those, null for
+  -- Stripe and gifts. apple_signed_at is when Apple signed the last news, so older ones arriving late are skipped.
+  ALTER TABLE subscriptions ADD COLUMN provider TEXT;
+  ALTER TABLE subscriptions ADD COLUMN apple_original_id TEXT;
+  ALTER TABLE subscriptions ADD COLUMN apple_signed_at INTEGER;
+  CREATE UNIQUE INDEX subscriptions_apple ON subscriptions (apple_original_id) WHERE apple_original_id IS NOT NULL;
+  `,
 ];
 
 export function openDb(file: string): Db {

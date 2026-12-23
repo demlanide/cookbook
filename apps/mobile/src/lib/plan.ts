@@ -10,6 +10,8 @@ export type Plan = {
   cancelAtPeriodEnd: boolean;
   /** Billed by the year or by the month; null on the free plan or a gift. */
   interval?: 'year' | 'month' | null;
+  /** Who bills it, and so where it's managed; null on the free plan or a gift. */
+  provider?: 'stripe' | 'apple' | null;
   importsUsed: number;
   importLimit: number | null;
   resetsAt: string;

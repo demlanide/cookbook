@@ -30,6 +30,7 @@ import { bearer } from './routes/account';
 import { accountRoutes } from './routes/account';
 import Stripe from 'stripe';
 
+import { appleVerifier, type AppleVerifier } from './apple-iap';
 import { config } from './config';
 import { billingRoutes, cancelForDeletedUser, type BillingConfig, type StripeLike } from './routes/billing';
 import { adminApp } from './admin';
@@ -111,6 +112,8 @@ export type AppDeps = {
   dataDir?: string;
   /** Stripe client; by default one is made from STRIPE_SECRET_KEY when set. */
   stripe?: StripeLike | null;
+  /** Checks Apple's signed purchases; tests bring their own. */
+  apple?: AppleVerifier;
   billing?: Partial<BillingConfig>;
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
   swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
@@ -197,7 +200,7 @@ export function createApp(deps: AppDeps = {}) {
       : metaCapi({ pixelId: config.metaPixelId, token: config.metaCapiToken });
   const sendGa4Purchase =
     deps.ga4 !== undefined ? deps.ga4 : ga4Mp({ measurementId: config.ga4MeasurementId, apiSecret: config.ga4ApiSecret });
-  app.route('/', billingRoutes({ db, stripe, config: billing, onPlayReport: reportToPlay, sendPurchase, sendGa4Purchase }));
+  app.route('/', billingRoutes({ db, stripe, config: billing, apple: deps.apple ?? appleVerifier({ bundleId: config.appleBundleId, appId: config.appleAppId }), onPlayReport: reportToPlay, sendPurchase, sendGa4Purchase }));
   app.route('/', discoverRoutes({ db, dataDir, sendEmail: mail, avatarDeps: deps.avatarDeps }));
   app.route('/', adminRoutes({ db, adminToken: deps.adminToken }));
   app.route('/', landingRoutes({ db, offer: billing }));

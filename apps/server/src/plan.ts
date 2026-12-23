@@ -17,6 +17,8 @@ export type Plan = {
   cancelAtPeriodEnd: boolean;
   /** Billed by the year or by the month; null on the free plan or a gift. */
   interval: 'year' | 'month' | null;
+  /** Who bills it, and so where it's managed and cancelled; null on the free plan or a gift. */
+  provider: 'stripe' | 'apple' | null;
   importsUsed: number;
   importLimit: number | null;
   /** When the free imports come back: the first of next month, UTC. */
@@ -36,6 +38,8 @@ type SubRow = {
   current_period_end: string | null;
   cancel_at_period_end: number;
   interval?: string | null;
+  provider?: string | null;
+  stripe_subscription_id?: string | null;
 };
 
 export function isPremium(sub: SubRow | undefined, now = new Date()): boolean {
@@ -61,6 +65,7 @@ export function getPlan(db: Db, subject: string, userId: string | null, now = ne
     renewsAt: sub?.current_period_end ?? null,
     cancelAtPeriodEnd: sub?.cancel_at_period_end === 1,
     interval: sub?.interval === 'month' || sub?.interval === 'year' ? sub.interval : null,
+    provider: sub?.provider === 'apple' ? 'apple' : sub?.stripe_subscription_id ? 'stripe' : null,
     importsUsed: used?.count ?? 0,
     importLimit: premium ? null : FREE_IMPORTS_PER_MONTH,
     resetsAt: nextMonthStart(now),
@@ -99,6 +104,20 @@ export function mergeDeviceUsage(db: Db, deviceId: string | undefined, userId: s
   ).run(`user:${userId}`, month, device.count);
 }
 
+/** What a payment is for the funnel: the first one, the first after a trial, or a renewal. */
+export function paidKind(db: Db, userId: string | null, id: string): 'renewal' | 'trial_converted' | 'subscription' {
+  const earlier = userId
+    ? (db
+        .prepare(
+          `SELECT kind FROM transactions WHERE user_id = ? AND id != ? AND (status = 'paid' OR kind = 'trial_start')`,
+        )
+        .all(userId, id) as { kind: string }[])
+    : [];
+  const paidBefore = earlier.some((t) => t.kind !== 'trial_start');
+  const hadTrial = earlier.some((t) => t.kind === 'trial_start');
+  return paidBefore ? 'renewal' : hadTrial ? 'trial_converted' : 'subscription';
+}
+
 export function saveSubscription(
   db: Db,
   userId: string,
@@ -121,7 +140,7 @@ export function saveSubscription(
        stripe_subscription_id = coalesce(excluded.stripe_subscription_id, stripe_subscription_id),
        status = excluded.status, trial_end = excluded.trial_end, current_period_end = excluded.current_period_end,
        cancel_at_period_end = excluded.cancel_at_period_end,
-       interval = coalesce(excluded.interval, interval), updated_at = excluded.updated_at`,
+       interval = coalesce(excluded.interval, interval), provider = NULL, updated_at = excluded.updated_at`,
   ).run(
     userId,
     s.customerId,

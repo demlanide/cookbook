@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { Check } from '@/components/icons';
 import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton, Sheet } from '@/components/ui';
-import { useCanBuy } from '@/lib/billing';
+import { useOffer } from '@/lib/billing';
 import { shortDay } from '@/lib/plan';
 import { color, font, type } from '@/theme';
 
@@ -27,7 +27,7 @@ export function LimitSheet({
 }) {
   const day = shortDay(resetsAt);
   const toPaywall = useRef(false);
-  const canBuy = useCanBuy();
+  const offer = useOffer();
   return (
     <Sheet
       visible={visible}
@@ -76,9 +76,9 @@ export function LimitSheet({
           </View>
         ))}
       </View>
-      {canBuy !== false && (
+      {offer !== null && (
         <PrimaryButton
-          label="Unlimited AI · try 7 days free"
+          label={offer?.trialDays ? `Unlimited AI · try ${offer.trialDays} days free` : 'Unlimited AI with Premium'}
           onPress={() => {
             toPaywall.current = true;
             onClose();

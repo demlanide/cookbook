@@ -4,13 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Check, ChevronRight } from '@/components/icons';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
-import { PRICE, openManageSubscription } from '@/lib/billing';
-import { shortDay } from '@/lib/plan';
+import { openManageSubscription } from '@/lib/billing';
+import { fetchPlan, shortDay } from '@/lib/plan';
 import { color, font, type } from '@/theme';
 
 /** After checkout: what happens when, and a few things to try first. */
 export default function PremiumStartedScreen() {
-  const { trialEnd } = useLocalSearchParams<{ trialEnd?: string }>();
+  const { trialEnd, price } = useLocalSearchParams<{ trialEnd?: string; price?: string }>();
   const insets = useSafeAreaInsets();
   const trial = !!trialEnd;
   const steps: [string, string][] = trial
@@ -20,7 +20,7 @@ export default function PremiumStartedScreen() {
           shortDay(new Date(Date.parse(trialEnd!) - 2 * 86_400_000).toISOString()),
           'We remind you before the trial ends',
         ],
-        [shortDay(trialEnd!), `${PRICE.year} for 1 year, unless you cancel`],
+        [shortDay(trialEnd!), `${price} for 1 year, unless you cancel`],
       ]
     : [[`Today · ${shortDay(new Date().toISOString())}`, 'Unlimited AI is on']];
   const tryFirst: [string, () => void][] = [
@@ -82,7 +82,11 @@ export default function PremiumStartedScreen() {
         <Pressable
           accessibilityRole="button"
           hitSlop={8}
-          onPress={() => openManageSubscription().catch(() => undefined)}
+          onPress={() =>
+            fetchPlan()
+              .then((plan) => openManageSubscription(plan?.provider))
+              .catch(() => undefined)
+          }
         >
           <Text style={type.link}>Manage subscription</Text>
         </Pressable>

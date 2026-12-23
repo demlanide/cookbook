@@ -12,7 +12,7 @@ import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
-import { PRICE, scheduleTrialReminder, startCheckout, useCanBuy, type BillingPlan } from '@/lib/billing';
+import { buyPremium, restoreApple, scheduleTrialReminder, useOffer, type BillingPlan } from '@/lib/billing';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { useCompact } from '@/lib/screen';
 import { fetchPlan } from '@/lib/plan';
@@ -25,7 +25,7 @@ const PERKS = [
   'Meals, groceries and Discover stay free for everyone',
 ];
 
-/** Dinner Shelf Premium. Payment happens on Stripe's page in a browser sheet, then comes back here. */
+/** Dinner Shelf Premium: paid on Stripe's page in the US, through Apple in every other App Store. */
 export default function PaywallScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
@@ -36,8 +36,10 @@ export default function PaywallScreen() {
   const yearly = choice === 'year';
   const [restoreNote, setRestoreNote] = useState<string | null>(null);
   const signedIn = !!settings?.account;
-  // Android sells Premium only where Google Play's external links program allows it (US).
-  const canBuy = useCanBuy();
+  // Undefined while the store answers; null where Premium can't be bought.
+  const offer = useOffer();
+  const byApple = offer?.seller === 'apple';
+  const trialDays = offer?.trialDays ?? 0;
   const compact = useCompact();
   // Signed out, the sign-in buttons follow the plans in the scroll: pinned, they'd cover them.
   const inline = !signedIn;
@@ -46,22 +48,29 @@ export default function PaywallScreen() {
   const afterPurchase = async () => {
     const plan = await fetchPlan();
     if (plan?.premium) {
-      if (plan.status === 'trialing' && plan.trialEnd) scheduleTrialReminder(plan.trialEnd);
-      router.replace({ pathname: '/premium', params: { trialEnd: plan.trialEnd ?? '' } });
+      if (plan.status === 'trialing' && plan.trialEnd) scheduleTrialReminder(plan.trialEnd, offer?.year ?? '');
+      router.replace({
+        pathname: '/premium',
+        params: { trialEnd: plan.status === 'trialing' ? (plan.trialEnd ?? '') : '', price: offer?.year ?? '' },
+      });
       return true;
     }
     return false;
   };
 
   const buy = async () => {
+    if (!offer || !settings?.account) return;
     setBusy(true);
     try {
-      if ((await startCheckout(choice)) && !(await afterPurchase())) {
+      const outcome = await buyPremium(offer, choice, settings.account.id);
+      if (outcome === 'pending')
+        Alert.alert('Waiting for approval', 'Premium turns on by itself once the purchase is approved.');
+      if (outcome === 'done' && !(await afterPurchase())) {
         // Stripe's webhook can lag the return by a moment.
         setTimeout(afterPurchase, 2500);
       }
     } catch (err) {
-      Alert.alert('Checkout didn’t open', (err as Error).message);
+      Alert.alert('The purchase didn’t go through', (err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -69,6 +78,12 @@ export default function PaywallScreen() {
 
   const restore = async () => {
     if (!signedIn) return setRestoreNote('Sign in with the account you subscribed with');
+    if (await afterPurchase()) return;
+    try {
+      if (byApple) await restoreApple();
+    } catch (err) {
+      return setRestoreNote((err as Error).message);
+    }
     if (!(await afterPurchase())) setRestoreNote('No subscription on this account');
   };
 
@@ -82,13 +97,23 @@ export default function PaywallScreen() {
         gap: 12,
       }}
     >
-      {signedIn && canBuy === false ? (
+      {signedIn && offer === null ? (
         <SecondaryButton label="Restore Premium" onPress={restore} />
       ) : signedIn ? (
         <PrimaryButton
-          label={busy ? 'Opening checkout…' : yearly ? 'Start free trial' : `Subscribe for ${PRICE.month}/month`}
+          label={
+            busy
+              ? 'One moment…'
+              : !offer
+                ? 'Premium'
+                : !yearly
+                  ? `Subscribe for ${offer.month}/month`
+                  : trialDays
+                    ? 'Start free trial'
+                    : `Subscribe for ${offer.year}/year`
+          }
           onPress={buy}
-          disabled={busy || canBuy !== true}
+          disabled={busy || !offer}
           style={{ height: 58, borderRadius: 29 }}
         />
       ) : (
@@ -105,11 +130,16 @@ export default function PaywallScreen() {
           <SecondaryButton label="Continue with email" onPress={() => router.push('/account/email')} />
         </>
       )}
-      {canBuy !== false && (
+      {offer && (
         <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
           {yearly
-            ? `Free for ${PRICE.trialDays} days, then ${PRICE.year}/year. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription before the trial ends.`
-            : `${PRICE.month} a month from today. Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.`}
+            ? trialDays
+              ? `Free for ${trialDays} days, then ${offer.year}/year. `
+              : `${offer.year} a year from today. `
+            : `${offer.month} a month from today. `}
+          {byApple
+            ? 'Charged to your Apple Account and renews by itself until you cancel, at least a day before the period ends, in Profile › Manage subscription.'
+            : 'Paid securely with Stripe. Cancel anytime in Profile › Cancel subscription.'}
           {android ? ' You’ll pay on Stripe’s secure checkout page, outside Google Play.' : ''}
         </Text>
       )}
@@ -168,12 +198,12 @@ export default function PaywallScreen() {
           ))}
         </View>
 
-        {yearly && (
+        {offer && yearly && trialDays > 2 && (
           <View accessibilityLabel="How your free trial works" style={{ flexDirection: 'row', gap: 10 }}>
             {[
               ['Today', 'Full access, free', true],
-              [`Day ${PRICE.trialDays - 2}`, 'Reminder before it ends', false],
-              [`Day ${PRICE.trialDays}`, `${PRICE.year} for 1 year`, false],
+              [`Day ${trialDays - 2}`, 'Reminder before it ends', false],
+              [`Day ${trialDays}`, `${offer.year} for 1 year`, false],
             ].map(([t, note, on]) => (
               <View key={String(t)} style={[styles.step, { borderTopColor: on ? color.ink : color.border }]}>
                 <Text style={styles.stepTitle}>{t}</Text>
@@ -183,22 +213,22 @@ export default function PaywallScreen() {
           </View>
         )}
 
-        {canBuy === false ? (
+        {offer === null ? (
           <View style={styles.unavailable}>
             <Text style={[type.body, { textAlign: 'center' }]}>Premium can’t be bought in this app right now.</Text>
             <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
               Already have Premium? Sign in with that account and it’s on here too.
             </Text>
           </View>
-        ) : (
+        ) : !offer ? null : (
           <View accessibilityRole="radiogroup" style={{ gap: 12, marginTop: 6 }}>
             <PlanCard
               selected={yearly}
               onPress={() => setChoice('year')}
-              badge={`${PRICE.trialDays}-DAY FREE TRIAL`}
+              badge={trialDays ? `${trialDays}-DAY FREE TRIAL` : undefined}
               name="Annual"
-              note={`${PRICE.yearPerMonth} / month, billed yearly`}
-              price={PRICE.year}
+              note={`${offer.yearPerMonth} / month, billed yearly`}
+              price={offer.year}
               per="per year"
             />
             <PlanCard
@@ -206,7 +236,7 @@ export default function PaywallScreen() {
               onPress={() => setChoice('month')}
               name="Monthly"
               note="Billed every month, no trial"
-              price={PRICE.month}
+              price={offer.month}
               per="per month"
             />
           </View>

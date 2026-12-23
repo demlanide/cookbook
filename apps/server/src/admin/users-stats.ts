@@ -172,7 +172,8 @@ export type Funnel = {
   /** Trials that ended in the period, and how many of them became paid. */
   trialCohort: { ended: number; converted: number };
   weeks: { start: string; paid: number }[];
-  revenue: { grossCents: number; refunds: number; refundCents: number; feeCents: number; proceedsCents: number };
+  /** In dollars only: Apple charges in local currencies, listed apart in `local`. */
+  revenue: { local: { currency: string; cents: number }[]; grossCents: number; refunds: number; refundCents: number; feeCents: number; proceedsCents: number };
 };
 
 const mondayOf = (d: string) => {
@@ -236,9 +237,14 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
     weeks.push({ start, paid: n });
   }
 
-  const money = db
-    .prepare(`SELECT kind, status, amount_cents, net_cents FROM transactions WHERE at >= ? AND kind != 'trial_start'`)
-    .all(fromIso) as Pick<Transaction, 'kind' | 'status' | 'amount_cents' | 'net_cents'>[];
+  const all = db
+    .prepare(`SELECT kind, status, amount_cents, net_cents, currency FROM transactions WHERE at >= ? AND kind != 'trial_start'`)
+    .all(fromIso) as Pick<Transaction, 'kind' | 'status' | 'amount_cents' | 'net_cents' | 'currency'>[];
+  const money = all.filter((m) => m.currency === 'usd');
+  const byCurrency = new Map<string, number>();
+  for (const m of all)
+    if (m.currency !== 'usd' && m.status !== 'failed')
+      byCurrency.set(m.currency, (byCurrency.get(m.currency) ?? 0) + m.amount_cents);
   // A refunded Lifetime payment was still charged; its refund is the separate "refund" row.
   const charges = money.filter(
     (m) => m.kind !== 'refund' && (m.status === 'paid' || (m.kind === 'lifetime' && m.status === 'refunded')),
@@ -274,6 +280,7 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
     trialCohort: { ended: ended.length, converted },
     weeks,
     revenue: {
+      local: [...byCurrency].map(([currency, cents]) => ({ currency, cents })),
       grossCents,
       refunds: refundRows.length,
       refundCents,

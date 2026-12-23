@@ -7,7 +7,7 @@ import { audit } from '../audit';
 import { can, requireScreen, type Admin, type AdminEnv } from '../auth';
 import { parseRange, type Range } from '../landing-stats';
 import { back, flash, render, type AdminDeps } from '../page';
-import { ActionButton, C, Card, day, dateTime, money, num, PageHeader, Pill, Segments, Stat } from '../ui';
+import { ActionButton, C, Card, day, dateTime, money, moneyIn, num, PageHeader, Pill, Segments, Stat } from '../ui';
 import {
   FREE_LIMIT,
   funnelReport,
@@ -224,7 +224,7 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
           >
             <FunnelBars f={f} />
           </Card>
-          <Card title="New paid subscriptions per week" aside="Stripe" style="flex: 1 1 460px">
+          <Card title="New paid subscriptions per week" aside="Stripe and Apple" style="flex: 1 1 460px">
             <Weeks f={f} />
             <div style="display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: #666660">
               <span>
@@ -243,6 +243,14 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
               <span>
                 Proceeds <strong style="color: #111111">{money(f.revenue.proceedsCents)}</strong>
               </span>
+              {f.revenue.local.length > 0 && (
+                <span>
+                  App Store, before Apple’s cut{' '}
+                  <strong style="color: #111111">
+                    {f.revenue.local.map((l) => moneyIn(l.cents, l.currency)).join(' · ')}
+                  </strong>
+                </span>
+              )}
               <span>
                 MRR <strong style="color: #111111">{money(f.mrrCents)}</strong>
               </span>
@@ -324,7 +332,7 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
             </span>
           </div>
         </Card>
-        <Card title="Payments" aside="From Stripe webhooks">
+        <Card title="Payments" aside="From Stripe and Apple">
           <Payments rows={listTransactions(db, { limit: 50 })} />
         </Card>
       </>,
@@ -381,11 +389,11 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
                 action={`/admin/users/${u.id}/delete`}
                 label="Delete account"
                 tone="danger"
-                confirm="Delete this account and everything synced to it? Their Stripe subscription is cancelled. This can't be undone."
+                confirm="Delete this account and everything synced to it? Their Stripe subscription is cancelled; an Apple one only they can cancel. This can't be undone."
               />
             </div>
             <span class="muted" style="font-size: 13px">
-              Refunds are made in Stripe; they show up here once Stripe reports them.
+              Refunds are made in Stripe, or by Apple for App Store purchases; they show up here once reported.
             </span>
           </Card>
         ) : null}
@@ -517,7 +525,7 @@ function Weeks({ f }: { f: Funnel }) {
 }
 
 function Payments({ rows }: { rows: Transaction[] }) {
-  if (rows.length === 0) return <div class="empty">No payments yet. They arrive from Stripe's webhooks.</div>;
+  if (rows.length === 0) return <div class="empty">No payments yet. They arrive from Stripe and Apple.</div>;
   return (
     <div style="overflow-x: auto">
       <table class="t">
@@ -540,7 +548,7 @@ function Payments({ rows }: { rows: Transaction[] }) {
               </td>
               <td>{t.user_id ? <a href={`/admin/users/${t.user_id}`}>{shortId(t.user_id)}</a> : '—'}</td>
               <td>{KIND_LABEL[t.kind] ?? t.kind}</td>
-              <td class="num">{t.amount_cents < 0 ? `−${money(-t.amount_cents)}` : money(t.amount_cents)}</td>
+              <td class="num">{t.amount_cents < 0 ? `−${moneyIn(-t.amount_cents, t.currency)}` : moneyIn(t.amount_cents, t.currency)}</td>
               <td>
                 <Pill
                   status={t.status === 'paid' ? 'done' : t.status}

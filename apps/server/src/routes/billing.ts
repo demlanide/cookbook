@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import type Stripe from 'stripe';
 import { z } from 'zod';
 
+import { APPLE_PRODUCTS, appleOwner, AppleSignatureError, applyApple, recordApple, type AppleVerifier } from '../apple-iap';
 import { normalizeEmail } from '../auth';
 import { nowIso, type Db } from '../db';
 import type { Ga4Send } from '../ga4';
@@ -18,7 +19,7 @@ import {
   offerStatus,
   type OfferConfig,
 } from '../offer';
-import { getPlan, isPremium, saveSubscription } from '../plan';
+import { getPlan, isPremium, paidKind, saveSubscription } from '../plan';
 import { queuePlayInvoice, queuePlayRefund, rememberPlayToken } from '../play-reports';
 import { requireUser, type Env } from './account';
 
@@ -80,11 +81,11 @@ export function applySubscription(db: Db, sub: Stripe.Subscription) {
     .prepare(`SELECT 1 FROM subscriptions WHERE user_id = ? AND interval = 'lifetime' AND status = 'active'`)
     .get(userId);
   if (lifetime) return false;
-  // A year of Premium given from the admin (promo) isn't undone by news of an old, ended Stripe
-  // subscription; a live one replaces the gift.
+  // A year of Premium given from the admin (promo), or one bought through Apple, isn't undone by news
+  // of an old, ended Stripe subscription; a live one replaces it.
   const gift = db
     .prepare(
-      'SELECT status, trial_end, current_period_end, cancel_at_period_end FROM subscriptions WHERE user_id = ? AND promo = 1',
+      'SELECT status, trial_end, current_period_end, cancel_at_period_end FROM subscriptions WHERE user_id = ? AND (promo = 1 OR provider = \'apple\')',
     )
     .get(userId) as
     | { status: string; trial_end: string | null; current_period_end: string | null; cancel_at_period_end: number }
@@ -116,6 +117,7 @@ export function billingRoutes({
   db,
   stripe,
   config,
+  apple,
   onPlayReport,
   sendPurchase,
   sendGa4Purchase,
@@ -123,6 +125,8 @@ export function billingRoutes({
   db: Db;
   stripe: StripeLike | null;
   config: BillingConfig;
+  /** Checks what Apple signed: purchases outside the US App Store. */
+  apple: AppleVerifier;
   /** Something was queued for Google Play; send it. */
   onPlayReport?: () => void;
   /** Meta Conversions API, for purchases from the /start pages; null when it isn't set up. */
@@ -337,6 +341,53 @@ export function billingRoutes({
         : {}),
     });
     return c.json({ ok: true, url: session.url });
+  });
+
+  /**
+   * A purchase (or "Restore") from the app through Apple: the signed transaction StoreKit gave it.
+   * The app finishes the transaction only after a 200, so nothing paid for is lost on the way.
+   */
+  r.post('/billing/apple', requireUser(db), async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { transaction?: unknown } | null;
+    const jws = typeof body?.transaction === 'string' && body.transaction.length < 20_000 ? body.transaction : null;
+    if (!jws) return c.json({ ok: false, message: 'No transaction' }, 400);
+    const user = c.get('user');
+    try {
+      const tx = await apple.transaction(jws);
+      if (!APPLE_PRODUCTS[tx.productId ?? '']) return c.json({ ok: false, message: 'Not a Premium purchase' }, 400);
+      if (applyApple(db, user.id, tx) === 'taken')
+        return c.json(
+          {
+            ok: false,
+            error: 'other_account',
+            message: 'This Apple subscription belongs to another Dinner Shelf account. Sign in with that one.',
+          },
+          409,
+        );
+      recordApple(db, user.id, tx);
+    } catch (err) {
+      if (!(err instanceof AppleSignatureError)) throw err;
+      return c.json({ ok: false, message: 'Couldn’t confirm the purchase with Apple. Try again.' }, err.retry ? 503 : 400);
+    }
+    return c.json({ ok: true, plan: getPlan(db, `user:${user.id}`, user.id) });
+  });
+
+  /** App Store Server Notifications (version 2); the address is set in App Store Connect. Anything but a 200 is sent again. */
+  r.post('/billing/apple/notifications', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { signedPayload?: unknown } | null;
+    if (typeof body?.signedPayload !== 'string') return c.json({ ok: false }, 400);
+    try {
+      const n = await apple.notification(body.signedPayload);
+      const owner = n.transaction ? appleOwner(db, n.transaction) : null;
+      if (n.transaction && owner) {
+        applyApple(db, owner, n.transaction, n.renewal);
+        recordApple(db, owner, n.transaction, n.type);
+      }
+    } catch (err) {
+      if (!(err instanceof AppleSignatureError)) throw err;
+      return c.json({ ok: false }, err.retry ? 503 : 400);
+    }
+    return c.json({ ok: true });
   });
 
   /** Where Stripe sends people back; hands over to the app. */
@@ -658,16 +709,7 @@ export function recordInvoice(db: Db, invoice: Stripe.Invoice, status: 'paid' | 
   const userId =
     userForCustomer(db, customerOf(invoice.customer)) ??
     (invoice.customer_email ? userIdByEmail(db, invoice.customer_email) : null);
-  const earlier = userId
-    ? (db
-        .prepare(
-          `SELECT kind FROM transactions WHERE user_id = ? AND id != ? AND (status = 'paid' OR kind = 'trial_start')`,
-        )
-        .all(userId, invoice.id) as { kind: string }[])
-    : [];
-  const paidBefore = earlier.some((t) => t.kind !== 'trial_start');
-  const hadTrial = earlier.some((t) => t.kind === 'trial_start');
-  const kind = paidBefore ? 'renewal' : hadTrial ? 'trial_converted' : 'subscription';
+  const kind = paidKind(db, userId, invoice.id);
   db.prepare(
     `INSERT INTO transactions (id, user_id, kind, status, amount_cents, net_cents, currency, description, at)
      VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)
@@ -702,8 +744,10 @@ export function recordRefund(db: Db, charge: Stripe.Charge) {
 
 /** Account deletion ends the subscription too, so nobody is billed for an account that's gone. */
 export async function cancelForDeletedUser(db: Db, stripe: StripeLike | null, userId: string) {
-  const row = db.prepare('SELECT stripe_subscription_id, status FROM subscriptions WHERE user_id = ?').get(userId) as
-    { stripe_subscription_id: string | null; status: string } | undefined;
+  const row = db.prepare('SELECT stripe_subscription_id, status, provider FROM subscriptions WHERE user_id = ?').get(userId) as
+    { stripe_subscription_id: string | null; status: string; provider: string | null } | undefined;
   if (!stripe || !row?.stripe_subscription_id || row.status === 'canceled') return;
+  // On Apple's subscription now: the Stripe one is most likely long over, which mustn't stop the deletion.
+  if (row.provider === 'apple') return void (await stripe.subscriptions.cancel(row.stripe_subscription_id).catch(() => {}));
   await stripe.subscriptions.cancel(row.stripe_subscription_id);
 }

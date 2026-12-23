@@ -173,6 +173,7 @@ describe('Stripe money movements', () => {
     const m = funnelReport(db, '30d');
     expect(m).toMatchObject({ monthlySubscribers: 1, arrCents: 899 * 12, mrrCents: 899 });
     expect(f.revenue).toEqual({
+      local: [],
       grossCents: 3999,
       refunds: 1,
       refundCents: 1000,

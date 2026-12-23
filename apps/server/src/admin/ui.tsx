@@ -311,6 +311,10 @@ export const ActionButton: FC<{
 );
 
 export const num = (n: number) => Math.round(n).toLocaleString('en-US');
+/** Like money, for charges Apple made in another currency: "12.99 EUR". */
+export const moneyIn = (cents: number, currency: string) =>
+  currency === 'usd' ? money(cents) : `${(cents / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency.toUpperCase()}`;
+
 export const money = (cents: number) =>
   `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const day = (iso: string | null) =>

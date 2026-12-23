@@ -38,7 +38,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { deleteAccount, signInWithApple, signInWithGoogle, signOut } from '@/lib/account';
 import { lastSyncedAt, pendingChanges, syncNow } from '@/lib/sync';
 import { setAiConsent } from '@/lib/ai-consent';
-import { openManageSubscription, useCanBuy } from '@/lib/billing';
+import { openManageSubscription, useOffer } from '@/lib/billing';
 import { useRemote } from '@/lib/discover';
 import { fetchPlan, shortDay } from '@/lib/plan';
 import { CREATORS_URL, HEALTH_DATA_URL, PRIVACY_URL, TERMS_URL } from '@/lib/config';
@@ -56,7 +56,7 @@ export default function ProfileScreen() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const planRemote = useRemote(fetchPlan, [settings?.account?.id]);
   const plan = planRemote.data;
-  const canBuy = useCanBuy();
+  const offer = useOffer();
   // Back from Stripe: read the plan again, and once more after the webhook has had a moment.
   const reloadPlan = () => {
     planRemote.reload();
@@ -107,7 +107,11 @@ export default function ProfileScreen() {
   const confirmDelete = () =>
     Alert.alert(
       'Delete your account?',
-      `Your backup and account are deleted from Dinner Shelf’s server, and Premium, if you have it, is cancelled first. Recipes on this ${PHONE} stay.`,
+      `Your backup and account are deleted from Dinner Shelf’s server. ${
+        plan?.premium && plan.provider === 'apple'
+          ? 'Only you can cancel Premium bought through Apple: do it in Manage subscription first, or it keeps renewing.'
+          : 'Premium, if you have it, is cancelled first.'
+      } Recipes on this ${PHONE} stay.`,
       [
         { text: 'Keep it', style: 'cancel' },
         { text: 'Delete account', style: 'destructive', onPress: () => deleteAccount(db).catch(fail) },
@@ -182,13 +186,13 @@ export default function ProfileScreen() {
               <View style={{ gap: 10 }}>
                 <SecondaryButton
                   label="Manage subscription"
-                  onPress={() => openManageSubscription().then(reloadPlan).catch(fail)}
+                  onPress={() => openManageSubscription(plan.provider).then(reloadPlan).catch(fail)}
                 />
                 {!plan.cancelAtPeriodEnd && (
                   <Pressable
                     accessibilityRole="button"
                     hitSlop={8}
-                    onPress={() => openManageSubscription('cancel').then(reloadPlan).catch(fail)}
+                    onPress={() => openManageSubscription(plan.provider, 'cancel').then(reloadPlan).catch(fail)}
                     style={{ alignSelf: 'center' }}
                   >
                     <Text style={[type.link, { color: color.muted }]}>
@@ -197,8 +201,12 @@ export default function ProfileScreen() {
                   </Pressable>
                 )}
               </View>
-            ) : canBuy !== false ? (
-              <PrimaryButton label="Try 7 days free" onPress={() => router.push('/paywall')} style={{ height: 52 }} />
+            ) : offer !== null ? (
+              <PrimaryButton
+                label={offer?.trialDays ? `Try ${offer.trialDays} days free` : 'Get Premium'}
+                onPress={() => router.push('/paywall')}
+                style={{ height: 52 }}
+              />
             ) : null}
           </View>
         )}

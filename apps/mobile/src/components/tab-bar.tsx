@@ -5,7 +5,6 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Alert, Animated, Easing, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { dayKey } from '@dinnershelf/shared';
 
@@ -58,6 +57,8 @@ const TABS: Record<string, { label: string; icon: SFSymbol; on: SFSymbol; fallba
 const FIELD = 52;
 const BAR = 58;
 const PAD = 5;
+/** How far the glass sheet runs past the edges it is cut to. */
+const RIM = 24;
 const GAP = 10;
 /** Close to the iOS keyboard's own curve, so the field and the keyboard move as one. */
 const KEYBOARD_EASE = Easing.bezier(0.2, 0.9, 0.3, 1);
@@ -180,54 +181,44 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const fieldBottom = bottom + BAR + GAP;
   return (
     <View ref={root} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      {/* The page fades out under the glass instead of being cut by it. */}
-      <View pointerEvents="none" style={[styles.fade, { height: fieldBottom + FIELD + 36 }]}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={color.bg} stopOpacity="0" />
-              <Stop offset="0.5" stopColor={color.bg} stopOpacity="0.65" />
-              <Stop offset="1" stopColor={color.bg} stopOpacity="0.95" />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#fade)" />
-        </Svg>
+      {/* One sheet of frosted glass, edge to edge, from the bottom of the screen to the middle of the field. Drawn past
+          the edges it is cut to, so the glass's own bright rim never shows as a frame. */}
+      <View pointerEvents="none" style={[styles.sheet, { height: fieldBottom + FIELD / 2 }]}>
+        <Glass style={styles.sheetGlass}>{null}</Glass>
       </View>
 
       <View style={[styles.barWrap, { bottom }]}>
-        <Glass style={styles.bar}>
-          <View accessibilityRole="tablist" style={styles.tabs} onLayout={(e) => setInner(e.nativeEvent.layout.width)}>
-            {tabW > 0 && (
-              <Animated.View
-                pointerEvents="none"
-                style={[styles.pill, { width: tabW, transform: [{ translateX: Animated.multiply(pos, tabW) }] }]}
-              />
-            )}
-            {state.routes.map((r, i) => {
-              const on = state.index === i;
-              const tab = TABS[r.name];
-              const tint = on ? color.ink : color.muted;
-              return (
-                <Pressable
-                  key={r.key}
-                  accessibilityRole="tab"
-                  accessibilityLabel={tab.label}
-                  accessibilityState={{ selected: on }}
-                  onPress={() => !on && navigateToTab(r.key)}
-                  style={styles.tab}
-                >
-                  <SymbolView
-                    name={{ ios: on ? tab.on : tab.icon }}
-                    size={25}
-                    weight={on ? 'semibold' : 'regular'}
-                    tintColor={tint}
-                    fallback={tab.fallback(tint)}
-                  />
-                </Pressable>
-              );
-            })}
-          </View>
-        </Glass>
+        <View accessibilityRole="tablist" style={styles.tabs} onLayout={(e) => setInner(e.nativeEvent.layout.width)}>
+          {tabW > 0 && (
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.pill, { width: tabW, transform: [{ translateX: Animated.multiply(pos, tabW) }] }]}
+            />
+          )}
+          {state.routes.map((r, i) => {
+            const on = state.index === i;
+            const tab = TABS[r.name];
+            const tint = on ? color.ink : color.muted;
+            return (
+              <Pressable
+                key={r.key}
+                accessibilityRole="tab"
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected: on }}
+                onPress={() => !on && navigateToTab(r.key)}
+                style={styles.tab}
+              >
+                <SymbolView
+                  name={{ ios: on ? tab.on : tab.icon }}
+                  size={25}
+                  weight={on ? 'semibold' : 'regular'}
+                  tintColor={tint}
+                  fallback={tab.fallback(tint)}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {typing && asks && (
@@ -441,15 +432,15 @@ function Row({ icon, title, note, onPress }: { icon: ReactNode; title: string; n
 export const TAB_BAR_CLEARANCE = 180;
 
 const styles = StyleSheet.create({
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
+  sheetGlass: { position: 'absolute', top: -RIM, left: -RIM, right: -RIM, bottom: -RIM },
   barWrap: { position: 'absolute', left: 16, right: 16 },
-  bar: { height: BAR, borderRadius: BAR / 2, padding: PAD },
-  tabs: { flex: 1, flexDirection: 'row' },
+  tabs: { height: BAR, paddingVertical: PAD, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pill: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
+    top: PAD,
+    bottom: PAD,
     left: 0,
     borderRadius: BAR / 2 - PAD,
     backgroundColor: 'rgba(17,17,17,0.08)',

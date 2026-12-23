@@ -7,7 +7,7 @@ import { Glass } from '@/components/glass';
 import { SystemButton } from '@/components/system-button';
 import { TopFade } from '@/components/top-fade';
 import { t } from '@/i18n';
-import { STRIP_EDGE, useScreen } from '@/lib/screen';
+import { STRIP_EDGE, useScreen, useTop } from '@/lib/screen';
 import { color, font } from '@/theme';
 import { Line } from './line';
 
@@ -16,8 +16,8 @@ const PAGE_BAR = BUTTONS + 20;
 
 /** Where a page's content starts, to clear the bar. With the buttons down the side, that's near the top. */
 export function usePageTop() {
-  const { top } = useSafeAreaInsets();
-  return useScreen().side ? top + 20 : top + PAGE_BAR;
+  const top = useTop();
+  return useScreen().side ? top + 12 : top + PAGE_BAR;
 }
 
 /**

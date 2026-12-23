@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AISLES, STAPLES, type Aisle } from '@dinnershelf/shared';
 
@@ -22,13 +21,13 @@ import {
 import { getSettings, saveSettings, type Settings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { rich, t, tn } from '@/i18n';
-import { useScreen } from '@/lib/screen';
+import { useScreen, useTop } from '@/lib/screen';
 import { color, font, type } from '@/theme';
 import { Line } from '@/components/line';
 
 export default function GroceriesScreen() {
   const db = useSQLiteContext();
-  const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const clearance = useTabClearance();
   const { pages, broad } = useScreen();
   const settings = useDbQuery(getSettings, []);
@@ -102,7 +101,7 @@ export default function GroceriesScreen() {
     <View style={styles.screen}>
       <Pages
         keyboardShouldPersistTaps="handled"
-        top={insets.top + 12}
+        top={safeTop + 12}
         bottom={clearance}
         gap={18}
         left={

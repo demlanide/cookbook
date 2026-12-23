@@ -15,6 +15,7 @@ import { commas, t, tn } from '@/i18n';
 import { recipeMeta, sourceLabel } from '@/lib/format';
 import { commonIngredients, norm, searchByIngredients, searchText } from '@/lib/library-search';
 import { Columns, Pages } from '@/components/pages';
+import { useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -43,6 +44,7 @@ type Row = { recipe: Recipe; label: string; meta: string };
 /** Search your own recipes by name, ingredient or creator, or by what's in the fridge. */
 export default function SearchScreen() {
   const insets = useSafeAreaInsets();
+  const safeTop = useTop();
 
   const recipes = useDbQuery(listRecipes, []);
   const collections = useDbQuery(listCollections, []);
@@ -98,7 +100,7 @@ export default function SearchScreen() {
       <Pages
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        top={insets.top + 8}
+        top={safeTop + 8}
         bottom={insets.bottom + 40}
         gap={16}
         left={

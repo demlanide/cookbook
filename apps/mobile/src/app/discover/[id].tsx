@@ -28,7 +28,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { date, rich, t, tn } from '@/i18n';
 import { fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
 import { ingredientAmount, splitTitle, views } from '@/lib/format';
-import { useCompact, useScreen } from '@/lib/screen';
+import { useCompact, useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -60,6 +60,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
+  const safeTop = useTop();
   const { pages, page, broad } = useScreen();
   const settings = useDbQuery(getSettings, []);
   const { save, savedId, sheet } = useDiscoverSave();
@@ -248,7 +249,9 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
               <View>{ingredients}</View>
             </View>
           </ScrollView>
-          <ScrollView contentContainerStyle={[styles.second, { paddingBottom: insets.bottom + 24 }]}>
+          <ScrollView
+            contentContainerStyle={[styles.second, { paddingTop: safeTop + 12, paddingBottom: insets.bottom + 24 }]}
+          >
             {part(t('Method'), steps)}
             {part(t('Nutrition'), nutrients)}
             {rest}
@@ -383,7 +386,7 @@ function Row({ a, b }: { a: string; b: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   hero: { height: 300 },
-  second: { paddingTop: 20, paddingHorizontal: space.gutter, gap: 26 },
+  second: { paddingHorizontal: space.gutter, gap: 26 },
   card: {
     marginTop: -28,
     borderTopLeftRadius: 28,

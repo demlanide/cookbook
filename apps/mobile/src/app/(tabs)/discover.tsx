@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CATEGORY_LABEL, visibleCategories, type DiscoverCreator } from '@dinnershelf/shared';
 
@@ -17,12 +16,12 @@ import { useDbQuery } from '@/db/use-db-query';
 import { rich, t, tn } from '@/i18n';
 import { fetchHome, setFollow, useRemote } from '@/lib/discover';
 import { views } from '@/lib/format';
-import { useScreen } from '@/lib/screen';
+import { useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
 export default function DiscoverScreen() {
-  const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const settings = useDbQuery(getSettings, []);
   const signedIn = !!settings?.account;
   const home = useRemote(fetchHome, [signedIn]);
@@ -108,7 +107,7 @@ export default function DiscoverScreen() {
   return (
     <View style={styles.screen}>
       <Pages
-        top={insets.top + 12}
+        top={safeTop + 12}
         bottom={clearance}
         gap={18}
         left={

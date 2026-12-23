@@ -24,7 +24,7 @@ import { commas, count, rich, t, tn } from '@/i18n';
 import { fetchIngredients, fetchList, useRemote } from '@/lib/discover';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { Columns, Pages } from '@/components/pages';
-import { useScreen } from '@/lib/screen';
+import { useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from './line';
 
@@ -41,6 +41,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
     q?: string;
   }>();
   const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const pageTop = usePageTop();
   const { pages, page } = useScreen();
   const root = useRef<ComponentRef<typeof View>>(null);
@@ -91,7 +92,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
     <View ref={root} style={styles.screen}>
       <Pages
         keyboardShouldPersistTaps="handled"
-        top={searching ? insets.top + 8 : pageTop}
+        top={searching ? safeTop + 8 : pageTop}
         bottom={searching ? keyboard + insets.bottom + 100 : insets.bottom + 40}
         gap={18}
         left={

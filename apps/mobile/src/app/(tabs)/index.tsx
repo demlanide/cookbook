@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Recipe } from '@dinnershelf/shared';
 
@@ -16,12 +15,12 @@ import { listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { num, rich, t, tn } from '@/i18n';
 import { recipeMeta, sourceLabel } from '@/lib/format';
-import { useScreen } from '@/lib/screen';
+import { useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
 export default function LibraryScreen() {
-  const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const clearance = useTabClearance();
   const { pages, broad } = useScreen();
   const recipes = useDbQuery(listRecipes, []);
@@ -36,7 +35,7 @@ export default function LibraryScreen() {
   return (
     <>
       <Pages
-        top={insets.top + 12}
+        top={safeTop + 12}
         bottom={clearance}
         gap={20}
         left={

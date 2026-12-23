@@ -19,7 +19,7 @@ import { num, rich, t, tn } from '@/i18n';
 import { deleteCoverImage, saveLocalCover } from '@/lib/images';
 import { pickPhoto, takePhoto } from '@/lib/photos';
 import { clearTimers } from '@/lib/timers';
-import { useNarrow, useScreen } from '@/lib/screen';
+import { useNarrow, useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { track } from '@/lib/events';
 import { Line } from '@/components/line';
@@ -28,6 +28,7 @@ import { Line } from '@/components/line';
 export default function CookDoneScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const { pages, page, broad } = useScreen();
   const narrow = useNarrow();
   const params = useLocalSearchParams<{ id: string; servings?: string; started?: string }>();
@@ -111,7 +112,7 @@ export default function CookDoneScreen() {
   );
 
   const rest = (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.screen, { paddingTop: safeTop + 8 }]}>
       <View style={styles.header}>
         <SystemButton
           kind="back"

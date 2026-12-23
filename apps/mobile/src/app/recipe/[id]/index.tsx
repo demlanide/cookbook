@@ -34,7 +34,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { commas, gap, num, rich, t, tn } from '@/i18n';
 import { OfflineError, swapIngredients } from '@/lib/api';
 import { ingredientAmount, sourceLabel, splitTitle } from '@/lib/format';
-import { useCompact, useScreen } from '@/lib/screen';
+import { useCompact, useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -49,6 +49,7 @@ export default function RecipeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
+  const safeTop = useTop();
   const { pages, page, broad } = useScreen();
   const db = useSQLiteContext();
   const recipe = useDbQuery((d) => getRecipe(d, id), [id]);
@@ -265,7 +266,9 @@ export default function RecipeScreen() {
               {ingredients}
             </View>
           </ScrollView>
-          <ScrollView contentContainerStyle={[styles.second, { paddingBottom: insets.bottom + 24 }]}>
+          <ScrollView
+            contentContainerStyle={[styles.second, { paddingTop: safeTop + 12, paddingBottom: insets.bottom + 24 }]}
+          >
             {method}
             {nutrition}
             {rest}
@@ -737,7 +740,7 @@ const styles = StyleSheet.create({
   },
   screen: { flex: 1, backgroundColor: color.bg },
   hero: { height: 300 },
-  second: { paddingTop: 20, paddingHorizontal: space.gutter, gap: 26 },
+  second: { paddingHorizontal: space.gutter, gap: 26 },
   middle: { width: 520, alignSelf: 'center' },
   card: {
     marginTop: -28,

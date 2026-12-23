@@ -7,7 +7,7 @@ import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { rich, t } from '@/i18n';
 import { openManageSubscription } from '@/lib/billing';
 import { fetchPlan, shortDay } from '@/lib/plan';
-import { useNarrow } from '@/lib/screen';
+import { useNarrow, useTop } from '@/lib/screen';
 import { color, font, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -15,6 +15,7 @@ import { Line } from '@/components/line';
 export default function PremiumStartedScreen() {
   const { trialEnd, price } = useLocalSearchParams<{ trialEnd?: string; price?: string }>();
   const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const narrow = useNarrow();
   const trial = !!trialEnd;
   const steps: [string, string][] = trial
@@ -37,7 +38,7 @@ export default function PremiumStartedScreen() {
     <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={[
-          { paddingTop: insets.top + 50, paddingHorizontal: 24, paddingBottom: 24, gap: 24 },
+          { paddingTop: safeTop + 50, paddingHorizontal: 24, paddingBottom: 24, gap: 24 },
           narrow,
         ]}
       >

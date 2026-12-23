@@ -43,6 +43,15 @@ export function useScreen() {
   };
 }
 
+/** Air above a page with the clock at its side: puts its first line level with the clock. */
+const SIDE_TOP = 24;
+
+/** Where a page starts: below the clock, or, with the clock at the side, a little off the edge. */
+export function useTop() {
+  const { top } = useSafeAreaInsets();
+  return Math.max(top, useScreen().side ? SIDE_TOP : 0);
+}
+
 /** Keeps what reads best narrow (forms, a few buttons) from stretching over a broad screen. */
 export function useNarrow() {
   const { pages, broad } = useScreen();

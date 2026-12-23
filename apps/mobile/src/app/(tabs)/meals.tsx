@@ -2,7 +2,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import {
@@ -32,7 +31,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { capital, date, gap, num, rich, t, tn } from '@/i18n';
 import { weekRange } from '@/lib/plan-choice';
 import { snapMeal } from '@/lib/quick-start';
-import { useScreen } from '@/lib/screen';
+import { useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -65,7 +64,7 @@ const QUICK_ADD: Record<MealSlot, string> = {
 
 export default function MealsScreen() {
   const db = useSQLiteContext();
-  const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const clearance = useTabClearance();
   const [today, setToday] = useState(() => new Date());
   const [week, setWeek] = useState(() => weekStart(new Date()));
@@ -167,7 +166,7 @@ export default function MealsScreen() {
   return (
     <View style={styles.screen}>
       <Pages
-        top={insets.top + 12}
+        top={safeTop + 12}
         bottom={clearance}
         gap={14}
         left={

@@ -16,7 +16,7 @@ import { Display, Eyebrow, PrimaryButton, SecondaryButton } from '@/components/u
 import { addRecipeToCollections, createCollection } from '@/db/repo';
 import { t, tn } from '@/i18n';
 import { fetchEdit, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
-import { useScreen } from '@/lib/screen';
+import { useScreen, useTop } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { track } from '@/lib/events';
 import { Line } from '@/components/line';
@@ -46,6 +46,7 @@ export default function EditScreen() {
 function EditView({ edit }: { edit: EditDetail }) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const { pages, page } = useScreen();
   const { save, savedId, sheet } = useDiscoverSave();
   const [savingAll, setSavingAll] = useState(false);
@@ -87,7 +88,7 @@ function EditView({ edit }: { edit: EditDetail }) {
   };
 
   const arches = (
-    <View style={[styles.hero, { paddingTop: insets.top + (insets.top ? 60 : 24) }]}>
+    <View style={[styles.hero, { paddingTop: insets.top + (insets.top ? 60 : 40) }]}>
       {recipes.slice(0, 3).map((r, i) => (
         <DiscoverArt key={r.id} card={r} style={[styles.arch, { marginTop: [30, 0, 50][i] }]} />
       ))}
@@ -194,7 +195,7 @@ function EditView({ edit }: { edit: EditDetail }) {
           </ScrollView>
           <ScrollView
             contentContainerStyle={{
-              paddingTop: 12,
+              paddingTop: safeTop,
               paddingBottom: insets.bottom + 24,
               paddingHorizontal: space.gutter,
               gap: 16,

@@ -17,7 +17,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { t, tn } from '@/i18n';
 import { secondsLeft, status } from '@/lib/timer-math';
 import { toggleTimer, useNow, useTimers } from '@/lib/timers';
-import { useCompact, useNarrow, useScreen } from '@/lib/screen';
+import { useCompact, useNarrow, useScreen, useTop } from '@/lib/screen';
 import { ingredientAmount } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
@@ -26,6 +26,7 @@ import { Line } from '@/components/line';
 export default function CookScreen() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const compact = useCompact();
   const narrow = useNarrow();
   const { pages, page, broad } = useScreen();
@@ -75,7 +76,7 @@ export default function CookScreen() {
   );
 
   const steps = (
-    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.screen, { paddingTop: safeTop + 8 }]}>
       <View style={styles.header}>
         <SystemButton kind="close" label={t('Exit cook mode')} onPress={() => router.back()} />
         <Eyebrow>{total ? t('Step {n} of {total}', { n: i + 1, total }) : t('No steps')}</Eyebrow>
@@ -224,7 +225,12 @@ export default function CookScreen() {
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: color.bg }}>
       <View style={{ width: page }}>{steps}</View>
       <ScrollView
-        contentContainerStyle={{ padding: space.gutter, paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 12 }}
+        contentContainerStyle={{
+          padding: space.gutter,
+          paddingTop: safeTop + 16,
+          paddingBottom: insets.bottom + 24,
+          gap: 12,
+        }}
       >
         <Eyebrow>{t('Ingredients')}</Eyebrow>
         {panel}

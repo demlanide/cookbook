@@ -9,7 +9,7 @@ import { NumberedList } from '@/components/onboarding';
 import { Display, Eyebrow, Italic, SecondaryButton } from '@/components/ui';
 import { rich, t } from '@/i18n';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
-import { useCompact, useScreen } from '@/lib/screen';
+import { useCompact, useScreen, useTop } from '@/lib/screen';
 import { color, space, type } from '@/theme';
 import { Line } from '@/components/line';
 
@@ -23,6 +23,7 @@ const ARCH = {
 /** First launch: sign in to back up and sync, or keep everything on this iPhone. */
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
+  const safeTop = useTop();
   const db = useSQLiteContext();
   // On a short screen the arches shrink and the text scrolls, so the buttons never cover it.
   const compact = useCompact();
@@ -46,9 +47,9 @@ export default function WelcomeScreen() {
       style={{
         flexDirection: 'row',
         gap: 10,
-        paddingTop: insets.top + 20,
+        paddingTop: safeTop + 20,
         paddingHorizontal: space.gutter,
-        height: insets.top + 20 + 340 * k,
+        height: safeTop + 20 + 340 * k,
       }}
     >
       <View style={[ARCH, { flex: 1, height: 230 * k, marginTop: 40 * k, backgroundColor: '#D8B79A' }]} />

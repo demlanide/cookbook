@@ -14,7 +14,7 @@ public class AppleIapModule: Module {
     // Renewals, purchases approved by a parent or made on another device while the app is open.
     OnStartObserving {
       self.updates = Task { [weak self] in
-        for await result in Transaction.updates {
+        for await result in StoreKit.Transaction.updates {
           self?.sendEvent("onTransaction", Self.signed(result))
         }
       }
@@ -74,12 +74,12 @@ public class AppleIapModule: Module {
     // Bought but not yet confirmed by our server.
     AsyncFunction("unfinished") { () async -> [[String: Any?]] in
       var list: [[String: Any?]] = []
-      for await result in Transaction.unfinished { list.append(Self.signed(result)) }
+      for await result in StoreKit.Transaction.unfinished { list.append(Self.signed(result)) }
       return list
     }
 
     AsyncFunction("finish") { (id: String) async in
-      for await result in Transaction.unfinished where String(result.unsafePayloadValue.id) == id {
+      for await result in StoreKit.Transaction.unfinished where String(result.unsafePayloadValue.id) == id {
         await result.unsafePayloadValue.finish()
       }
     }
@@ -88,7 +88,7 @@ public class AppleIapModule: Module {
     AsyncFunction("restore") { () async throws -> [[String: Any?]] in
       try await AppStore.sync()
       var list: [[String: Any?]] = []
-      for await result in Transaction.currentEntitlements { list.append(Self.signed(result)) }
+      for await result in StoreKit.Transaction.currentEntitlements { list.append(Self.signed(result)) }
       return list
     }
 
@@ -101,7 +101,7 @@ public class AppleIapModule: Module {
     }
   }
 
-  private static func signed(_ result: VerificationResult<Transaction>) -> [String: Any?] {
+  private static func signed(_ result: VerificationResult<StoreKit.Transaction>) -> [String: Any?] {
     ["id": String(result.unsafePayloadValue.id), "jws": result.jwsRepresentation]
   }
 

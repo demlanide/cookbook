@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/glass';
-import { SystemButton } from '@/components/system-button';
+import { SystemButton, type SystemButtonProps } from '@/components/system-button';
 import { TopFade } from '@/components/top-fade';
 import { t } from '@/i18n';
 import { STRIP_EDGE, useScreen, useTop } from '@/lib/screen';
@@ -63,29 +63,28 @@ export function PageBar({
   );
 }
 
-/** A bar button with words, on the same glass. */
+/** A bar button with words, on the same glass. In the strip beside the page words don't fit: there it is its symbol. */
 export function PagePill({
   label,
+  kind,
   icon,
   a11y,
   role = 'button',
   onPress,
 }: {
   label: string;
+  /** Its symbol in the strip. Without one the page finds it another place there. */
+  kind?: SystemButtonProps['kind'];
   icon?: ReactNode;
   a11y?: string;
   role?: 'button' | 'link';
   onPress: () => void;
 }) {
-  const { side, strip } = useScreen();
+  const { side } = useScreen();
+  if (side && kind) return <SystemButton kind={kind} label={a11y ?? label} onPress={onPress} />;
   return (
-    <Glass style={[styles.pill, !!side && { maxWidth: strip - STRIP_EDGE }]}>
-      <Pressable
-        accessibilityRole={role}
-        accessibilityLabel={a11y ?? label}
-        onPress={onPress}
-        style={[styles.pillIn, !!side && { paddingHorizontal: 10 }]}
-      >
+    <Glass style={styles.pill}>
+      <Pressable accessibilityRole={role} accessibilityLabel={a11y ?? label} onPress={onPress} style={styles.pillIn}>
         {icon}
         <Line style={styles.pillText}>{label}</Line>
       </Pressable>

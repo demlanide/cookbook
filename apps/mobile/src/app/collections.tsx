@@ -131,7 +131,7 @@ export default function CollectionsScreen() {
       />
       <PageBar
         label={t('Back to Library')}
-        right={<PagePill label={t('New')} icon={<Plus size={14} />} onPress={() => setNaming(true)} />}
+        right={<PagePill kind="add" label={t('New')} icon={<Plus size={14} />} onPress={() => setNaming(true)} />}
       />
       <NewCollectionSheet visible={naming} onClose={() => setNaming(false)} />
     </View>

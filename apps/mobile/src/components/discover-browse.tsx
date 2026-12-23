@@ -43,7 +43,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
   const insets = useSafeAreaInsets();
   const safeTop = useTop();
   const pageTop = usePageTop();
-  const { pages, page } = useScreen();
+  const { side, pages, page } = useScreen();
   const root = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useKeyboardOverlap(root);
   const [category, setCategory] = useState<DiscoverCategory>(params.category ?? 'trending');
@@ -195,14 +195,18 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
               </ScrollView>
             )}
 
-            {searching && (
+            {/* Beside the strip too: a button with words stays with the page, over the list it sorts. */}
+            {(searching || !!side) && (
               <View style={styles.countRow}>
                 <Eyebrow>
-                  {byHave && have.length === 0
-                    ? t('Tap what you have')
-                    : list.data
-                      ? tn(list.data.total, '{n} recipe', '{n} recipes')
-                      : ' '}
+                  {/* Not searching, the number is over the title already. */}
+                  {!searching
+                    ? ' '
+                    : byHave && have.length === 0
+                      ? t('Tap what you have')
+                      : list.data
+                        ? tn(list.data.total, '{n} recipe', '{n} recipes')
+                        : ' '}
                 </Eyebrow>
                 {!byHave && (
                   <Pressable
@@ -285,7 +289,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
       ) : (
         <PageBar
           label={t('Back to Discover')}
-          right={<PagePill label={t(SORT_LABEL[sort])} a11y={sortHint} onPress={() => setSort(nextSort)} />}
+          right={!side && <PagePill label={t(SORT_LABEL[sort])} a11y={sortHint} onPress={() => setSort(nextSort)} />}
         />
       )}
       {searching && (
@@ -294,7 +298,7 @@ export function DiscoverBrowse({ searching = false }: { searching?: boolean }) {
           style={[
             styles.dock,
             { bottom: keyboard ? keyboard + 8 : Math.max(insets.bottom - 6, 12) },
-            pages && { right: undefined, width: page - 32 },
+            pages && { left: page + 16 },
           ]}
         >
           <Glass style={styles.field}>

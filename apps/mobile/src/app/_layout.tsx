@@ -51,9 +51,6 @@ function BackgroundWork() {
 /** Opened from a widget or a link, a sheet still has the tabs behind it. */
 export const unstable_settings = { anchor: '(tabs)' };
 
-/** Pages that open over the whole app, as full-screen modals. */
-const FULL_SCREEN = ['recipe/[id]/cook', 'recipe/[id]/done', 'premium'];
-
 export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
 
@@ -75,7 +72,8 @@ export default function RootLayout() {
           // These are stacks of their own, which cut off what reaches into the strip: they see to it inside.
           if (route.name === '(sheet)' || route.name === 'onboarding') return children;
           const page = <BesideStrip>{children}</BesideStrip>;
-          return FULL_SCREEN.includes(route.name) ? <Measured>{page}</Measured> : page;
+          // Any page can also open over a modal (from a widget or a notification), as a sheet itself.
+          return route.name === '(tabs)' ? page : <Measured>{page}</Measured>;
         }}
       >
         <Stack.Screen name="(tabs)" />

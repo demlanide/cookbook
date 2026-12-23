@@ -38,6 +38,25 @@ export function OnboardingStep({
   const { side, pages, page } = useScreen();
   const narrow = useNarrow();
   const content = { paddingTop: pageTop, paddingHorizontal: space.gutter, paddingBottom: 24, gap: 16 };
+  const progress = !editing && (
+    <View
+      accessible
+      accessibilityLabel={t('Step {n} of {total}', { n: step, total: 3 })}
+      style={{ flexDirection: 'row', gap: 4, width: 96 }}
+    >
+      {[1, 2, 3].map((n) => (
+        <View
+          key={n}
+          style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: n <= step ? color.mark : color.borderSoft }}
+        />
+      ))}
+    </View>
+  );
+  const skip = !editing && onSkip && (
+    <Pressable accessibilityRole="button" onPress={onSkip} hitSlop={8}>
+      <Line style={[type.link, { fontSize: 15 }]}>{t('Skip')}</Line>
+    </Pressable>
+  );
   return (
     <View style={{ flex: 1, flexDirection: pages ? 'row' : 'column', backgroundColor: color.bg }}>
       {pages && (
@@ -47,6 +66,13 @@ export function OnboardingStep({
       )}
       <View style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={content}>
+          {/* The strip at the side takes only symbols; how far along, and the word, stay on the page. */}
+          {!!side && !editing && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              {progress}
+              {skip}
+            </View>
+          )}
           <View style={[{ gap: 16 }, !pages && narrow]}>
             {!pages && intro}
             {children}
@@ -58,37 +84,7 @@ export function OnboardingStep({
           <PrimaryButton label={action} onPress={onAction} disabled={actionDisabled} style={!pages && narrow} />
         </View>
       </View>
-      <PageBar
-        center={
-          !editing && (
-            <View
-              accessible
-              accessibilityLabel={t('Step {n} of {total}', { n: step, total: 3 })}
-              style={{ flexDirection: 'row', gap: 4, width: side ? 56 : 96 }}
-            >
-              {[1, 2, 3].map((n) => (
-                <View
-                  key={n}
-                  style={{
-                    flex: 1,
-                    height: 4,
-                    borderRadius: 2,
-                    backgroundColor: n <= step ? color.mark : color.borderSoft,
-                  }}
-                />
-              ))}
-            </View>
-          )
-        }
-        right={
-          !editing &&
-          onSkip && (
-            <Pressable accessibilityRole="button" onPress={onSkip} hitSlop={8}>
-              <Line style={[type.link, { fontSize: 15 }]}>{t('Skip')}</Line>
-            </Pressable>
-          )
-        }
-      />
+      <PageBar center={!side && progress} right={!side && skip} />
     </View>
   );
 }

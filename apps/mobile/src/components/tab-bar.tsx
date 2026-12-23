@@ -518,7 +518,8 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 16, right: 16, gap: 10 },
   // On a broad page, in the middle rather than edge to edge.
   middle: { left: '50%', right: undefined, width: 520, marginLeft: -260 },
-  rail: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  // Apple's order for the strip: the clock, the page's buttons, and the tabs at the very bottom.
+  rail: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end' },
   railTab: { width: PILL, height: RAIL_TAB, alignItems: 'center', justifyContent: 'center' },
   railPill: {
     position: 'absolute',

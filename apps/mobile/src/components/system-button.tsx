@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { Bookmark, ChevronLeft, Close, More, ShareIcon } from '@/components/icons';
+import { Bookmark, ChevronLeft, Close, More, Play, Plus, ShareIcon } from '@/components/icons';
 import { CircleButton } from '@/components/ui';
 
 export type SystemButtonProps = {
-  kind: 'back' | 'close' | 'share' | 'more' | 'saved';
+  kind: 'back' | 'close' | 'share' | 'more' | 'saved' | 'add' | 'play';
   label: string;
   onPress: () => void;
 };
@@ -15,6 +15,8 @@ const ICON: Record<SystemButtonProps['kind'], ReactNode> = {
   share: <ShareIcon size={17} />,
   more: <More />,
   saved: <Bookmark filled />,
+  add: <Plus size={16} />,
+  play: <Play size={14} />,
 };
 
 /**

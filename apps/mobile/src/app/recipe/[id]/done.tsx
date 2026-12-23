@@ -9,6 +9,7 @@ import { SLOT_LABEL, slotForTime } from '@dinnershelf/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Camera, Star } from '@/components/icons';
+import { PageBar } from '@/components/page-bar';
 import { SystemButton } from '@/components/system-button';
 import { Display, Eyebrow, Italic, PrimaryButton, SwitchRow } from '@/components/ui';
 import { logCookedMeal, plannedToday } from '@/db/meals';
@@ -29,7 +30,7 @@ export default function CookDoneScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const safeTop = useTop();
-  const { pages, page, broad } = useScreen();
+  const { pages, page, broad, side } = useScreen();
   const narrow = useNarrow();
   const params = useLocalSearchParams<{ id: string; servings?: string; started?: string }>();
   const recipe = useDbQuery((d) => getRecipe(d, params.id), [params.id]);
@@ -111,21 +112,17 @@ export default function CookDoneScreen() {
     </Pressable>
   );
 
+  const toSteps = () =>
+    router.replace({
+      pathname: '/recipe/[id]/cook',
+      params: { id: recipe.id, servings: String(servings), step: String(Math.max(recipe.steps.length - 1, 0)) },
+    });
   const rest = (
     <View style={[styles.screen, { paddingTop: safeTop + 8 }]}>
-      <View style={styles.header}>
-        <SystemButton
-          kind="back"
-          label={t('Back to steps')}
-          onPress={() =>
-            router.replace({
-              pathname: '/recipe/[id]/cook',
-              params: { id: recipe.id, servings: String(servings), step: String(Math.max(recipe.steps.length - 1, 0)) },
-            })
-          }
-        />
+      <View style={[styles.header, !!side && { justifyContent: 'center' }]}>
+        {!side && <SystemButton kind="back" label={t('Back to steps')} onPress={toSteps} />}
         <Eyebrow>{minutes ? t('Cooked in {n} min', { n: minutes }) : t('Cooked')}</Eyebrow>
-        <View style={{ width: 44 }} />
+        {!side && <View style={{ width: 44 }} />}
       </View>
 
       <ScrollView contentContainerStyle={[styles.body, broad && narrow]}>
@@ -178,6 +175,8 @@ export default function CookDoneScreen() {
           <Line style={[type.link, { textAlign: 'center' }]}>{t('Cook it again')}</Line>
         </Pressable>
       </View>
+      {/* With the clock at the side, the way back is under it, as on every page. */}
+      {!!side && <PageBar label={t('Back to steps')} onBack={toSteps} />}
     </View>
   );
   if (!pages) return rest;

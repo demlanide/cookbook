@@ -10,6 +10,8 @@ const SYMBOL = {
   share: 'square.and.arrow.up',
   more: 'ellipsis',
   saved: 'bookmark.fill',
+  add: 'plus',
+  play: 'play.fill',
 } as const;
 
 /**

@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n';
+import { useScreen } from '@/lib/screen';
 import { color, font, type } from '@/theme';
 
 import { Line } from './line';
@@ -172,13 +173,18 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 20) + 16;
   // Broad screens: as wide as it needs, and on iPhone Duo open wide on the page right of the fold.
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const place =
     width < 600
       ? null
       : width >= 800 && insets.right > 0
         ? { width: width / 2 - insets.right, marginLeft: width / 2 }
         : { width: Math.min(560, width), alignSelf: 'center' as const };
+  // iPhone Duo closed: a sheet tall enough to reach the clock at the side keeps clear of it.
+  const { side, strip, stripTop } = useScreen();
+  const [tall, setTall] = useState(0);
+  const [raised, setRaised] = useState(0);
+  const besideClock = !!side && width < 600 && windowHeight - tall - raised < stripTop;
   // Kept mounted while it slides away.
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
@@ -224,9 +230,18 @@ export function Sheet({
         useNativeDriver: true,
       }).start();
     const open = Keyboard.metrics();
-    if (open) lift.setValue(above(open.height));
-    const show = Keyboard.addListener('keyboardWillShow', (e) => move(above(e.endCoordinates.height), e.duration));
-    const hide = Keyboard.addListener('keyboardWillHide', (e) => move(0, e.duration));
+    if (open) {
+      lift.setValue(above(open.height));
+      setRaised(-above(open.height));
+    }
+    const show = Keyboard.addListener('keyboardWillShow', (e) => {
+      setRaised(-above(e.endCoordinates.height));
+      move(above(e.endCoordinates.height), e.duration);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => {
+      setRaised(0);
+      move(0, e.duration);
+    });
     return () => {
       show.remove();
       hide.remove();
@@ -250,7 +265,13 @@ export function Sheet({
         <Animated.View
           accessibilityViewIsModal
           accessibilityLabel={label}
-          style={[styles.sheet, place, { paddingBottom: flush ? 0 : bottomPad, transform: [{ translateY }] }]}
+          onLayout={(e) => setTall(e.nativeEvent.layout.height)}
+          style={[
+            styles.sheet,
+            place,
+            besideClock && { [side === 'left' ? 'paddingLeft' : 'paddingRight']: strip },
+            { paddingBottom: flush ? 0 : bottomPad, transform: [{ translateY }] },
+          ]}
         >
           {/* White under the sheet, so the keyboard's rounded corners show white, not the scrim. */}
           <View style={styles.skirt} />

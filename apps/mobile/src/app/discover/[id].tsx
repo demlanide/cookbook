@@ -310,6 +310,7 @@ function RecipeView({ r }: { r: DiscoverRecipe }) {
         right={
           <>
             <PagePill
+              kind="play"
               role="link"
               label={t('Original')}
               a11y={

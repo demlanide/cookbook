@@ -8,6 +8,7 @@ import { EdgeGlass, Glass } from '@/components/glass';
 import { Close, Search } from '@/components/icons';
 import { CircleButton } from '@/components/ui';
 import { t } from '@/i18n';
+import { useScreen } from '@/lib/screen';
 import { color, font, space, type } from '@/theme';
 import { Line } from './line';
 
@@ -138,7 +139,13 @@ export const sheetScreen: Options = {
 export function ModalBar(bar: Bar) {
   const key = useRoute().key;
   const first = useNavigationState((state) => state.routes[0]?.key === key);
-  return <Stack.Screen options={barOptions(bar, first)} />;
+  const { side } = useScreen();
+  // iPhone Duo puts the bar's buttons in the strip, and a bar left empty folds up: the page would
+  // start under the fade. Something unseen in it keeps it open.
+  const empty = !!side && !bar.title && !bar.heading && !bar.left?.length;
+  return (
+    <Stack.Screen options={barOptions(empty ? { ...bar, heading: <View style={styles.holder} /> } : bar, first)} />
+  );
 }
 
 /** What the scroll goes under at the top: white at the buttons, gone just below them. */
@@ -253,6 +260,7 @@ export function DockSearch({
 }
 
 const styles = StyleSheet.create({
+  holder: { width: 1, height: 36 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   body: { paddingHorizontal: space.gutter, paddingTop: 4, gap: 18 },
   barFade: {

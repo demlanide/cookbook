@@ -15,7 +15,7 @@ import { gap, rich, t, tn } from '@/i18n';
 import { signInWithApple, signInWithGoogle } from '@/lib/account';
 import { buyPremium, restoreApple, scheduleTrialReminder, useOffer, type BillingPlan } from '@/lib/billing';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
-import { useCompact } from '@/lib/screen';
+import { useCompact, useScreen } from '@/lib/screen';
 import { fetchPlan } from '@/lib/plan';
 import { color, font, type } from '@/theme';
 import { Line } from '@/components/line';
@@ -43,8 +43,12 @@ export default function PaywallScreen() {
   const byApple = offer?.seller === 'apple';
   const trialDays = offer?.trialDays ?? 0;
   const compact = useCompact();
+  // iPhone Duo open wide: a sheet broad but short. What you get on the left, what to press on the right.
+  const { broad, page } = useScreen();
+  const split = broad && compact;
+  const half = split && { width: (page - 48 - 24) / 2 };
   // Signed out, the sign-in buttons follow the plans in the scroll: pinned, they'd cover them.
-  const inline = !signedIn;
+  const inline = !signedIn || split;
   const android = Platform.OS === 'android';
 
   const afterPurchase = async () => {
@@ -189,85 +193,90 @@ export default function PaywallScreen() {
             <View style={[styles.arch, { width: 90, height: 150, backgroundColor: '#C98F6B' }]} />
           </View>
         )}
-        {/* Room for the button pinned over the scroll's top corner. */}
-        <View style={{ height: 44 }} />
-        <View style={{ gap: 8 }}>
-          <Line style={[type.source, { fontSize: 11 }]}>{t('Dinner Shelf Premium')}</Line>
-          {/* A line each, clear of the arches: long words get smaller letters instead of a third line. */}
-          <View accessible accessibilityRole="header" style={{ maxWidth: '73%' }}>
-            {t('Cook more.\n*Scroll less.*')
-              .split('\n')
-              .map((line) => (
-                <Display key={line} size={46} fit>
-                  {rich(line, (s) => (
-                    <Italic>{s}</Italic>
+        <View style={split ? styles.columns : styles.column}>
+          <View style={[styles.column, half]}>
+            {/* Room for the button pinned over the scroll's top corner. */}
+            <View style={{ height: 44 }} />
+            <View style={{ gap: 8 }}>
+              <Line style={[type.source, { fontSize: 11 }]}>{t('Dinner Shelf Premium')}</Line>
+              {/* A line each, clear of the arches: long words get smaller letters instead of a third line. */}
+              <View accessible accessibilityRole="header" style={{ maxWidth: '73%' }}>
+                {t('Cook more.\n*Scroll less.*')
+                  .split('\n')
+                  .map((line) => (
+                    <Display key={line} size={46} fit>
+                      {rich(line, (s) => (
+                        <Italic>{s}</Italic>
+                      ))}
+                    </Display>
                   ))}
-                </Display>
-              ))}
-          </View>
-        </View>
-
-        <View>
-          {PERKS.map((p) => (
-            <View key={p} style={styles.perk}>
-              <View style={styles.perkDot}>
-                <Check size={11} color={color.onInk} strokeWidth={3} />
               </View>
-              <Text style={[type.body, { flex: 1 }]}>{p}</Text>
             </View>
-          ))}
-        </View>
 
-        {offer && yearly && trialDays > 2 && (
-          <View accessibilityLabel={t('How your free trial works')} style={{ flexDirection: 'row', gap: 10 }}>
-            {[
-              [t('Today'), t('Full access, free'), true],
-              [t('Day {n}', { n: trialDays - 2 }), t('Reminder before it ends'), false, 2],
-              [t('Day {n}', { n: trialDays }), t('{price} for 1 year', { price: offer.year }), false],
-            ].map(([day, note, on, lines]) => (
-              <View key={String(day)} style={[styles.step, { borderTopColor: on ? color.ink : color.border }]}>
-                <Line style={styles.stepTitle}>{day}</Line>
-                <Line numberOfLines={lines ? 2 : 1} style={[type.small, { lineHeight: 16 }]}>
-                  {note}
-                </Line>
+            <View>
+              {PERKS.map((p) => (
+                <View key={p} style={styles.perk}>
+                  <View style={styles.perkDot}>
+                    <Check size={11} color={color.onInk} strokeWidth={3} />
+                  </View>
+                  <Text style={[type.body, { flex: 1 }]}>{p}</Text>
+                </View>
+              ))}
+            </View>
+
+            {offer && yearly && trialDays > 2 && (
+              <View accessibilityLabel={t('How your free trial works')} style={{ flexDirection: 'row', gap: 10 }}>
+                {[
+                  [t('Today'), t('Full access, free'), true],
+                  [t('Day {n}', { n: trialDays - 2 }), t('Reminder before it ends'), false, 2],
+                  [t('Day {n}', { n: trialDays }), t('{price} for 1 year', { price: offer.year }), false],
+                ].map(([day, note, on, lines]) => (
+                  <View key={String(day)} style={[styles.step, { borderTopColor: on ? color.ink : color.border }]}>
+                    <Line style={styles.stepTitle}>{day}</Line>
+                    <Line numberOfLines={lines ? 2 : 1} style={[type.small, { lineHeight: 16 }]}>
+                      {note}
+                    </Line>
+                  </View>
+                ))}
               </View>
-            ))}
+            )}
           </View>
-        )}
-
-        {offer === null ? (
-          <View style={styles.unavailable}>
-            <Text style={[type.body, { textAlign: 'center' }]}>
-              {t('Premium can’t be bought in this app right now.')}
-            </Text>
-            <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
-              {t('Already have Premium? Sign in with that account and it’s on here too.')}
-            </Text>
+          <View style={[styles.column, half, split && { paddingTop: 64 }]}>
+            {offer === null ? (
+              <View style={styles.unavailable}>
+                <Text style={[type.body, { textAlign: 'center' }]}>
+                  {t('Premium can’t be bought in this app right now.')}
+                </Text>
+                <Text style={[type.small, { textAlign: 'center', lineHeight: 18 }]}>
+                  {t('Already have Premium? Sign in with that account and it’s on here too.')}
+                </Text>
+              </View>
+            ) : !offer ? null : (
+              <View accessibilityRole="radiogroup" style={{ gap: 12, marginTop: 6 }}>
+                <PlanCard
+                  selected={yearly}
+                  onPress={() => setChoice('year')}
+                  badge={trialDays ? tn(trialDays, '{n}-DAY FREE TRIAL', '{n}-DAY FREE TRIAL') : undefined}
+                  name={t('Annual')}
+                  note={t('{price} / month, billed yearly', { price: offer.yearPerMonth })}
+                  price={offer.year}
+                  a11y={t('Annual, {price} per year', { price: offer.year })}
+                  per={t('per year')}
+                />
+                <PlanCard
+                  selected={!yearly}
+                  onPress={() => setChoice('month')}
+                  name={t('Monthly')}
+                  note={t('Billed every month, no trial')}
+                  price={offer.month}
+                  a11y={t('Monthly, {price} per month', { price: offer.month })}
+                  per={t('per month')}
+                />
+              </View>
+            )}
+            {inline && footer}
           </View>
-        ) : !offer ? null : (
-          <View accessibilityRole="radiogroup" style={{ gap: 12, marginTop: 6 }}>
-            <PlanCard
-              selected={yearly}
-              onPress={() => setChoice('year')}
-              badge={trialDays ? tn(trialDays, '{n}-DAY FREE TRIAL', '{n}-DAY FREE TRIAL') : undefined}
-              name={t('Annual')}
-              note={t('{price} / month, billed yearly', { price: offer.yearPerMonth })}
-              price={offer.year}
-              a11y={t('Annual, {price} per year', { price: offer.year })}
-              per={t('per year')}
-            />
-            <PlanCard
-              selected={!yearly}
-              onPress={() => setChoice('month')}
-              name={t('Monthly')}
-              note={t('Billed every month, no trial')}
-              price={offer.month}
-              a11y={t('Monthly, {price} per month', { price: offer.month })}
-              per={t('per month')}
-            />
-          </View>
-        )}
-        {inline && footer}
+        </View>
       </ScrollView>
       {/* Only once there is something to go under it: at rest the arches reach the corner. */}
       {scrolled && <BarFade />}
@@ -317,6 +326,8 @@ function PlanCard(p: {
 }
 
 const styles = StyleSheet.create({
+  columns: { flexDirection: 'row', gap: 24 },
+  column: { gap: 20 },
   unavailable: { gap: 8, padding: 18, borderRadius: 20, backgroundColor: color.surface },
   radio: {
     width: 22,

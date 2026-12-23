@@ -17,7 +17,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { t, tn } from '@/i18n';
 import { secondsLeft, status } from '@/lib/timer-math';
 import { toggleTimer, useNow, useTimers } from '@/lib/timers';
-import { useCompact, useNarrow, useScreen, useTop } from '@/lib/screen';
+import { STRIP_EDGE, useCompact, useNarrow, useScreen, useTop } from '@/lib/screen';
 import { ingredientAmount } from '@/lib/format';
 import { color, font, space, type } from '@/theme';
 import { Line } from '@/components/line';
@@ -29,7 +29,9 @@ export default function CookScreen() {
   const safeTop = useTop();
   const compact = useCompact();
   const narrow = useNarrow();
-  const { pages, page, broad } = useScreen();
+  const { pages, page, broad, side, strip, stripTop } = useScreen();
+  // On two pages the cross goes under the clock, where every other page has its way back.
+  const crossAside = pages && side;
   // Room for the ingredients next to the step (under it when upright): nothing to switch.
   const both = pages || broad;
   const params = useLocalSearchParams<{ id: string; servings?: string; step?: string }>();
@@ -75,13 +77,15 @@ export default function CookScreen() {
     </View>
   );
 
+  const cross = <SystemButton kind="close" label={t('Exit cook mode')} onPress={() => router.back()} />;
+
   const steps = (
     <View style={[styles.screen, { paddingTop: safeTop + 8 }]}>
-      <View style={styles.header}>
-        <SystemButton kind="close" label={t('Exit cook mode')} onPress={() => router.back()} />
+      <View style={[styles.header, !!crossAside && { justifyContent: 'center' }]}>
+        {!crossAside && cross}
         <Eyebrow>{total ? t('Step {n} of {total}', { n: i + 1, total }) : t('No steps')}</Eyebrow>
         {both ? (
-          <View style={{ width: 44 }} />
+          !crossAside && <View style={{ width: 44 }} />
         ) : (
           <Pressable
             accessibilityRole="button"
@@ -223,8 +227,8 @@ export default function CookScreen() {
   if (!pages) return steps;
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: color.bg }}>
-      <View style={{ width: page }}>{steps}</View>
       <ScrollView
+        style={{ flexGrow: 0, flexShrink: 0, width: page }}
         contentContainerStyle={{
           padding: space.gutter,
           paddingTop: safeTop + 16,
@@ -235,6 +239,21 @@ export default function CookScreen() {
         <Eyebrow>{t('Ingredients')}</Eyebrow>
         {panel}
       </ScrollView>
+      <View style={{ flex: 1 }}>{steps}</View>
+      {side && (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            [side]: STRIP_EDGE - strip,
+            width: strip - STRIP_EDGE,
+            top: stripTop,
+            alignItems: 'center',
+          }}
+        >
+          {cross}
+        </View>
+      )}
     </View>
   );
 }

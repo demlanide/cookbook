@@ -8,13 +8,11 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   MEAL_SLOTS,
@@ -29,16 +27,18 @@ import {
 } from '@dinnershelf/shared';
 
 import { useAiConsent } from '@/components/ai-consent';
-import { Camera, Close, Plus } from '@/components/icons';
+import { Barcode, Camera, Close, Plus } from '@/components/icons';
 import { CalorieNote } from '@/components/calorie-note';
 import { LimitSheet } from '@/components/limit-sheet';
+import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, Eyebrow, Italic, PrimaryButton, Segmented, Sheet } from '@/components/ui';
 import { getMeal, listMeals, quickAdd, recentQuickAdds, removeMeal, updateQuickAdd } from '@/db/meals';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { estimateFood } from '@/lib/api';
 import { pickPhoto, takePhoto, toUploadJpeg, type PickedImage } from '@/lib/photos';
-import { color, font, space, type } from '@/theme';
+import { openScan } from '@/lib/scan';
+import { color, font, type } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const MAX_PHOTOS = 3;
@@ -54,10 +54,10 @@ const withKey = (i: FoodItem): Item => ({ ...i, key: String(nextKey++) });
  * add opens again to see what it was made of and change it.
  */
 export default function QuickAddScreen() {
-  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot; id?: string; photo?: string }>();
+  const params = useLocalSearchParams<{ day?: string; slot?: MealSlot; id?: string; photo?: string; scan?: string }>();
   const editId = params.id ?? null;
   const db = useSQLiteContext();
-  const insets = useSafeAreaInsets();
+  const [foot, setFoot] = useState(110);
   const [newDay] = useState(() => params.day ?? dayKey(new Date()));
   const [slot, setSlot] = useState<MealSlot>(() => params.slot ?? slotForTime(new Date()));
   const [describe, setDescribe] = useState('');
@@ -180,6 +180,21 @@ export default function QuickAddScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const scan = () =>
+    openScan({
+      onFood: (food) => addItems([food], food.name),
+      onPhoto: () => takePhoto().then((p) => p && setPhotos((ps) => [...ps, p].slice(0, MAX_PHOTOS))),
+      onOwn: () => setEditing('new'),
+    });
+  // "Scan a barcode" from the tabs: straight to the scanner.
+  const scanned = useRef(false);
+  useEffect(() => {
+    if (params.scan !== '1' || editId || scanned.current) return;
+    scanned.current = true;
+    scan();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const addPhoto = () =>
     Alert.alert('Add a photo of your food', undefined, [
       { text: 'Take photo', onPress: () => takePhoto().then((p) => p && setPhotos((ps) => [...ps, p])) },
@@ -210,18 +225,8 @@ export default function QuickAddScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8}>
-            <Text style={[type.link, { fontSize: 15 }]}>Cancel</Text>
-          </Pressable>
-          <Eyebrow>
-            {isToday ? 'Today · ' : ''}
-            {shortDate(parseDay(day))}
-          </Eyebrow>
-          <View style={{ width: 52 }} />
-        </View>
-
+      <ModalBar title={`${isToday ? 'Today · ' : ''}${shortDate(parseDay(day))}`} />
+      <ModalScroll under={keyboard ? 0 : foot}>
         <Display size={36}>
           {editId ? (
             <>
@@ -279,6 +284,15 @@ export default function QuickAddScreen() {
               style={[styles.photoBtn, photos.length >= MAX_PHOTOS && { opacity: 0.4 }]}
             >
               <Camera size={18} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Scan a barcode"
+              disabled={counting}
+              onPress={scan}
+              style={styles.photoBtn}
+            >
+              <Barcode size={20} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -391,56 +405,56 @@ export default function QuickAddScreen() {
             </Pressable>
           </View>
         )}
-      </ScrollView>
+      </ModalScroll>
 
-      <View
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }, keyboard && styles.footerHidden]}
-      >
-        {settings?.tracking && (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={[type.small, { fontSize: 13 }]}>{isToday ? 'Today' : 'That day'} after adding</Text>
-            <Text style={[type.small, { fontSize: 13 }]}>
-              <Text style={{ color: color.ink, fontFamily: font.semibold }}>{fmt(eaten + total.kcal)}</Text> /{' '}
-              {fmt(settings.kcalGoal)} kcal
-            </Text>
-          </View>
-        )}
-        <PrimaryButton
-          label={
-            saving
-              ? editId
-                ? 'Saving…'
-                : 'Adding…'
-              : editId
-                ? `Save · ${fmt(total.kcal)} kcal`
-                : items.length
-                  ? `Add to ${SLOT_LABEL[slot]} · ${fmt(total.kcal)} kcal`
-                  : `Add to ${SLOT_LABEL[slot]}`
-          }
-          onPress={save}
-          disabled={!canAdd}
-          style={!canAdd && { opacity: 0.35 }}
-        />
-        {editId && (
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={6}
-            style={{ alignSelf: 'center' }}
-            onPress={() =>
-              Alert.alert('Remove this meal?', 'It comes off the day and its calories with it.', [
-                { text: 'Keep it', style: 'cancel' },
-                {
-                  text: 'Remove',
-                  style: 'destructive',
-                  onPress: () => removeMeal(db, editId).then(() => router.back()),
-                },
-              ])
+      {!keyboard && (
+        <ModalFooter onHeight={setFoot}>
+          {settings?.tracking && (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={[type.small, { fontSize: 13 }]}>{isToday ? 'Today' : 'That day'} after adding</Text>
+              <Text style={[type.small, { fontSize: 13 }]}>
+                <Text style={{ color: color.ink, fontFamily: font.semibold }}>{fmt(eaten + total.kcal)}</Text> /{' '}
+                {fmt(settings.kcalGoal)} kcal
+              </Text>
+            </View>
+          )}
+          <PrimaryButton
+            label={
+              saving
+                ? editId
+                  ? 'Saving…'
+                  : 'Adding…'
+                : editId
+                  ? `Save · ${fmt(total.kcal)} kcal`
+                  : items.length
+                    ? `Add to ${SLOT_LABEL[slot]} · ${fmt(total.kcal)} kcal`
+                    : `Add to ${SLOT_LABEL[slot]}`
             }
-          >
-            <Text style={[type.link, { color: color.accent }]}>Remove from Meals</Text>
-          </Pressable>
-        )}
-      </View>
+            onPress={save}
+            disabled={!canAdd}
+            style={!canAdd && { opacity: 0.35 }}
+          />
+          {editId && (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={6}
+              style={{ alignSelf: 'center' }}
+              onPress={() =>
+                Alert.alert('Remove this meal?', 'It comes off the day and its calories with it.', [
+                  { text: 'Keep it', style: 'cancel' },
+                  {
+                    text: 'Remove',
+                    style: 'destructive',
+                    onPress: () => removeMeal(db, editId).then(() => router.back()),
+                  },
+                ])
+              }
+            >
+              <Text style={[type.link, { color: color.accent }]}>Remove from Meals</Text>
+            </Pressable>
+          )}
+        </ModalFooter>
+      )}
 
       <LimitSheet
         visible={!!limit}
@@ -581,8 +595,6 @@ function ItemSheet({
 /** One line for water: glasses so far, tap a drop to fill up to it. The goal is set in Profile. */
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  body: { paddingHorizontal: space.gutter, paddingTop: 14, paddingBottom: 24, gap: 18 },
-  header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   describeCard: { padding: 12, borderRadius: 22, backgroundColor: color.surface, gap: 10 },
   describeInput: {
     minHeight: 56,
@@ -625,7 +637,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countBtnText: { fontFamily: font.medium, fontSize: 15, color: color.onInk },
-  meal: { borderRadius: 22, borderWidth: 1, borderColor: color.border, paddingHorizontal: 16, paddingTop: 6 },
+  meal: {
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: color.border,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 16,
+  },
   mealName: {
     fontFamily: font.display,
     fontSize: 22,
@@ -668,6 +687,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: color.ink,
   },
-  footer: { paddingHorizontal: space.gutter, paddingTop: 10, gap: 10 },
-  footerHidden: { display: 'none' },
 });

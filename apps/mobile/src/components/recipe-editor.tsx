@@ -1,16 +1,5 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatQuantity, type Ingredient, type Nutrition, type RecipeDraft, type Step } from '@dinnershelf/shared';
@@ -18,6 +7,7 @@ import { formatQuantity, type Ingredient, type Nutrition, type RecipeDraft, type
 import { useAiConsent } from '@/components/ai-consent';
 import { CollectionPicker } from '@/components/collection-picker';
 import { Close, Plus } from '@/components/icons';
+import { ModalBar, ModalScroll, cross } from '@/components/modal';
 import { RecipeArt } from '@/components/recipe-art';
 import { Eyebrow } from '@/components/ui';
 import { listCollections } from '@/db/repo';
@@ -28,7 +18,7 @@ import { useRemote } from '@/lib/discover';
 import { fetchPlan } from '@/lib/plan';
 import { buildDraft } from '@/lib/editor-draft';
 import { pickPhoto } from '@/lib/photos';
-import { color, font, space, type } from '@/theme';
+import { color, font, type } from '@/theme';
 
 type IngRow = { key: number; amount: string; name: string; estimated?: boolean };
 type StepRow = { key: number; text: string; original: Step | null };
@@ -175,21 +165,14 @@ export function RecipeEditor({
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* A modal: below the status bar already on iOS, and the layout makes room on Android. */}
-      <View style={[styles.header, { paddingTop: 8 }]}>
-        <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={10}>
-          <Text style={styles.headerLink}>Cancel</Text>
-        </Pressable>
-        <Eyebrow>{heading}</Eyebrow>
-        <Pressable accessibilityRole="button" onPress={save} disabled={saving} hitSlop={10}>
-          {saving ? <ActivityIndicator color={color.ink} /> : <Text style={styles.headerSave}>{saveLabel}</Text>}
-        </Pressable>
-      </View>
-
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 40 }]}
-      >
+      <ModalBar
+        title={heading}
+        left={[cross(onCancel, 'Cancel')]}
+        right={[
+          { label: saving ? 'Saving…' : saveLabel, symbol: 'checkmark', main: true, disabled: saving, onPress: save },
+        ]}
+      />
+      <ModalScroll under={insets.bottom} contentContainerStyle={{ gap: 20 }}>
         {banner}
         {error && (
           <Text accessibilityRole="alert" style={styles.error}>
@@ -374,7 +357,7 @@ export function RecipeEditor({
             accessibilityLabel="Original link"
           />
         </Field>
-      </ScrollView>
+      </ModalScroll>
       <LimitSheet
         visible={!!limit}
         onClose={() => setLimit(null)}
@@ -464,18 +447,6 @@ function AddBtn({ label, onPress }: { label: string; onPress: () => void }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: {
-    paddingHorizontal: space.gutter,
-    paddingBottom: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: color.line,
-  },
-  headerLink: { fontFamily: font.medium, fontSize: 15, color: color.ink, textDecorationLine: 'underline' },
-  headerSave: { fontFamily: font.semibold, fontSize: 15, color: color.ink },
-  body: { paddingHorizontal: space.gutter, paddingTop: 18, gap: 20 },
   error: { fontFamily: font.medium, fontSize: 14, color: color.accent },
   coverRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
   cover: {

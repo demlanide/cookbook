@@ -3,18 +3,18 @@ import { randomUUID } from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { parseRecipeUrl, SOURCE_LABEL, type Recipe, type RecipeDraft } from '@dinnershelf/shared';
 
 import { Camera, Check, Close, Link as LinkIcon, Pencil, Phone, Plus, Warning } from '@/components/icons';
 import { useAiConsent } from '@/components/ai-consent';
+import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { PhotoImport, type PhotoKind } from '@/components/photo-import';
 import { CollectionPicker } from '@/components/collection-picker';
 import { LimitSheet } from '@/components/limit-sheet';
 import { RecipeArt } from '@/components/recipe-art';
-import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
+import { Display, Italic, PrimaryButton } from '@/components/ui';
 import { addRecipeToCollections, findRecipeBySourceUrl, insertRecipe, listCollections, listRecipes } from '@/db/repo';
 import { useDbQuery } from '@/db/use-db-query';
 import { OfflineError, startImportJob } from '@/lib/api';
@@ -36,7 +36,7 @@ import { IMPORT_PROBLEMS, type ImportProblem } from '@/lib/import-errors';
 import { listQueue, queueLink, unqueueLink } from '@/lib/plan';
 import { takePhoto, type PickedImage } from '@/lib/photos';
 import { track } from '@/lib/events';
-import { color, font, space, type } from '@/theme';
+import { color, font, type } from '@/theme';
 
 type Phase =
   | { kind: 'idle' }
@@ -53,7 +53,7 @@ type Phase =
 
 export default function ImportScreen() {
   const db = useSQLiteContext();
-  const insets = useSafeAreaInsets();
+  const [foot, setFoot] = useState(100);
   const collections = useDbQuery(listCollections, []) ?? [];
   const queue = useDbQuery(listQueue, []) ?? [];
   // dinnershelf://import?url=… (from the share extension or a deep link) starts reading right away.
@@ -292,44 +292,38 @@ export default function ImportScreen() {
   const pickedNames = collections.filter((c) => picked.has(c.id)).map((c) => c.name);
   const busy = phase.kind === 'reading';
 
+  const top = (
+    <View style={styles.top}>
+      <Display size={38}>
+        Save from{' '}
+        <Italic>{mode === 'link' ? 'a link' : photos.kind === 'cookbook' ? 'a cookbook' : 'screenshots'}</Italic>
+      </Display>
+      <View accessibilityRole="tablist" style={styles.segment}>
+        <SegmentTab
+          label="Link"
+          icon={<LinkIcon size={15} color={mode === 'link' ? color.onTonal : color.muted} />}
+          on={mode === 'link'}
+          onPress={() => setMode('link')}
+        />
+        <SegmentTab
+          label="Screenshot"
+          icon={<Phone size={15} color={mode === 'photos' ? color.onTonal : color.muted} />}
+          on={mode === 'photos'}
+          onPress={() => {
+            runId.current++;
+            setPhotos((p) =>
+              p.kind === 'screenshots' && mode === 'photos' ? p : { kind: 'screenshots', seed: [], run: p.run + 1 },
+            );
+            setMode('photos');
+          }}
+        />
+      </View>
+    </View>
+  );
+
   return (
-    // A modal sheet already starts below the status bar; adding the inset again leaves a gap.
-    <View style={[styles.screen, { paddingTop: 8 }]}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={10}>
-          <Text style={styles.cancel}>{busy ? 'Close' : 'Cancel'}</Text>
-        </Pressable>
-        <Eyebrow>New recipe</Eyebrow>
-        <View style={{ width: 52 }} />
-      </View>
-
-      <View style={styles.top}>
-        <Display size={38}>
-          Save from{' '}
-          <Italic>{mode === 'link' ? 'a link' : photos.kind === 'cookbook' ? 'a cookbook' : 'screenshots'}</Italic>
-        </Display>
-        <View accessibilityRole="tablist" style={styles.segment}>
-          <SegmentTab
-            label="Link"
-            icon={<LinkIcon size={15} color={mode === 'link' ? color.onTonal : color.muted} />}
-            on={mode === 'link'}
-            onPress={() => setMode('link')}
-          />
-          <SegmentTab
-            label="Screenshot"
-            icon={<Phone size={15} color={mode === 'photos' ? color.onTonal : color.muted} />}
-            on={mode === 'photos'}
-            onPress={() => {
-              runId.current++;
-              setPhotos((p) =>
-                p.kind === 'screenshots' && mode === 'photos' ? p : { kind: 'screenshots', seed: [], run: p.run + 1 },
-              );
-              setMode('photos');
-            }}
-          />
-        </View>
-      </View>
-
+    <View style={styles.screen}>
+      <ModalBar title="New recipe" />
       {mode === 'photos' ? (
         <PhotoImport
           key={photos.run}
@@ -338,11 +332,12 @@ export default function ImportScreen() {
           collections={collections}
           picked={picked}
           onToggle={toggle}
-          bottomInset={Math.max(insets.bottom, 20) + 8}
+          top={top}
         />
       ) : (
         <>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+          <ModalScroll under={foot}>
+            {top}
             <View style={[styles.field, (phase.kind !== 'idle' || text) && styles.fieldActive]}>
               <TextInput
                 value={text}
@@ -469,9 +464,9 @@ export default function ImportScreen() {
                 label={phase.kind === 'duplicate' ? 'Also add to' : 'Save to collections'}
               />
             )}
-          </ScrollView>
+          </ModalScroll>
 
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+          <ModalFooter onHeight={setFoot}>
             {phase.kind === 'found' && (
               <PrimaryButton
                 label={saving ? 'Saving…' : `Save to ${collectionsLabel(pickedNames)}`}
@@ -504,7 +499,7 @@ export default function ImportScreen() {
               </View>
             )}
             {phase.kind === 'idle' && <PrimaryButton label="Paste link" onPress={paste} />}
-          </View>
+          </ModalFooter>
         </>
       )}
       <LimitSheet
@@ -689,15 +684,7 @@ const styles = StyleSheet.create({
   queue: { padding: 14, borderRadius: 20, backgroundColor: color.surface, gap: 6 },
   queueRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 },
   screen: { flex: 1, backgroundColor: color.bg },
-  header: {
-    height: 44,
-    paddingHorizontal: space.gutter,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  cancel: { fontFamily: font.medium, fontSize: 15, color: color.ink, textDecorationLine: 'underline' },
-  top: { paddingHorizontal: space.gutter, paddingTop: 10, paddingBottom: 18, gap: 18 },
+  top: { gap: 18 },
   segment: {
     flexDirection: 'row',
     gap: 4,
@@ -724,7 +711,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.line,
   },
-  body: { paddingHorizontal: space.gutter, paddingTop: 0, paddingBottom: 40, gap: 18 },
   field: {
     height: 54,
     borderRadius: 27,
@@ -796,7 +782,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   busyText: { fontFamily: font.medium, fontSize: 16, color: color.muted },
-  footer: { paddingHorizontal: space.gutter, paddingTop: 12, gap: 12 },
   libraryRow: {
     flexDirection: 'row',
     alignItems: 'center',

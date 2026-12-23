@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAiConsent } from '@/components/ai-consent';
 import { CollectionPicker } from '@/components/collection-picker';
 import { Check, Close, Plus, Warning } from '@/components/icons';
+import { ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, PrimaryButton } from '@/components/ui';
 import type { CollectionWithCount } from '@/db/repo';
 import { LimitSheet } from '@/components/limit-sheet';
@@ -33,20 +34,22 @@ export function PhotoImport({
   collections,
   picked,
   onToggle,
-  bottomInset,
+  top,
 }: {
   kind: PhotoKind;
   initialImages: PickedImage[];
   collections: CollectionWithCount[];
   picked: Set<string>;
   onToggle: (id: string) => void;
-  bottomInset: number;
+  /** What the import screen shows above, scrolling along. */
+  top: ReactNode;
 }) {
   const [images, setImages] = useState<PickedImage[]>(initialImages);
   const [phase, setPhase] = useState<Phase>(() =>
     kind === 'cookbook' && initialImages.length ? { kind: 'reading' } : { kind: 'choosing' },
   );
   const runId = useRef(0);
+  const [foot, setFoot] = useState(100);
   // Nothing goes to the AI before the person allows it.
   const ai = useAiConsent();
 
@@ -99,7 +102,8 @@ export function PhotoImport({
 
   return (
     <>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+      <ModalScroll under={foot}>
+        {top}
         {phase.kind === 'reading' ? (
           <Reading images={images} kind={kind} />
         ) : (
@@ -156,9 +160,9 @@ export function PhotoImport({
             <Text style={type.small}>You check the recipe before it’s saved.</Text>
           </>
         )}
-      </ScrollView>
+      </ModalScroll>
 
-      <View style={[styles.footer, { paddingBottom: bottomInset }]}>
+      <ModalFooter onHeight={setFoot}>
         {phase.kind === 'reading' ? (
           <View style={styles.busyBtn}>
             <Text style={styles.busyText}>Reading…</Text>
@@ -171,7 +175,7 @@ export function PhotoImport({
         ) : (
           <PrimaryButton label="Choose screenshots" onPress={addMore} />
         )}
-      </View>
+      </ModalFooter>
       <LimitSheet
         visible={phase.kind === 'limit'}
         onClose={() => setPhase({ kind: 'choosing' })}
@@ -250,7 +254,6 @@ function Problem({ problem }: { problem: ImportProblem }) {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: space.gutter, paddingTop: 4, paddingBottom: 40, gap: 18 },
   empty: {
     minHeight: 180,
     padding: 20,
@@ -297,7 +300,6 @@ const styles = StyleSheet.create({
   dotDone: { backgroundColor: color.mark },
   dotNow: { borderWidth: 2, borderColor: color.accent },
   dotNext: { borderWidth: 1.5, borderColor: color.borderStrong },
-  footer: { paddingHorizontal: space.gutter, paddingTop: 12, gap: 12 },
   busyBtn: {
     height: 56,
     borderRadius: 28,

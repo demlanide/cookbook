@@ -1,8 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
   MEAL_SLOTS,
@@ -20,15 +19,17 @@ import {
   type Recipe,
 } from '@dinnershelf/shared';
 
-import { ChevronLeft, ChevronRight, Close, Search } from '@/components/icons';
+import { ChevronLeft, ChevronRight } from '@/components/icons';
+import { DockSearch, ModalDock, ModalFooter, ModalScroll } from '@/components/modal';
 import { RecipeArt } from '@/components/recipe-art';
-import { CircleButton, Display, Eyebrow, Italic, PrimaryButton, Stepper, SwitchRow } from '@/components/ui';
+import { Display, Eyebrow, Italic, PrimaryButton, Stepper, SwitchRow } from '@/components/ui';
 import { addMeal, listMeals } from '@/db/meals';
 import { listCollections, listRecipes } from '@/db/repo';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { plural, recipeMeta } from '@/lib/format';
 import { searchText } from '@/lib/library-search';
+import { useKeyboardOverlap } from '@/lib/use-keyboard';
 import { color, font, space, type } from '@/theme';
 import { track } from '@/lib/events';
 
@@ -52,7 +53,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 export default function AddToMealsScreen() {
   const params = useLocalSearchParams<{ recipeId?: string; servings?: string; day?: string; slot?: MealSlot }>();
   const db = useSQLiteContext();
-  const insets = useSafeAreaInsets();
+  const [foot, setFoot] = useState(100);
   // Copies whose creator had them taken down have nothing left to cook.
   const recipes = useDbQuery(async (d) => (await listRecipes(d)).filter((r) => !r.removedAt), []);
   const collections = useDbQuery(listCollections, []);
@@ -122,15 +123,10 @@ export default function AddToMealsScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 24 }]}>
-        <View style={styles.titleRow}>
-          <Display size={28}>
-            Add to <Italic>Meals</Italic>
-          </Display>
-          <CircleButton onPress={() => router.back()} accessibilityLabel="Close">
-            <Close size={14} />
-          </CircleButton>
-        </View>
+      <ModalScroll under={foot} contentContainerStyle={{ gap: 16 }}>
+        <Display size={36}>
+          Add to <Italic>Meals</Italic>
+        </Display>
 
         <View style={styles.recipeCard}>
           <RecipeArt imageUri={recipe.imageUri} tone={recipe.tone} style={styles.recipeThumb} />
@@ -311,14 +307,14 @@ export default function AddToMealsScreen() {
           value={groceries}
           onChange={setGroceries}
         />
-      </ScrollView>
-      <View style={{ paddingHorizontal: space.gutter, paddingBottom: Math.max(insets.bottom, 20) + 8, paddingTop: 8 }}>
+      </ModalScroll>
+      <ModalFooter onHeight={setFoot}>
         <PrimaryButton
           label={saving ? 'Adding…' : `Add to ${dayName} · ${SLOT_LABEL[chosenSlot]}`}
           onPress={save}
           disabled={saving}
         />
-      </View>
+      </ModalFooter>
     </View>
   );
 }
@@ -335,6 +331,9 @@ function RecipePicker({
   slot?: MealSlot;
 }) {
   const [q, setQ] = useState('');
+  const [dock, setDock] = useState(90);
+  const root = useRef<ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardOverlap(root);
   const [collectionId, setCollectionId] = useState<string | null>(null);
   // Collections with recipes in them, the pinned ones first, as quick filters under the search.
   const usable = collections
@@ -344,35 +343,19 @@ function RecipePicker({
   const inCollection = current ? recipes.filter((r) => r.collectionIds.includes(current)) : recipes;
   const shown = searchText(inCollection, collections, q);
   return (
-    <View style={styles.screen}>
-      <View style={[styles.body, { paddingBottom: 8 }]}>
-        <View style={styles.titleRow}>
-          <Display size={28}>
-            {slot ? `${SLOT_LABEL[slot]} ` : 'Pick a '}
-            <Italic>{slot ? 'from Library' : 'recipe'}</Italic>
-          </Display>
-          <CircleButton onPress={() => router.back()} accessibilityLabel="Close">
-            <Close size={14} />
-          </CircleButton>
-        </View>
-        <View style={styles.search}>
-          <Search size={16} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Search your recipes"
-            placeholderTextColor={color.muted}
-            accessibilityLabel="Search your recipes"
-            style={styles.searchInput}
-            autoCorrect={false}
-          />
-        </View>
+    <View ref={root} style={styles.screen}>
+      <ModalScroll under={dock} keyboardDismissMode="on-drag" contentContainerStyle={{ gap: 0 }}>
+        <Display size={36}>
+          {slot ? `${SLOT_LABEL[slot]} ` : 'Pick a '}
+          <Italic>{slot ? 'from Library' : 'recipe'}</Italic>
+        </Display>
+        <View style={{ height: 14 }} />
         {usable.length > 0 && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            style={{ marginHorizontal: -space.gutter }}
+            style={{ marginHorizontal: -space.gutter, marginBottom: 6 }}
             contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8 }}
           >
             {[{ id: null, name: 'All' }, ...usable].map((c) => {
@@ -391,11 +374,6 @@ function RecipePicker({
             })}
           </ScrollView>
         )}
-      </View>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: 40 }}
-        keyboardShouldPersistTaps="handled"
-      >
         {shown.map((r) => (
           <Pressable key={r.id} accessibilityRole="button" onPress={() => onPick(r)} style={styles.pickRow}>
             <RecipeArt imageUri={r.imageUri} tone={r.tone} style={styles.recipeThumb} />
@@ -413,15 +391,16 @@ function RecipePicker({
             {recipes.length ? 'No recipe matches that.' : 'Save a recipe first, then plan it here.'}
           </Text>
         )}
-      </ScrollView>
+      </ModalScroll>
+      <ModalDock keyboard={keyboard} onHeight={setDock}>
+        <DockSearch value={q} onChange={setQ} placeholder="Search your recipes" />
+      </ModalDock>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  body: { paddingHorizontal: space.gutter, paddingTop: 20, gap: 16 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   recipeCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -486,16 +465,6 @@ const styles = StyleSheet.create({
   slotNote: { fontFamily: font.medium, fontSize: 10, color: color.ink, opacity: 0.75 },
   budget: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20, backgroundColor: color.surface, gap: 8 },
   bar: { height: 6, borderRadius: 3, backgroundColor: '#E2E1DC', overflow: 'hidden', flexDirection: 'row' },
-  search: {
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: color.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-  },
-  searchInput: { flex: 1, fontFamily: font.body, fontSize: 15, color: color.ink },
   pill: {
     height: 36,
     paddingHorizontal: 14,

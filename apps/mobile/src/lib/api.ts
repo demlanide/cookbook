@@ -8,6 +8,7 @@ import type {
   ImportResponse,
   Ingredient,
   Nutrition,
+  ProductResult,
   Step,
 } from '@dinnershelf/shared';
 
@@ -189,6 +190,24 @@ export async function estimateFood(text: string, images: string[]): Promise<Food
   } catch (err) {
     if (err instanceof OfflineError) return { ok: false, error: 'offline', message: 'You’re offline' };
     throw err;
+  }
+}
+
+/** What's in a pack, by its barcode. Free: nothing here is AI. */
+export async function findProduct(code: string): Promise<ProductResult | { ok: false; error: 'offline' }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const res = await fetch(`${API_URL}/food/barcode/${code}`, {
+      headers: await identityHeaders(),
+      signal: ctrl.signal,
+    });
+    const json = (await res.json().catch(() => null)) as ProductResult | null;
+    return json && typeof json.ok === 'boolean' ? json : { ok: false, error: 'failed' };
+  } catch {
+    return { ok: false, error: ctrl.signal.aborted ? 'failed' : 'offline' };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

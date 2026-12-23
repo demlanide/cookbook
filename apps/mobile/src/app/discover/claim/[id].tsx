@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { SOURCE_LABEL, type CreatorRequestAction } from '@dinnershelf/shared';
 
 import { DiscoverArt } from '@/components/discover-cards';
 import { Check } from '@/components/icons';
+import { ModalBar, ModalFooter, ModalScroll } from '@/components/modal';
 import { Display, Eyebrow, Italic, PrimaryButton } from '@/components/ui';
 import { CREATORS_EMAIL } from '@/lib/config';
 import { fetchRecipe, sendCreatorRequest, useRemote } from '@/lib/discover';
-import { color, font, space, type } from '@/theme';
+import { color, font, type } from '@/theme';
 
 const OPTIONS: [CreatorRequestAction, string, string][] = [
   [
@@ -25,7 +25,7 @@ const OPTIONS: [CreatorRequestAction, string, string][] = [
 /** "Is this your recipe?": creators can have a recipe removed, the credit fixed, or claim their recipes. */
 export default function CreatorClaimScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const insets = useSafeAreaInsets();
+  const [foot, setFoot] = useState(130);
   const recipe = useRemote(() => fetchRecipe(id), [id]);
   const [action, setAction] = useState<CreatorRequestAction>('remove');
   const [creditTo, setCreditTo] = useState('');
@@ -69,141 +69,133 @@ export default function CreatorClaimScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}>
-            <Text style={[type.link, { fontSize: 15 }]}>Close</Text>
-          </Pressable>
-          <Eyebrow>For creators</Eyebrow>
-          <View style={{ width: 44 }} />
-        </View>
-        <Display size={36}>
-          Is this <Italic>your recipe?</Italic>
-        </Display>
-        {r && (
-          <View style={styles.recipe}>
-            <DiscoverArt card={r} style={styles.thumb} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.title} numberOfLines={1}>
-                {r.title}
-              </Text>
-              <Text style={type.small}>
-                Credited to {handle} · {platform}{' '}
-                {['tiktok', 'instagram', 'youtube'].includes(r.platform) ? 'post' : 'page'}
-              </Text>
+      <ModalBar title="For creators" />
+      <View style={{ flex: 1 }}>
+        <ModalScroll under={foot} contentContainerStyle={{ gap: 16 }}>
+          <Display size={36}>
+            Is this <Italic>your recipe?</Italic>
+          </Display>
+          {r && (
+            <View style={styles.recipe}>
+              <DiscoverArt card={r} style={styles.thumb} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.title} numberOfLines={1}>
+                  {r.title}
+                </Text>
+                <Text style={type.small}>
+                  Credited to {handle} · {platform}{' '}
+                  {['tiktok', 'instagram', 'youtube'].includes(r.platform) ? 'post' : 'page'}
+                </Text>
+              </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {!sent ? (
-          <>
-            <View accessibilityRole="radiogroup" accessibilityLabel="What would you like to do" style={{ gap: 8 }}>
-              {OPTIONS.map(([key, label, note]) => {
-                const on = key === action;
-                return (
-                  <Pressable
-                    key={key}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    onPress={() => setAction(key)}
-                    style={[styles.option, { borderWidth: on ? 1.5 : 1, borderColor: on ? color.ink : color.border }]}
-                  >
-                    <View
-                      style={[
-                        styles.dot,
-                        { borderWidth: on ? 6 : 1.5, borderColor: on ? color.ink : color.borderStrong },
-                      ]}
-                    />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={type.bodyMedium}>{label}</Text>
-                      <Text style={[type.small, { lineHeight: 17 }]}>{note}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {action === 'fix' && (
+          {!sent ? (
+            <>
+              <View accessibilityRole="radiogroup" accessibilityLabel="What would you like to do" style={{ gap: 8 }}>
+                {OPTIONS.map(([key, label, note]) => {
+                  const on = key === action;
+                  return (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      onPress={() => setAction(key)}
+                      style={[styles.option, { borderWidth: on ? 1.5 : 1, borderColor: on ? color.ink : color.border }]}
+                    >
+                      <View
+                        style={[
+                          styles.dot,
+                          { borderWidth: on ? 6 : 1.5, borderColor: on ? color.ink : color.borderStrong },
+                        ]}
+                      />
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={type.bodyMedium}>{label}</Text>
+                        <Text style={[type.small, { lineHeight: 17 }]}>{note}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {action === 'fix' && (
+                <View style={{ gap: 6 }}>
+                  <Eyebrow>Credit it to</Eyebrow>
+                  <TextInput
+                    value={creditTo}
+                    onChangeText={setCreditTo}
+                    placeholder="@handle or link to your site"
+                    placeholderTextColor={color.muted}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    accessibilityLabel="Credit it to"
+                    style={styles.input}
+                  />
+                </View>
+              )}
               <View style={{ gap: 6 }}>
-                <Eyebrow>Credit it to</Eyebrow>
+                <Eyebrow>Your email</Eyebrow>
                 <TextInput
-                  value={creditTo}
-                  onChangeText={setCreditTo}
-                  placeholder="@handle or link to your site"
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="So we can reply"
                   placeholderTextColor={color.muted}
+                  keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  accessibilityLabel="Credit it to"
+                  autoComplete="email"
+                  accessibilityLabel="Your email"
                   style={styles.input}
                 />
+                <Text style={[type.small, { lineHeight: 17 }]}>
+                  To confirm it’s you, we send a code by DM to {handle}
+                  {platform && r?.creator ? ` on ${platform}` : ''}.
+                </Text>
               </View>
-            )}
-            <View style={{ gap: 6 }}>
-              <Eyebrow>Your email</Eyebrow>
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="So we can reply"
-                placeholderTextColor={color.muted}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                accessibilityLabel="Your email"
-                style={styles.input}
-              />
-              <Text style={[type.small, { lineHeight: 17 }]}>
-                To confirm it’s you, we send a code by DM to {handle}
-                {platform && r?.creator ? ` on ${platform}` : ''}.
-              </Text>
+              {error && (
+                <Text accessibilityRole="alert" style={[type.body, { color: color.accent, fontSize: 14 }]}>
+                  {error}
+                </Text>
+              )}
+            </>
+          ) : (
+            <View accessibilityRole="alert" style={styles.sent}>
+              <View style={styles.check}>
+                <Check size={16} color={color.onInk} />
+              </View>
+              <Display size={26}>{done[action][0]}</Display>
+              <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.body }]}>{done[action][1]}</Text>
             </View>
-            {error && (
-              <Text accessibilityRole="alert" style={[type.body, { color: color.accent, fontSize: 14 }]}>
-                {error}
-              </Text>
-            )}
-          </>
-        ) : (
-          <View accessibilityRole="alert" style={styles.sent}>
-            <View style={styles.check}>
-              <Check size={16} color={color.onInk} />
-            </View>
-            <Display size={26}>{done[action][0]}</Display>
-            <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.body }]}>{done[action][1]}</Text>
-          </View>
-        )}
-      </ScrollView>
-      <View
-        style={{
-          paddingHorizontal: space.gutter,
-          paddingTop: 8,
-          paddingBottom: Math.max(insets.bottom, 20) + 8,
-          gap: 10,
-        }}
-      >
-        {!sent ? (
-          <PrimaryButton
-            label={
-              busy
-                ? 'Sending…'
-                : action === 'remove'
-                  ? 'Ask to remove'
-                  : action === 'fix'
-                    ? 'Send correction'
-                    : 'Claim my recipes'
-            }
-            onPress={send}
-            disabled={!ready || busy}
-            style={(!ready || busy) && { opacity: 0.4 }}
-          />
-        ) : (
-          <PrimaryButton label="Back to Discover" onPress={() => router.back()} />
-        )}
-        <Text style={[type.small, { textAlign: 'center' }]}>
-          Not the creator but something’s wrong? Write to{' '}
-          <Text style={{ textDecorationLine: 'underline' }} onPress={() => Linking.openURL(`mailto:${CREATORS_EMAIL}`)}>
-            {CREATORS_EMAIL}
+          )}
+        </ModalScroll>
+        <ModalFooter onHeight={setFoot}>
+          {!sent ? (
+            <PrimaryButton
+              label={
+                busy
+                  ? 'Sending…'
+                  : action === 'remove'
+                    ? 'Ask to remove'
+                    : action === 'fix'
+                      ? 'Send correction'
+                      : 'Claim my recipes'
+              }
+              onPress={send}
+              disabled={!ready || busy}
+              style={(!ready || busy) && { opacity: 0.4 }}
+            />
+          ) : (
+            <PrimaryButton label="Back to Discover" onPress={() => router.back()} />
+          )}
+          <Text style={[type.small, { textAlign: 'center' }]}>
+            Not the creator but something’s wrong? Write to{' '}
+            <Text
+              style={{ textDecorationLine: 'underline' }}
+              onPress={() => Linking.openURL(`mailto:${CREATORS_EMAIL}`)}
+            >
+              {CREATORS_EMAIL}
+            </Text>
           </Text>
-        </Text>
+        </ModalFooter>
       </View>
     </KeyboardAvoidingView>
   );
@@ -211,8 +203,6 @@ export default function CreatorClaimScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  body: { paddingHorizontal: space.gutter, paddingTop: 20, paddingBottom: 24, gap: 16 },
-  header: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   recipe: {
     flexDirection: 'row',
     alignItems: 'center',

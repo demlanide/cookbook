@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   SLOT_LABEL,
@@ -23,8 +22,8 @@ import { Glass } from '@/components/glass';
 import { useHealthConsent } from '@/components/health-consent';
 import { ArrowUp, Camera, ChevronRight, Close } from '@/components/icons';
 import { LimitSheet } from '@/components/limit-sheet';
+import { ModalBar, ModalDock, ModalScroll, SCROLL_TOP, cross } from '@/components/modal';
 import { RecipeArt } from '@/components/recipe-art';
-import { SystemButton } from '@/components/system-button';
 import { Display, Eyebrow, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { addManualItem } from '@/db/groceries';
 import { listMeals, quickAdd, removeMeal } from '@/db/meals';
@@ -51,7 +50,7 @@ import { plural } from '@/lib/format';
 import { searchText } from '@/lib/library-search';
 import { pickPhoto, takePhoto, toUploadJpeg, type PickedImage } from '@/lib/photos';
 import { useKeyboardOverlap } from '@/lib/use-keyboard';
-import { color, font, space, type } from '@/theme';
+import { color, font, type } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
@@ -68,7 +67,7 @@ const EXAMPLES = [
  */
 export default function AskScreen() {
   const db = useSQLiteContext();
-  const insets = useSafeAreaInsets();
+  const [dock, setDock] = useState(90);
   const messages = useAskMessages();
   const settings = useDbQuery(getSettings, []);
   const ai = useAiConsent(true);
@@ -217,31 +216,31 @@ export default function AskScreen() {
 
   return (
     <View ref={root} style={styles.screen}>
-      <View style={styles.header}>
-        <Display size={26}>
-          Ask <Italic>anything</Italic>
-        </Display>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          {messages.length > 0 && !busy && (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={clearMessages}>
-              <Text style={type.link}>New chat</Text>
-            </Pressable>
-          )}
-          <SystemButton kind="close" label="Close" onPress={() => router.back()} />
-        </View>
-      </View>
-      <ScrollView
+      <ModalBar
+        heading={
+          <Display size={26}>
+            Ask <Italic>anything</Italic>
+          </Display>
+        }
+        right={[
+          cross(),
+          ...(messages.length > 0 && !busy
+            ? [{ label: 'New chat', symbol: 'square.and.pencil' as const, onPress: clearMessages }]
+            : []),
+        ]}
+      />
+      <ModalScroll
         ref={list}
-        keyboardShouldPersistTaps="handled"
+        under={dock}
         keyboardDismissMode="interactive"
         // The last question at the top, so a long answer is read from its beginning.
         onContentSizeChange={() => {
-          if (follow.current) list.current?.scrollTo({ y: Math.max(0, lastAsked.current - 8), animated: true });
+          if (follow.current && lastMine)
+            list.current?.scrollTo({ y: Math.max(SCROLL_TOP, lastAsked.current - 8 + SCROLL_TOP), animated: true });
         }}
         onScrollBeginDrag={() => {
           follow.current = false;
         }}
-        contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: 8, paddingBottom: 24, gap: 18 }}
       >
         {messages.length === 0 && (
           <View style={{ gap: 10 }}>
@@ -274,8 +273,8 @@ export default function AskScreen() {
             <Message m={m} />
           </View>
         ))}
-      </ScrollView>
-      <View style={[styles.dock, { paddingBottom: keyboard ? keyboard + 8 : Math.max(insets.bottom, 12) }]}>
+      </ModalScroll>
+      <ModalDock keyboard={keyboard} onHeight={setDock}>
         {photo && (
           <View style={{ alignSelf: 'flex-start' }}>
             <Image source={{ uri: photo.uri }} style={styles.photo} contentFit="cover" />
@@ -326,7 +325,7 @@ export default function AskScreen() {
             )}
           </View>
         </Glass>
-      </View>
+      </ModalDock>
       {ai.sheet}
       {health.sheet}
       {limit && <LimitSheet visible onClose={() => setLimit(null)} limit={limit.limit} resetsAt={limit.resetsAt} />}
@@ -621,15 +620,6 @@ function DayCard() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  header: {
-    minHeight: 72,
-    paddingHorizontal: space.gutter,
-    paddingTop: 16,
-    paddingBottom: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   example: {
     minHeight: 48,
     borderRadius: 24,
@@ -652,7 +642,6 @@ const styles = StyleSheet.create({
   thumb: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden' },
   found: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
   foundTitle: { fontFamily: font.display, fontSize: 16, lineHeight: 20, color: color.ink },
-  dock: { paddingHorizontal: 16, paddingTop: 8, gap: 10 },
   glass: { borderRadius: 26 },
   field: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', paddingRight: 6 },
   lead: { width: 46, height: 52, paddingLeft: 6, alignItems: 'center', justifyContent: 'center' },

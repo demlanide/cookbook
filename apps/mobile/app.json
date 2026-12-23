@@ -53,8 +53,17 @@
         "expo-image-picker",
         {
           "photosPermission": "Dinner Shelf opens your photos when you pick screenshots of a recipe or a cover photo.",
-          "cameraPermission": "Dinner Shelf uses the camera to scan a page of a cookbook.",
+          "cameraPermission": "Dinner Shelf uses the camera to scan a cookbook page, your meal or a barcode.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Dinner Shelf uses the camera to scan a cookbook page, your meal or a barcode.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
         }
       ],
       [

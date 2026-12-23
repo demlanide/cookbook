@@ -142,6 +142,7 @@ export function Sheet({
   afterClose,
   children,
   label,
+  flush = false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -153,6 +154,8 @@ export function Sheet({
   afterClose?: () => void;
   children: ReactNode;
   label: string;
+  /** The list in it runs to the bottom of the screen and brings its own room at the end. */
+  flush?: boolean;
 }) {
   const afterCloseRef = useRef(afterClose);
   useEffect(() => {
@@ -231,7 +234,7 @@ export function Sheet({
         <Animated.View
           accessibilityViewIsModal
           accessibilityLabel={label}
-          style={[styles.sheet, { paddingBottom: bottomPad, transform: [{ translateY }] }]}
+          style={[styles.sheet, { paddingBottom: flush ? 0 : bottomPad, transform: [{ translateY }] }]}
         >
           {/* White under the sheet, so the keyboard's rounded corners show white, not the scrim. */}
           <View style={styles.skirt} />

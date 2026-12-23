@@ -8,9 +8,10 @@ import { Alert, Animated, Easing, Keyboard, Pressable, StyleSheet, Text, TextInp
 
 import { dayKey } from '@dinnershelf/shared';
 
-import { Glass } from '@/components/glass';
+import { EdgeGlass, Glass } from '@/components/glass';
 import { useHealthConsent } from '@/components/health-consent';
 import {
+  Barcode,
   ArrowUp,
   Basket,
   Books,
@@ -59,8 +60,6 @@ const BAR = 44;
 const PAD = 2;
 /** The light pill hugs its icon rather than filling the tab. */
 const PILL = 64;
-/** How far the glass sheet runs past the edges it is cut to. */
-const RIM = 24;
 const GAP = 8;
 /** Close to the iOS keyboard's own curve, so the field and the keyboard move as one. */
 const KEYBOARD_EASE = Easing.bezier(0.2, 0.9, 0.3, 1);
@@ -183,11 +182,8 @@ export function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const fieldBottom = bottom + BAR + GAP;
   return (
     <View ref={root} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      {/* One sheet of frosted glass, edge to edge, from the bottom of the screen to the middle of the field. Drawn past
-          the edges it is cut to, so the glass's own bright rim never shows as a frame. */}
-      <View pointerEvents="none" style={[styles.sheet, { height: fieldBottom + FIELD / 2 }]}>
-        <Glass style={styles.sheetGlass}>{null}</Glass>
-      </View>
+      {/* One sheet of frosted glass, edge to edge, from the bottom of the screen to the middle of the field. */}
+      <EdgeGlass style={[styles.sheet, { height: fieldBottom + FIELD / 2 }]} />
 
       <View style={[styles.barWrap, { bottom }]}>
         <View accessibilityRole="tablist" style={styles.tabs} onLayout={(e) => setInner(e.nativeEvent.layout.width)}>
@@ -397,6 +393,12 @@ function AskPanel({
           />
           <Row icon={<Camera size={20} />} title="Snap a meal" note="Counted from a photo" onPress={onPhoto} />
           <Row
+            icon={<Barcode size={20} />}
+            title="Scan a barcode"
+            note="Calories from the pack, free"
+            onPress={go(() => router.push({ pathname: '/meals/quick', params: { scan: '1' } }))}
+          />
+          <Row
             icon={<ForkKnife size={20} />}
             title="Plan my week"
             note="Recipes for you, groceries too"
@@ -437,8 +439,7 @@ function Row({ icon, title, note, onPress }: { icon: ReactNode; title: string; n
 export const TAB_BAR_CLEARANCE = 162;
 
 const styles = StyleSheet.create({
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
-  sheetGlass: { position: 'absolute', top: -RIM, left: -RIM, right: -RIM, bottom: -RIM },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   barWrap: { position: 'absolute', left: 28, right: 28 },
   tabs: { height: BAR, paddingVertical: PAD, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },

@@ -51,6 +51,18 @@ export const Copy = (p: IconProps) =>
   );
 export const Camera = (p: IconProps) =>
   stroke(p, ['M4 8h3l2-3h6l2 3h3v11H4z', 'M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'], 1.6);
+export const Barcode = (p: IconProps) =>
+  stroke(
+    p,
+    [
+      'M4 8V6a2 2 0 0 1 2-2h2',
+      'M16 4h2a2 2 0 0 1 2 2v2',
+      'M20 16v2a2 2 0 0 1-2 2h-2',
+      'M8 20H6a2 2 0 0 1-2-2v-2',
+      'M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7',
+    ],
+    1.6,
+  );
 export const Phone = (p: IconProps) =>
   stroke(p, ['M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z', 'M10 18.5h4'], 1.8);
 export const Drop = (p: IconProps) => stroke(p, ['M12 3.5s6 6.6 6 10.9a6 6 0 0 1-12 0c0-4.3 6-10.9 6-10.9z'], 1.6);

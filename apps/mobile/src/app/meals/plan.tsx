@@ -1,7 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -19,44 +19,26 @@ import {
   parseDay,
   shortDow,
   shuffled,
-  toneFor,
   weekDays,
   weekLabel,
   weekStart,
-  type Collection,
-  type DiscoverCard,
   type PlanSlot,
   type Recipe,
 } from '@dinnershelf/shared';
 
-import { Check, ChevronLeft, ChevronRight, Close, Plus, Search, Swap } from '@/components/icons';
+import { Check, ChevronLeft, ChevronRight, Close, Plus, Swap } from '@/components/icons';
+import { ModalBar, ModalFooter, ModalScroll, closeModal } from '@/components/modal';
 import { RecipeArt } from '@/components/recipe-art';
-import { SystemButton } from '@/components/system-button';
-import { Chip, Display, Eyebrow, Italic, PrimaryButton, Sheet } from '@/components/ui';
+import { Display, Eyebrow, Italic, PrimaryButton, Sheet } from '@/components/ui';
 import { addMeal, listMeals } from '@/db/meals';
 import { getRecipe, listCollections, listRecipes } from '@/db/repo';
-import { getSettings, saveSettings } from '@/db/settings';
+import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
 import { fetchList, fetchRecipe, saveFromDiscover, useRemote } from '@/lib/discover';
 import { track } from '@/lib/events';
-import { plural, recipeMeta } from '@/lib/format';
-import { norm, searchText } from '@/lib/library-search';
-import { color, font, space, type } from '@/theme';
-
-/** A recipe the week can use: from the library, or from Discover and saved only when planned. */
-type Item = {
-  key: string;
-  title: string;
-  kcal: number | null;
-  minutes: number | null;
-  imageUri: string | null;
-  tone: string;
-  meta: string;
-  /** The post it came from: the same recipe in the library and in Discover share it. */
-  url: string | null;
-  recipe?: Recipe;
-  discoverId?: string;
-};
+import { plural } from '@/lib/format';
+import { fromDiscover, fromLibrary, openChoice, type PlanItem as Item } from '@/lib/plan-choice';
+import { color, font, type } from '@/theme';
 
 /** Where recipes come from: the library topped up from Discover, one of the two, or a collection's id. */
 type Source = 'mix' | 'mine' | 'popular' | (string & {});
@@ -66,34 +48,7 @@ const NO_POOLS: Pools = { breakfast: [], lunch: [], dinner: [] };
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-const fromLibrary = (r: Recipe): Item => ({
-  key: r.id,
-  title: r.title,
-  kcal: r.nutrition?.kcal ?? null,
-  minutes: r.totalMinutes,
-  imageUri: r.imageUri,
-  tone: r.tone,
-  meta: recipeMeta(r),
-  url: r.source.url ?? null,
-  recipe: r,
-});
-
-const fromDiscover = (c: DiscoverCard): Item => ({
-  key: c.id,
-  title: c.title,
-  kcal: c.kcal,
-  minutes: c.totalMinutes,
-  imageUri: c.imageUrl,
-  tone: toneFor(c.id),
-  meta: [c.totalMinutes ? `${c.totalMinutes} min` : '', c.kcal ? `${c.kcal} kcal` : ''].filter(Boolean).join(' · '),
-  url: c.sourceUrl,
-  discoverId: c.id,
-});
-
 const suits = (slot: PlanSlot) => (i: Item) => mealTypesOf(i.title, i.kcal).includes(slot);
-
-/** Closes the sheet; opened straight from a link there is nothing behind it but Meals. */
-const leave = () => (router.canGoBack() ? router.back() : router.replace('/meals'));
 
 /** The most popular Discover recipes for each meal; ones that clash with diet or allergies are left out. */
 async function fetchPopular(): Promise<Pools> {
@@ -118,11 +73,10 @@ export default function PlanWeekScreen() {
     return asked < thisWeek ? thisWeek : asked;
   });
   const [source, setSource] = useState<Source>(params.collectionId ?? 'mix');
-  const [daysOff, setDaysOff] = useState<Set<string>>(new Set());
   const [seed, setSeed] = useState(0);
   // What the cook changed over the suggestions; null is a meal they took out.
   const [changes, setChanges] = useState<Record<string, Item | null>>({});
-  const [choosing, setChoosing] = useState<{ day: string; slot: PlanSlot } | null>(null);
+  const [foot, setFoot] = useState(120);
   const [pickingSource, setPickingSource] = useState(false);
   // The plan as it was when saving began: saving adds recipes to the library, which would reshuffle it.
   const [saving, setSaving] = useState<{ plan: Record<string, Item>; done: number; total: number } | null>(null);
@@ -164,7 +118,6 @@ export default function PlanWeekScreen() {
 
   if (!collections || !recipes || !meals || !settings) return <View style={styles.screen} />;
 
-  const slots = PLAN_SLOTS.filter((s) => settings.planSlots.includes(s));
   const waiting = usesPopular && popular.loading && !popular.data;
   const suggested = fillWeek({
     days,
@@ -175,12 +128,12 @@ export default function PlanWeekScreen() {
   });
   const plan: Record<string, Item | null | undefined> = saving?.plan ?? { ...suggested, ...changes };
 
-  const shownDays = days.filter((d) => d >= today && !daysOff.has(d));
+  const shownDays = days.filter((d) => d >= today);
   const lockedIn = (day: string, slot: PlanSlot) => meals.filter((m) => m.day === day && m.slot === slot);
   // Meals that were in the plan already stay as they are; saving's own additions don't count.
   const isLocked = (day: string, slot: PlanSlot) => !saving && lockedIn(day, slot).length > 0;
   const picks = shownDays.flatMap((day) =>
-    slots.flatMap((slot) => {
+    PLAN_SLOTS.flatMap((slot) => {
       const item = plan[cellKey(day, slot)];
       return item && !isLocked(day, slot) ? [{ day, slot, item }] : [];
     }),
@@ -195,6 +148,18 @@ export default function PlanWeekScreen() {
 
   const change = (day: string, slot: PlanSlot, item: Item | null) =>
     setChanges({ ...changes, [cellKey(day, slot)]: item });
+  const choose = (day: string, slot: PlanSlot) => {
+    const used: Record<string, string[]> = {};
+    for (const p of picks) (used[p.item.key] ??= []).push(shortDow(parseDay(p.day)));
+    openChoice({
+      day,
+      slot,
+      items: pools.choose[slot],
+      current: plan[cellKey(day, slot)]?.key,
+      used,
+      onPick: (item) => setChanges((c) => ({ ...c, [cellKey(day, slot)]: item })),
+    });
+  };
   const swap = (day: string, slot: PlanSlot, current: Item) => {
     const next = nextCandidate(
       pools.auto[slot].filter((i) => i.key === current.key || fitsDay(i, day)),
@@ -202,7 +167,7 @@ export default function PlanWeekScreen() {
       usedKeys,
     );
     if (next) change(day, slot, next);
-    else setChoosing({ day, slot });
+    else choose(day, slot);
   };
   const shuffle = () => {
     setChanges({});
@@ -214,17 +179,6 @@ export default function PlanWeekScreen() {
     setSeed(0);
     setPickingSource(false);
   };
-  const toggleSlot = (slot: PlanSlot) => {
-    const next = PLAN_SLOTS.filter((s) => (s === slot ? !slots.includes(s) : slots.includes(s)));
-    // One meal always stays on, or there would be nothing to plan.
-    if (next.length) void saveSettings(db, { planSlots: next });
-  };
-  const toggleDay = (day: string) => {
-    const next = new Set(daysOff);
-    if (!next.delete(day)) next.add(day);
-    setDaysOff(next);
-  };
-
   const save = async () => {
     const chosen = picks;
     const items = [...new Map(chosen.map((p) => [p.item.key, p.item])).values()];
@@ -249,7 +203,7 @@ export default function PlanWeekScreen() {
         track('meal_planned', { rcpId: recipe.rcpId });
       }
       track('discover_plan_week');
-      leave();
+      closeModal();
     } catch {
       setError('Couldn’t get all the recipes. Check your connection and try again.');
       setSaving(null);
@@ -271,15 +225,8 @@ export default function PlanWeekScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 24 }]} pointerEvents={saving ? 'none' : 'auto'}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={shuffle} style={styles.pill}>
-            <Swap size={15} />
-            <Text style={styles.pillText}>Shuffle all</Text>
-          </Pressable>
-          <SystemButton kind="close" label="Close" onPress={() => leave()} />
-        </View>
-
+      <ModalBar left={[{ label: 'Shuffle all', onPress: shuffle, disabled: !!saving }]} />
+      <ModalScroll under={foot} pointerEvents={saving ? 'none' : 'auto'}>
         <View style={{ gap: 6 }}>
           <Display size={36}>
             Plan my <Italic>week</Italic>
@@ -308,36 +255,6 @@ export default function PlanWeekScreen() {
         </View>
 
         <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {PLAN_SLOTS.map((s) => (
-              <Chip
-                key={s}
-                size={40}
-                label={SLOT_LABEL[s]}
-                selected={slots.includes(s)}
-                onPress={() => toggleSlot(s)}
-              />
-            ))}
-          </View>
-          <View style={styles.dayToggles}>
-            {days.map((d) => {
-              const past = d < today;
-              const on = !past && !daysOff.has(d);
-              return (
-                <Pressable
-                  key={d}
-                  accessibilityRole="button"
-                  accessibilityLabel={longDow(parseDay(d))}
-                  accessibilityState={{ selected: on, disabled: past }}
-                  disabled={past}
-                  onPress={() => toggleDay(d)}
-                  style={[styles.dayToggle, on && styles.dayToggleOn, past && { opacity: 0.35 }]}
-                >
-                  <Text style={[styles.dayToggleText, on && { color: color.onTonal }]}>{shortDow(parseDay(d))}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Recipes from: ${sourceName}. Change`}
@@ -372,7 +289,7 @@ export default function PlanWeekScreen() {
                 </Display>
                 {settings.tracking && kcal > 0 && <Text style={type.small}>{fmt(kcal)} kcal</Text>}
               </View>
-              {slots.map((slot) => {
+              {PLAN_SLOTS.map((slot) => {
                 const item = plan[cellKey(day, slot)];
                 const name = `${SLOT_LABEL[slot]}, ${longDow(parseDay(day))}`;
                 if (isLocked(day, slot)) {
@@ -396,7 +313,7 @@ export default function PlanWeekScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={`Choose a recipe: ${name}`}
                         disabled={item === undefined && waiting}
-                        onPress={() => setChoosing({ day, slot })}
+                        onPress={() => choose(day, slot)}
                         style={styles.empty}
                       >
                         {item === undefined && waiting ? (
@@ -416,7 +333,7 @@ export default function PlanWeekScreen() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`${name}: ${item.title}. Choose another`}
-                      onPress={() => setChoosing({ day, slot })}
+                      onPress={() => choose(day, slot)}
                       style={styles.card}
                     >
                       <RecipeArt imageUri={item.imageUri} tone={item.tone} style={styles.thumb} />
@@ -452,10 +369,9 @@ export default function PlanWeekScreen() {
             </View>
           );
         })}
-        {shownDays.length === 0 && <Text style={[type.small, { fontSize: 14 }]}>Pick at least one day to plan.</Text>}
-      </ScrollView>
+      </ModalScroll>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
+      <ModalFooter onHeight={setFoot}>
         <Text style={[type.small, { textAlign: 'center' }, error ? { color: color.accent } : null]}>
           {error ??
             [
@@ -478,27 +394,13 @@ export default function PlanWeekScreen() {
           disabled={!picks.length || !!saving}
           style={!picks.length && { opacity: 0.4 }}
         />
-      </View>
+      </ModalFooter>
 
-      <ChooseSheet
-        cell={choosing}
-        items={choosing ? pools.choose[choosing.slot] : []}
-        recipes={recipes}
-        collections={collections}
-        current={choosing ? plan[cellKey(choosing.day, choosing.slot)]?.key : undefined}
-        usedOn={(key) => picks.filter((p) => p.item.key === key).map((p) => shortDow(parseDay(p.day)))}
-        onPick={(item) => {
-          if (choosing) change(choosing.day, choosing.slot, item);
-          setChoosing(null);
-        }}
-        onClose={() => setChoosing(null)}
-      />
-
-      <Sheet visible={pickingSource} onClose={() => setPickingSource(false)} label="Recipes from">
+      <Sheet visible={pickingSource} onClose={() => setPickingSource(false)} label="Recipes from" flush>
         <Display size={24}>
           Recipes <Italic>from</Italic>
         </Display>
-        <ScrollView style={{ maxHeight: 420 }}>
+        <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) }}>
           {(
             [
               ...(recipes.length
@@ -533,203 +435,10 @@ export default function PlanWeekScreen() {
   );
 }
 
-/** The list's full height, and how much of the sheet is around it (title, search, paddings). */
-const LIST_HEIGHT = 420;
-const SHEET_CHROME = 200;
-
-/** Height of the open keyboard, 0 when it's closed. */
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardWillShow', (e) => setHeight(e.endCoordinates.height));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setHeight(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return height;
-}
-
-/**
- * Pick the recipe for one meal; ones already in the week say on which day. The search looks past
- * the meal and the chosen source: through the whole library first, then all of Discover.
- */
-function ChooseSheet({
-  cell,
-  items,
-  recipes,
-  collections,
-  current,
-  usedOn,
-  onPick,
-  onClose,
-}: {
-  cell: { day: string; slot: PlanSlot } | null;
-  items: Item[];
-  recipes: Recipe[];
-  collections: Collection[];
-  current: string | undefined;
-  usedOn: (key: string) => string[];
-  onPick: (item: Item) => void;
-  onClose: () => void;
-}) {
-  // Keep the last meal on screen while the sheet slides away.
-  const [shown, setShown] = useState({ cell, items });
-  const [query, setQuery] = useState('');
-  const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const search = (text: string) => {
-    setQuery(text);
-    listRef.current?.scrollTo({ y: 0, animated: false });
-  };
-  if (cell && (cell !== shown.cell || items !== shown.items)) {
-    if (cell !== shown.cell) setQuery('');
-    setShown({ cell, items });
-  }
-
-  const q = query.trim();
-  // Discover is asked once the typing pauses; the library answers at once.
-  const [asked, setAsked] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setAsked(q), q ? 300 : 0);
-    return () => clearTimeout(timer);
-  }, [q]);
-  const remote = useRemote(
-    async () => ({ q: asked, items: asked ? (await fetchList({ q: asked, limit: 100 })).items.map(fromDiscover) : [] }),
-    [asked],
-  );
-  const found = useMemo(() => {
-    const own = searchText(recipes, collections, q).map(fromLibrary);
-    const urls = new Set(recipes.map((r) => r.source.url));
-    const words = norm(q).split(' ').filter(Boolean);
-    const inTitle = (i: Item) => words.filter((w) => norm(i.title).includes(w)).length;
-    // Like the library: matches in the title first, then the most popular.
-    const others = (remote.data?.q === q ? remote.data.items : [])
-      .filter((i) => !urls.has(i.url))
-      .sort((a, b) => inTitle(b) - inTitle(a));
-    return [...own, ...others];
-  }, [recipes, collections, q, remote.data]);
-  const list = q ? found : shown.items;
-  const answered = asked === q && remote.data?.q === q;
-  const failed = !!q && !answered && asked === q && !!remote.error;
-
-  const keyboard = useKeyboardHeight();
-  const insets = useSafeAreaInsets();
-  const room = useWindowDimensions().height - insets.top - keyboard - SHEET_CHROME;
-  const listHeight = Math.max(140, Math.min(LIST_HEIGHT, room));
-  return (
-    <Sheet visible={cell !== null} onClose={onClose} label="Choose a recipe">
-      {shown.cell && (
-        <Display size={24}>
-          {longDow(parseDay(shown.cell.day))} <Italic>{SLOT_LABEL[shown.cell.slot].toLowerCase()}</Italic>
-        </Display>
-      )}
-      <View style={styles.search}>
-        <Search size={16} />
-        <TextInput
-          value={query}
-          onChangeText={search}
-          placeholder="Search all recipes"
-          placeholderTextColor={color.muted}
-          accessibilityLabel="Search all recipes"
-          style={styles.searchInput}
-          autoCorrect={false}
-          returnKeyType="search"
-          maxLength={100}
-        />
-        {!!query && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Clear search"
-            hitSlop={12}
-            onPress={() => search('')}
-          >
-            <Close size={12} color={color.muted} />
-          </Pressable>
-        )}
-      </View>
-      {/* A steady height while searching, so the sheet doesn't jump with every letter. */}
-      <ScrollView
-        ref={listRef}
-        style={q ? { height: listHeight } : { maxHeight: listHeight }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {list.map((i) => {
-          const used = i.key === current ? [] : usedOn(i.key);
-          return (
-            <Pressable
-              key={i.key}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: i.key === current }}
-              onPress={() => onPick(i)}
-              style={styles.pickRow}
-            >
-              <RecipeArt imageUri={i.imageUri} tone={i.tone} style={styles.thumbSmall} />
-              <View style={{ flex: 1, gap: 1 }}>
-                <Text style={styles.title} numberOfLines={1}>
-                  {i.title}
-                </Text>
-                <Text style={type.small} numberOfLines={1}>
-                  {[i.recipe ? 'In your library' : 'Discover', i.meta, used.length ? `also on ${used.join(', ')}` : '']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              </View>
-              {i.key === current && <Check size={16} />}
-            </Pressable>
-          );
-        })}
-        {failed ? (
-          <Text style={styles.note}>
-            {remote.error}{' '}
-            <Text accessibilityRole="button" style={type.link} onPress={remote.reload}>
-              Try again
-            </Text>
-          </Text>
-        ) : q && !answered ? (
-          <Text style={styles.note}>Searching Discover…</Text>
-        ) : (
-          list.length === 0 && (
-            <Text style={styles.note}>
-              {q
-                ? 'No recipe matches that.'
-                : 'No recipes for this meal here. Search all recipes, or try another source under “Recipes from”.'}
-            </Text>
-          )
-        )}
-      </ScrollView>
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  body: { paddingHorizontal: space.gutter, paddingTop: 16, gap: 18 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  pill: {
-    height: 40,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: color.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
   pillText: { fontFamily: font.medium, fontSize: 13, color: color.ink },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dayToggles: { flexDirection: 'row', gap: 6 },
-  dayToggle: {
-    flex: 1,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: color.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayToggleOn: { backgroundColor: color.tonal, borderColor: color.tonal },
-  dayToggleText: { fontFamily: font.medium, fontSize: 12, color: color.ink },
   sourceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -752,7 +461,6 @@ const styles = StyleSheet.create({
   slot: { fontFamily: font.medium, fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', color: color.muted },
   title: { fontFamily: font.display, fontSize: 16, lineHeight: 20, color: color.ink },
   thumb: { width: 56, height: 56, borderRadius: 28, overflow: 'hidden' },
-  thumbSmall: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden' },
   round: {
     width: 36,
     height: 36,
@@ -774,18 +482,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  footer: { paddingHorizontal: space.gutter, paddingTop: 10, gap: 8, borderTopWidth: 1, borderTopColor: color.line },
-  search: {
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: color.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-  },
-  searchInput: { flex: 1, fontFamily: font.body, fontSize: 15, color: color.ink },
-  note: { ...type.small, fontSize: 14, lineHeight: 20, paddingVertical: 12 },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',

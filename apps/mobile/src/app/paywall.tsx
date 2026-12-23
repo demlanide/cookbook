@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
 import { GoogleButton } from '@/components/google-button';
-import { SystemButton } from '@/components/system-button';
 import { Check } from '@/components/icons';
+import { BarGlass } from '@/components/modal';
 import { Display, Italic, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { getSettings } from '@/db/settings';
 import { useDbQuery } from '@/db/use-db-query';
@@ -30,6 +30,7 @@ export default function PaywallScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const settings = useDbQuery(getSettings, []);
+  const [scrolled, setScrolled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [choice, setChoice] = useState<BillingPlan>('year');
   const yearly = choice === 'year';
@@ -129,6 +130,8 @@ export default function PaywallScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
+        onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 12)}
+        scrollEventThrottle={32}
         contentContainerStyle={{
           paddingTop: 8,
           paddingHorizontal: 24,
@@ -209,9 +212,8 @@ export default function PaywallScreen() {
         )}
         {inline && footer}
       </ScrollView>
-      <View style={styles.close}>
-        <SystemButton kind="close" label="Close" onPress={() => router.back()} />
-      </View>
+      {/* Only once there is something to go under it: at rest the arches reach the corner. */}
+      {scrolled && <BarGlass />}
       {!inline && footer}
     </View>
   );
@@ -268,8 +270,6 @@ const styles = StyleSheet.create({
   },
   radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.mark },
   screen: { flex: 1, backgroundColor: color.bg },
-  // Measured from the scroll's padded content: level with the title, off the right edge.
-  close: { position: 'absolute', top: 12, right: 14 },
   art: { position: 'absolute', top: 32, right: -54, flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
   arch: { borderTopLeftRadius: 45, borderTopRightRadius: 45, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
   perk: {

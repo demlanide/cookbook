@@ -1,0 +1,259 @@
+import { router, Stack } from 'expo-router';
+import { type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { EdgeGlass, Glass, HAS_GLASS } from '@/components/glass';
+import { Close, Search } from '@/components/icons';
+import { CircleButton } from '@/components/ui';
+import { color, font, space, type } from '@/theme';
+
+/**
+ * The frame every modal shares. The bar is the system's own, with nothing behind it: its buttons are
+ * pinned Liquid Glass and what's scrolled goes under them the way it does in Apple's sheets. The same
+ * at the bottom: buttons sit on glass that the content runs beneath.
+ */
+
+type Options = Exclude<ComponentProps<typeof Stack.Screen>['options'], ((...args: never[]) => unknown) | undefined>;
+
+const ios = Platform.OS === 'ios';
+
+/** The glass behind the bar. */
+const BAR_HEIGHT = 64;
+/** Where a modal's scroll is at its top: that far above zero, under the bar. On Android the bar is outside it. */
+export const SCROLL_TOP = ios ? -70 : 0;
+
+/** Closes a modal; opened straight from a link there is nothing behind it but the tabs. */
+export const closeModal = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+export type BarButton = {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  /** Drawn as a symbol on iOS instead of the words. */
+  symbol?: 'xmark' | 'checkmark' | 'square.and.pencil';
+  /** The one thing the modal is for, such as Save. */
+  main?: boolean;
+};
+
+const item = (b: BarButton) => ({
+  type: 'button' as const,
+  label: b.label,
+  accessibilityLabel: b.label,
+  onPress: b.onPress,
+  disabled: b.disabled,
+  tintColor: color.ink,
+  labelStyle: { fontFamily: font.medium, fontSize: 15, color: color.ink },
+  ...(b.symbol ? { icon: { type: 'sfSymbol' as const, name: b.symbol } } : {}),
+  ...(b.main ? { variant: 'prominent' as const } : {}),
+  // Each on its own piece of glass, as separate things to do.
+  sharesBackground: false,
+});
+
+function PlainButton({ b }: { b: BarButton }) {
+  if (b.symbol === 'xmark')
+    return (
+      <CircleButton onPress={b.onPress} accessibilityLabel={b.label} style={{ width: 40, height: 40 }}>
+        <Close size={14} />
+      </CircleButton>
+    );
+  return (
+    <Pressable accessibilityRole="button" disabled={b.disabled} hitSlop={10} onPress={b.onPress}>
+      <Text style={[type.bodyMedium, b.main && { fontFamily: font.semibold }, b.disabled && { opacity: 0.4 }]}>
+        {b.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+type Bar = {
+  /** Small, in the middle. */
+  title?: string;
+  /** Large, on the left, for modals whose name should stay in sight. */
+  heading?: ReactNode;
+  left?: BarButton[];
+  /** From the corner inwards. The cross unless given. */
+  right?: BarButton[];
+};
+
+function barOptions({ title = '', heading, left = [], right = [cross()] }: Bar): Options {
+  if (ios)
+    return {
+      title,
+      unstable_headerLeftItems: () => [
+        ...(heading ? [{ type: 'custom' as const, element: <>{heading}</>, hidesSharedBackground: true }] : []),
+        ...left.map(item),
+      ],
+      unstable_headerRightItems: () => right.map(item),
+    };
+  const row = (buttons: BarButton[]) => (
+    <View style={styles.row}>
+      {buttons.map((b) => (
+        <PlainButton key={b.label} b={b} />
+      ))}
+    </View>
+  );
+  return {
+    title,
+    headerLeft: heading || left.length ? () => heading ?? row(left) : undefined,
+    headerRight: () => row([...right].reverse()),
+  };
+}
+
+export const cross = (onPress: () => void = closeModal, label = 'Close'): BarButton => ({
+  label,
+  onPress,
+  symbol: 'xmark',
+});
+
+/** What every modal route is presented with. */
+export const modalScreen: Options = {
+  presentation: 'modal',
+  headerShown: true,
+  headerBackVisible: false,
+  headerShadowVisible: false,
+  headerTitleAlign: 'center',
+  headerTitleStyle: { fontFamily: font.medium, fontSize: 15, color: color.muted },
+  // ModalScroll puts the glass there itself: iOS doesn't add its own under a bar made this way.
+  scrollEdgeEffects: { top: 'hidden' },
+  ...(ios ? { headerTransparent: true } : { headerStyle: { backgroundColor: color.bg } }),
+  // Before Liquid Glass the bar is the frosted one iOS had then.
+  ...(ios && !HAS_GLASS ? { headerBlurEffect: 'systemChromeMaterialLight' as const } : {}),
+  ...barOptions({}),
+};
+
+/** Changes the bar of the modal it is rendered in. Without it there is only the cross. */
+export function ModalBar(bar: Bar) {
+  return <Stack.Screen options={barOptions(bar)} />;
+}
+
+/** What the scroll goes under at the top. */
+export const BarGlass = () => (ios && HAS_GLASS ? <EdgeGlass style={styles.barGlass} /> : null);
+
+/** A modal's scroll: it starts below the bar and goes under it, behind glass. Must be the first thing in the screen. */
+export function ModalScroll({
+  under = 0,
+  contentContainerStyle,
+  ...rest
+}: ComponentProps<typeof ScrollView> & {
+  ref?: Ref<ComponentRef<typeof ScrollView>>;
+  /** Height of what floats over its end. */
+  under?: number;
+}) {
+  return (
+    <>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        // Lets scrollTo reach SCROLL_TOP, which is above zero.
+        scrollToOverflowEnabled
+        keyboardShouldPersistTaps="handled"
+        {...rest}
+        contentContainerStyle={[styles.body, contentContainerStyle, { paddingBottom: under + 24 }]}
+      />
+      <BarGlass />
+    </>
+  );
+}
+
+/** The modal's buttons at the bottom, over the scroll. `onHeight` is for the scroll's `under`. */
+export function ModalFooter({ children, onHeight }: { children: ReactNode; onHeight: (height: number) => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
+      style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}
+    >
+      <EdgeGlass style={StyleSheet.absoluteFill} />
+      {children}
+    </View>
+  );
+}
+
+/** Height of the field in a dock. */
+const FIELD = 52;
+
+/**
+ * A floating field at the bottom, as on the tabs: glass from the edge of the screen to its middle,
+ * the scroll beneath, and on top of the keyboard while typing.
+ */
+export function ModalDock({
+  keyboard,
+  onHeight,
+  children,
+}: {
+  keyboard: number;
+  onHeight: (height: number) => void;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const bottom = keyboard ? keyboard + 8 : Math.max(insets.bottom - 6, 12);
+  return (
+    <View
+      pointerEvents="box-none"
+      onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}
+      style={[styles.dock, { paddingBottom: bottom }]}
+    >
+      <EdgeGlass style={[styles.dockGlass, { height: bottom + FIELD / 2 }]} />
+      {children}
+    </View>
+  );
+}
+
+export function DockSearch({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <Glass style={styles.field}>
+      <View style={styles.fieldRow}>
+        <Search size={18} />
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor={color.muted}
+          accessibilityLabel={placeholder}
+          style={styles.input}
+          autoCorrect={false}
+          returnKeyType="search"
+          maxLength={100}
+        />
+        {!!value && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            hitSlop={12}
+            onPress={() => onChange('')}
+          >
+            <Close size={12} color={color.muted} />
+          </Pressable>
+        )}
+      </View>
+    </Glass>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  body: { paddingHorizontal: space.gutter, paddingTop: 4, gap: 18 },
+  barGlass: { position: 'absolute', top: 0, left: 0, right: 0, height: BAR_HEIGHT },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: space.gutter,
+    paddingTop: 12,
+    gap: 10,
+  },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, gap: 10 },
+  dockGlass: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  field: { borderRadius: FIELD / 2 },
+  fieldRow: { height: FIELD, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
+  input: { flex: 1, height: FIELD, fontFamily: font.body, fontSize: 16, color: color.ink },
+});

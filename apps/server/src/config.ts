@@ -8,6 +8,8 @@ export const config = {
   port: Number(process.env.PORT ?? 8787),
   /** Cheapest current Claude model; recipe extraction is a simple, well-specified task. */
   extractModel: process.env.DS_EXTRACT_MODEL ?? 'claude-haiku-5-5',
+  /** How we introduce ourselves to Open Food Facts, which asks for an app name and a contact. */
+  productsUserAgent: process.env.DS_PRODUCTS_USER_AGENT || 'recipe-app/1.0',
   whisperModel: process.env.DS_WHISPER_MODEL ?? path.join(root, 'models', 'ggml-base.bin'),
   /** Longer videos are rarely single recipes and cost more to read. */
   maxVideoSeconds: Number(process.env.DS_MAX_VIDEO_SECONDS ?? 600),

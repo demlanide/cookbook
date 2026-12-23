@@ -7,9 +7,10 @@ import { bodyLimit } from 'hono/body-limit';
 import { logger } from 'hono/logger';
 import { z } from 'zod';
 
-import { Ingredient, Step, type ImportResponse } from '@dinnershelf/shared';
+import { Ingredient, Step, productCode, type ImportResponse } from '@dinnershelf/shared';
 
 import { askAssistant, isFree, type AssistantInput } from './assistant';
+import { findProduct } from './barcode';
 import { userForToken, type AppleIdentity, type GoogleIdentity } from './auth';
 import { openDb, type Db } from './db';
 import { estimateFood, type FoodInput } from './food';
@@ -47,6 +48,8 @@ const FoodBody = z.object({
   images: z.array(z.string().min(100).max(4_000_000)).max(3).default([]),
 });
 const FOOD_DAILY_LIMIT = 150;
+/** Looking up packs is free, but not a way to copy the database through us. */
+const BARCODE_DAILY_LIMIT = 300;
 const AssistantBody = z.object({
   text: z.string().max(2000).default(''),
   images: z.array(z.string().min(100).max(4_000_000)).max(2).default([]),
@@ -97,6 +100,7 @@ export type AppDeps = {
   estimateNutrition?: (input: NutritionInput) => ReturnType<typeof estimateNutrition>;
   swapIngredients?: (input: SwapInput) => Promise<SwapResult>;
   estimateFood?: typeof estimateFood;
+  findProduct?: (code: string) => ReturnType<typeof findProduct>;
   askAssistant?: typeof askAssistant;
   avatarDeps?: AvatarDeps;
   /** Downloads covers to keep; tests pass a fake. */
@@ -317,11 +321,11 @@ export function createApp(deps: AppDeps = {}) {
    */
   const foodCalls = new Map<string, { day: string; count: number }>();
   /** Counts a call against the day's cap; false when the cap is reached. */
-  const underDailyCap = (subject: string) => {
+  const underDailyCap = (subject: string, limit = FOOD_DAILY_LIMIT) => {
     const day = new Date().toISOString().slice(0, 10);
     const used = foodCalls.get(subject);
     const count = used?.day === day ? used.count : 0;
-    if (count >= FOOD_DAILY_LIMIT) return false;
+    if (count >= limit) return false;
     foodCalls.set(subject, { day, count: count + 1 });
     return true;
   };
@@ -342,6 +346,19 @@ export function createApp(deps: AppDeps = {}) {
     } catch (err) {
       console.error('food estimate failed', err instanceof Error ? err.message : err);
       return c.json({ ok: false, error: 'failed', message: 'Something went wrong' }, 502);
+    }
+  });
+
+  /** What's in a pack, by its barcode. No AI, so it's free and leaves the month's uses alone. */
+  app.get('/food/barcode/:code', async (c) => {
+    const code = productCode(c.req.param('code'));
+    if (!code) return c.json({ ok: false, error: 'invalid' });
+    if (!underDailyCap(`barcode:${quota(c).subject}`, BARCODE_DAILY_LIMIT)) return c.json({ ok: false, error: 'limit' });
+    try {
+      return c.json(await (deps.findProduct ?? findProduct)(code));
+    } catch (err) {
+      console.error('barcode lookup failed', err instanceof Error ? err.message : err);
+      return c.json({ ok: false, error: 'failed' }, 502);
     }
   });
 

@@ -24,7 +24,7 @@ import {
   Plus,
   Search,
 } from '@/components/icons';
-import { TopFade } from '@/components/page-bar';
+import { TopFade } from '@/components/top-fade';
 import { QuickLog } from '@/components/quick-log';
 import { addManualItem } from '@/db/groceries';
 import { listCollections, listRecipes } from '@/db/repo';

@@ -5,17 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '@/components/glass';
 import { SystemButton } from '@/components/system-button';
+import { TopFade } from '@/components/top-fade';
 import { color, font } from '@/theme';
 
 const BUTTONS = 48;
 /** Where a page's content starts, below the safe area, to clear the bar's buttons. */
 export const PAGE_BAR = BUTTONS + 20;
-
-/** White behind the clock and the battery, melting into the page, so what's scrolled never runs through them. */
-export function TopFade({ below = 14 }: { below?: number }) {
-  const { top } = useSafeAreaInsets();
-  return <View pointerEvents="none" style={[styles.fade, { height: top + below }]} />;
-}
 
 /**
  * The top of every page opened over the tabs: the system's back button, pinned, with the page
@@ -73,14 +68,6 @@ export function PagePill({
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
-  fade: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundImage:
-      'linear-gradient(to bottom, #FFFFFF 0%, #FFFFFF 55%, rgba(255,255,255,0.86) 70%, rgba(255,255,255,0.4) 87%, rgba(255,255,255,0) 100%)',
-  },
   row: {
     height: BUTTONS,
     paddingHorizontal: 16,

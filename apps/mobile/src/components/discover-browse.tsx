@@ -18,7 +18,8 @@ import {
 import { DiscoverArt, Grid } from '@/components/discover-cards';
 import { Glass } from '@/components/glass';
 import { ChevronRight, Close, Search } from '@/components/icons';
-import { PAGE_BAR, PageBar, PagePill, TopFade } from '@/components/page-bar';
+import { PAGE_BAR, PageBar, PagePill } from '@/components/page-bar';
+import { TopFade } from '@/components/top-fade';
 import { Display, Eyebrow, Italic, SecondaryButton, Segmented } from '@/components/ui';
 import { fetchIngredients, fetchList, useRemote } from '@/lib/discover';
 import { plural } from '@/lib/format';

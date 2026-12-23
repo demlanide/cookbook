@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { AndroidShareIntake } from '@/components/android-share-intake';
-import { BesideStrip } from '@/components/beside-strip';
+import { BesideStrip, Measured } from '@/components/beside-strip';
 import { ShareBridge } from '@/components/share-bridge';
 import { ImportRunner } from '@/components/import-runner';
 import { PurchaseRunner } from '@/components/purchase-runner';
@@ -51,6 +51,9 @@ function BackgroundWork() {
 /** Opened from a widget or a link, a sheet still has the tabs behind it. */
 export const unstable_settings = { anchor: '(tabs)' };
 
+/** Pages that open over the whole app, as full-screen modals. */
+const FULL_SCREEN = ['recipe/[id]/cook', 'recipe/[id]/done', 'premium'];
+
 export default function RootLayout() {
   const [loaded, error] = useFonts(fonts);
 
@@ -68,10 +71,12 @@ export default function RootLayout() {
       {Platform.OS === 'android' && <AndroidShareIntake />}
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}
-        // A sheet measures its own sides.
-        screenLayout={({ route, children }) =>
-          route.name === '(sheet)' ? children : <BesideStrip>{children}</BesideStrip>
-        }
+        screenLayout={({ route, children }) => {
+          // The sheet's own layout sees to both.
+          if (route.name === '(sheet)') return children;
+          const page = <BesideStrip>{children}</BesideStrip>;
+          return FULL_SCREEN.includes(route.name) ? <Measured>{page}</Measured> : page;
+        }}
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(sheet)" options={{ presentation: 'modal' }} />

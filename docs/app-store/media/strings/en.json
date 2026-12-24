@@ -1,15 +1,96 @@
 {
   "shots": [
-    ["Recipe saver + calorie counter *in one app*", "Recipes from TikTok and Instagram videos, calories from a photo"],
-    ["Turn a cooking video *into a recipe*", "Share it from TikTok or Instagram, AI writes out the ingredients and steps"],
-    ["Snap your plate, *AI counts the calories*", "Protein, carbs and fat too. Or just type what you ate"],
-    ["Two apps in one, *one subscription*", "No need to pay twice"],
-    ["Ingredients on the left, *steps on the right*", "A recipe opens like a cookbook"],
-    ["One step at a time, *timers included*", "Big text you can read from the stove"],
-    ["Plan the week *in one tap*", "Breakfasts, lunches and dinners from your own recipes"],
-    ["One shopping list *for all your recipes*", "Sorted by aisle, amounts added up"],
-    ["Cook with *what you have*", "Tap your ingredients, see what you can make"],
-    ["Folded in the store, *open in the kitchen*", "Your recipes move from one screen to the other"]
+    [
+      "Recipe saver + calorie counter *in one app*",
+      "Recipes from TikTok and Instagram videos, calories from a photo"
+    ],
+    [
+      "Turn a cooking video *into a recipe*",
+      "Share it from TikTok or Instagram, AI writes out the ingredients and steps"
+    ],
+    [
+      "Snap your plate, *AI counts the calories*",
+      "Protein, carbs and fat too. Or just type what you ate"
+    ],
+    [
+      "Two apps in one, *one subscription*",
+      "No need to pay twice"
+    ],
+    [
+      "Ingredients on the left, *steps on the right*",
+      "A recipe opens like a cookbook"
+    ],
+    [
+      "One step at a time, *timers included*",
+      "Big text you can read from the stove"
+    ],
+    [
+      "Plan the week *in one tap*",
+      "Breakfasts, lunches and dinners from your own recipes"
+    ],
+    [
+      "One shopping list *for all your recipes*",
+      "Sorted by aisle, amounts added up"
+    ],
+    [
+      "Cook with *what you have*",
+      "Tap your ingredients, see what you can make"
+    ],
+    [
+      "Folded in the store, *open in the kitchen*",
+      "Your recipes move from one screen to the other"
+    ]
   ],
-  "tags": ["Recipe saver", "Calorie counter"]
+  "tags": [
+    "Recipe saver",
+    "Calorie counter"
+  ],
+  "motion": {
+    "saved": "saved videos",
+    "cooked": "cooked",
+    "video": [
+      "Video in,",
+      "recipe out"
+    ],
+    "plate": [
+      "Plate in,",
+      "calories out"
+    ],
+    "ings": [
+      "Firm tofu",
+      "Gochujang",
+      "Honey",
+      "Jasmine rice",
+      "Edamame",
+      "Cucumber"
+    ],
+    "amounts": [
+      "14 oz",
+      "2 tbsp",
+      "1 tbsp",
+      "1 cup",
+      "1 cup",
+      "1"
+    ],
+    "foods": [
+      "Soft-boiled eggs",
+      "Kale salad",
+      "Watermelon radish",
+      "Olive oil"
+    ],
+    "two": [
+      "Two apps in one.",
+      "One subscription."
+    ],
+    "beats": [
+      "Plan.",
+      "Shop.",
+      "Cook."
+    ],
+    "end": [
+      "Save it.",
+      "Cook it.",
+      "Count it."
+    ]
+  }
 }

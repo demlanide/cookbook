@@ -9,7 +9,7 @@ const FACES: [string, string, string, number][] = [
   ['Jost', 'Jost_400Regular', 'normal', 400],
   ['Jost', 'Jost_500Medium', 'normal', 500],
 ];
-const ready = Promise.all(
+export const ready = Promise.all(
   FACES.map(async ([family, file, style, weight]) => {
     const face = new FontFace(family, `url(${staticFile(`fonts/${file}.ttf`)})`, { style, weight: String(weight) });
     document.fonts.add(await face.load());

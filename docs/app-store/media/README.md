@@ -11,3 +11,5 @@ Ten pictures (2853 × 2007) and one video (1920 × 886) per language, in `../duo
 
 The words are in `strings/<language>.json`: `shots` are the headlines (*italic half*) and the lines under them, `app` the
 demo recipes.
+
+The video is motion design (`remotion/src/Motion.tsx`): its words are `motion` in `strings/<lang>.json`, its screens the same captures as the pictures plus two moments of the filmed tour.

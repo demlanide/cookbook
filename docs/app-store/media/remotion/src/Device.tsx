@@ -30,3 +30,20 @@ export const Device: React.FC<{ src?: string; open?: boolean; width: number; sty
     </div>
   );
 };
+
+/** An ordinary iPhone with its island, around a capture of its screen. */
+export const Phone: React.FC<{ src?: string; width: number; style?: React.CSSProperties; children?: React.ReactNode }> = ({ src, width, style, children }) => {
+  const rim = width * 0.026;
+  const inner = width - rim * 2;
+  const height = (inner * 2622) / 1206;
+  const r = inner * 0.152;
+  return (
+    <div style={{ position: 'absolute', width, height: height + rim * 2, borderRadius: r + rim, background: '#0b0b0c', boxShadow: `${SHADOW}, inset 0 0 0 ${width * 0.004}px #8d8780, inset 0 0 0 ${width * 0.008}px #2a2826`, ...style }}>
+      <div style={{ position: 'absolute', left: rim, top: rim, width: inner, height, borderRadius: r, overflow: 'hidden', background: '#fff' }}>
+        {src && <Img src={src} style={{ width: '100%', height: '100%', display: 'block' }} />}
+        {children}
+        <div style={{ position: 'absolute', left: '38.2%', top: '1.6%', width: '23.6%', height: '4.15%', borderRadius: 999, background: '#000' }} />
+      </div>
+    </div>
+  );
+};

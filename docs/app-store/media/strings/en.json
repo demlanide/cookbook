@@ -92,5 +92,15 @@
       "Cook it.",
       "Count it."
     ]
+  },
+  "iphone": {
+    "5": [
+      "No life story, *just the recipe*",
+      "Ingredients, steps and nutrition in one place"
+    ],
+    "10": [
+      "All your recipes *on one shelf*",
+      "From TikTok, Instagram, YouTube and any site"
+    ]
   }
 }

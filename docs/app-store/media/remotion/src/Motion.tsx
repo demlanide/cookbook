@@ -7,15 +7,15 @@ export type MotionWords = {
   saved: string; cooked: string; video: string[]; plate: string[]; ings: string[]; amounts: string[]; foods: string[];
   two: string[]; beats: string[]; end: string[];
 };
-type P = { lang: string; m: MotionWords; tags: string[]; kcal: string; start: number };
+export type P = { lang: string; m: MotionWords; tags: string[]; kcal: string; start: number };
 
 export const FPS = 30;
 const W = 1920;
 const H = 886;
-const TAN = '#DDB597';
+export const TAN = '#DDB597';
 // Length of each scene; the next one wipes over its last frames.
 const T = { hook: 62, video: 124, plate: 98, merge: 98, beat: 44, end: 92 };
-const OVER = 10;
+export const OVER = 10;
 const at = {
   hook: 0,
   video: T.hook,
@@ -26,18 +26,18 @@ const at = {
 };
 export const MOTION_FRAMES = at.end + T.end;
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const OUT = Easing.bezier(0.16, 1, 0.3, 1);
-const IN = Easing.bezier(0.7, 0, 0.84, 0);
-const INOUT = Easing.bezier(0.83, 0, 0.17, 1);
-const go = (f: number, a: number, b: number, from: number, to: number, easing = OUT) => interpolate(f, [a, b], [from, to], { ...clamp, easing });
-const pop = (f: number, delay: number, damping = 13, stiffness = 210) => spring({ frame: f - delay, fps: FPS, config: { damping, stiffness, mass: 0.7 } });
-const cap = (lang: string, name: string) => staticFile(`cap/${lang}/${name}.png`);
-const photo = (name: string) => staticFile(`img/${name}.jpg`);
-const cover: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' };
+export const IN = Easing.bezier(0.7, 0, 0.84, 0);
+export const INOUT = Easing.bezier(0.83, 0, 0.17, 1);
+export const go = (f: number, a: number, b: number, from: number, to: number, easing = OUT) => interpolate(f, [a, b], [from, to], { ...clamp, easing });
+export const pop = (f: number, delay: number, damping = 13, stiffness = 210) => spring({ frame: f - delay, fps: FPS, config: { damping, stiffness, mass: 0.7 } });
+export const cap = (lang: string, name: string) => staticFile(`cap/${lang}/${name}.png`);
+export const photo = (name: string) => staticFile(`img/${name}.jpg`);
+export const cover: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' };
 
 /** One line, as large as fits, its words thrown up one after another from behind an edge. */
-const Line: React.FC<{ lang: string; text: string; size: number; width: number; delay?: number; color: string; italic?: boolean; step?: number; align?: 'left' | 'center' }> = ({
+export const Line: React.FC<{ lang: string; text: string; size: number; width: number; delay?: number; color: string; italic?: boolean; step?: number; align?: 'left' | 'center' }> = ({
   lang, text, size, width, delay = 0, color, italic, step = 3, align = 'left',
 }) => {
   const f = useCurrentFrame();
@@ -68,7 +68,7 @@ const Line: React.FC<{ lang: string; text: string; size: number; width: number; 
   );
 };
 
-const Chip: React.FC<{ lang: string; a: string; b?: string; size?: number; bg?: string; style?: React.CSSProperties }> = ({ lang, a, b, size = 34, bg = C.white, style }) => (
+export const Chip: React.FC<{ lang: string; a: string; b?: string; size?: number; bg?: string; style?: React.CSSProperties }> = ({ lang, a, b, size = 34, bg = C.white, style }) => (
   <div style={{ position: 'absolute', display: 'flex', gap: size * 0.45, background: bg, color: C.ink, borderRadius: 99, padding: `${size * 0.42}px ${size * 0.8}px`, fontFamily: sans(lang), fontWeight: 500, fontSize: size, whiteSpace: 'nowrap', boxShadow: '0 16px 36px rgba(30,14,6,.28)', ...style }}>
     <span>{a}</span>
     {b && <span style={{ color: C.clay }}>{b}</span>}
@@ -76,7 +76,7 @@ const Chip: React.FC<{ lang: string; a: string; b?: string; size?: number; bg?: 
 );
 
 /** A video in a feed. */
-const Clip: React.FC<{ src: string; w: number; h: number; played: number; style?: React.CSSProperties; children?: React.ReactNode }> = ({ src, w, h, played, style, children }) => (
+export const Clip: React.FC<{ src: string; w: number; h: number; played: number; style?: React.CSSProperties; children?: React.ReactNode }> = ({ src, w, h, played, style, children }) => (
   <div style={{ position: 'absolute', width: w, height: h, borderRadius: w * 0.09, overflow: 'hidden', background: '#444', boxShadow: '0 40px 80px rgba(20,8,2,.38)', ...style }}>
     <Img src={photo(src)} style={cover} />
     <div style={{ ...cover, background: 'linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,0) 35%, rgba(0,0,0,0) 62%, rgba(0,0,0,.5))' }} />
@@ -123,7 +123,7 @@ const Fold: React.FC<{ w: number; inner: React.ReactNode; outer: string; open: n
 const Screen: React.FC<{ src: string }> = ({ src }) => <Img src={src} style={{ width: '100%', height: '100%', display: 'block' }} />;
 
 /** How a scene comes over the one before it. */
-const Wipe: React.FC<{ kind: 'circle' | 'up' | 'left' | 'cut'; x?: number; y?: number; bg: string; children: React.ReactNode }> = ({ kind, x = 50, y = 50, bg, children }) => {
+export const Wipe: React.FC<{ kind: 'circle' | 'up' | 'left' | 'cut'; x?: number; y?: number; bg: string; children: React.ReactNode }> = ({ kind, x = 50, y = 50, bg, children }) => {
   const f = useCurrentFrame();
   const p = go(f, 0, OVER, 0, 1, INOUT);
   const clip =
@@ -137,7 +137,7 @@ const Wipe: React.FC<{ kind: 'circle' | 'up' | 'left' | 'cut'; x?: number; y?: n
   );
 };
 
-const FEED = ['ramen', 'pancakes', 'buddha', 'penne', 'eggs', 'cake', 'beef', 'quinoa', 'soup', 'salmon'];
+export const FEED = ['ramen', 'pancakes', 'buddha', 'penne', 'eggs', 'cake', 'beef', 'quinoa', 'soup', 'salmon'];
 
 const Hook: React.FC<P> = ({ lang, m }) => {
   const f = useCurrentFrame();

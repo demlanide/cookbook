@@ -1,4 +1,4 @@
-# Store pictures and App Preview for iPhone Duo
+# Store pictures and App Previews
 
 Ten pictures (2853 × 2007) and one video (1920 × 886) per language, in `../duo/<language>/`.
 
@@ -13,3 +13,9 @@ The words are in `strings/<language>.json`: `shots` are the headlines (*italic h
 demo recipes.
 
 The video is motion design (`remotion/src/Motion.tsx`): its words are `motion` in `strings/<lang>.json`, its screens the same captures as the pictures plus two moments of the filmed tour.
+
+## An ordinary iPhone
+
+The same with `KIND=iphone render.sh …`: pictures 1206 × 2622 and a video 886 × 1920, in `../iphone/<language>/`
+(`remotion/src/PhoneShot.tsx`, `PhoneMotion.tsx`). A simulator of an iPhone 18 Pro, display 0 for `capture.sh` and `film.sh`,
+stills `library recipe penne quick meals cook plan groceries have`. `iphone` in the strings replaces the two headlines about folding.

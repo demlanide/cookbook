@@ -268,11 +268,8 @@ export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { tota
   if (query.have?.length) {
     const have = query.have;
     const matched = rows.flatMap((r) => {
-      const m = matchIngredients(
-        (JSON.parse(r.ingredients) as Ingredient[]).map((i) => i.name),
-        have,
-      );
-      return m ? [{ r, m }] : [];
+      const m = matchIngredients(JSON.parse(r.ingredients) as Ingredient[], have);
+      return m ? [{ r, m: { ...m, missing: m.missing.map((x) => x.toLowerCase()) } }] : [];
     });
     matched.sort((a, b) => byCompleteness(a.m, b.m) || score(b.r, now) - score(a.r, now));
     const offset = query.offset ?? 0;
@@ -297,7 +294,7 @@ export function listDiscover(db: Db, query: ListQuery, now = Date.now()): { tota
 /** Ingredients to offer as chips in "Use what I have": the ones Discover's recipes use most. */
 export function discoverIngredients(db: Db): string[] {
   return commonIngredients(
-    liveRows(db).map((r) => (JSON.parse(r.ingredients) as Ingredient[]).map((i) => i.name)),
+    liveRows(db).map((r) => JSON.parse(r.ingredients) as Ingredient[]),
     14,
   );
 }

@@ -8,6 +8,8 @@ import {
   type Recipe,
 } from '@dinnershelf/shared';
 
+import { inSentence, lang } from '@/i18n';
+
 export { hasIngredient, norm } from '@dinnershelf/shared';
 
 /**
@@ -42,11 +44,8 @@ export type PantryHit = PantryMatch & { recipe: Recipe };
 export function searchByIngredients(recipes: Recipe[], have: string[]): PantryHit[] {
   const hits: PantryHit[] = [];
   for (const recipe of recipes) {
-    const m = matchIngredients(
-      recipe.ingredients.map((i) => i.name),
-      have,
-    );
-    if (m) hits.push({ ...m, recipe });
+    const m = matchIngredients(recipe.ingredients, have);
+    if (m) hits.push({ ...m, missing: m.missing.map(inSentence), recipe });
   }
   return hits.sort(byCompleteness);
 }
@@ -54,7 +53,8 @@ export function searchByIngredients(recipes: Recipe[], have: string[]): PantryHi
 /** Ingredients worth offering as one-tap chips: the ones that show up most in this library. */
 export function commonIngredients(recipes: Recipe[], limit = 10): string[] {
   return common(
-    recipes.map((r) => r.ingredients.map((i) => i.name)),
+    recipes.map((r) => r.ingredients),
     limit,
+    lang === 'en',
   );
 }

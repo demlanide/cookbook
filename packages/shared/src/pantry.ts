@@ -31,8 +31,20 @@ export function ingredientCore(name: string): string {
   return norm(name.replace(/\(.*?\)/g, '').split(',')[0]);
 }
 
-export function isPantryStaple(name: string): boolean {
-  return STAPLES.has(ingredientCore(name));
+/** An ingredient as a recipe has it; `en` is its English name in a recipe written in another language. */
+export type Food = { name: string; en?: string };
+
+export function isPantryStaple(food: Food): boolean {
+  return STAPLES.has(ingredientCore(food.en ?? food.name));
+}
+
+/** To be shown: "Grüne Bohnen, geputzt (frisch)" → "Grüne Bohnen", its accents kept. */
+export function foodLabel(name: string): string {
+  return name
+    .replace(/\(.*?\)/g, '')
+    .split(/[,、，]/)[0]
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** "eggs" → "egg", "tomatoes" → "tomato", so singular and plural meet. */
@@ -55,14 +67,14 @@ export function hasIngredient(name: string, have: string): boolean {
 export type PantryMatch = { have: number; total: number; missing: string[] };
 
 /** How much of a recipe's ingredients someone has; null when none of them. Staples don't count. */
-export function matchIngredients(names: string[], have: string[]): PantryMatch | null {
-  const needed = names.filter((n) => !isPantryStaple(n));
+export function matchIngredients(foods: Food[], have: string[]): PantryMatch | null {
+  const needed = foods.filter((f) => !isPantryStaple(f));
   if (needed.length === 0 || have.length === 0) return null;
   const missing: string[] = [];
   let n = 0;
-  for (const name of needed) {
+  for (const { name } of needed) {
     if (have.some((h) => hasIngredient(name, h))) n++;
-    else missing.push(ingredientCore(name));
+    else missing.push(foodLabel(name));
   }
   return n > 0 ? { have: n, total: needed.length, missing } : null;
 }
@@ -97,14 +109,19 @@ export function chipName(name: string): string {
   return last.join(' ');
 }
 
-/** Ingredients worth offering as one-tap chips: the ones these recipes use most. */
-export function commonIngredients(recipes: string[][], limit = 10): string[] {
+/**
+ * Ingredients worth offering as one-tap chips: the ones these recipes use most.
+ * Names are only shortened in English: elsewhere "aceite de oliva" would become "de oliva".
+ */
+export function commonIngredients(recipes: Food[][], limit = 10, english = true): string[] {
   const counts = new Map<string, number>();
-  for (const names of recipes) {
+  for (const foods of recipes) {
     const seen = new Set<string>();
-    for (const name of names) {
-      const chip = chipName(name);
-      if (chip.length < 3 || STAPLES.has(chip) || seen.has(chip)) continue;
+    for (const food of foods) {
+      const chip = english && !food.en ? chipName(food.name) : foodLabel(food.name);
+      // One or two ideographs are a word; one or two letters are not.
+      if (!chip || (chip.length < 3 && /^[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(chip))) continue;
+      if (STAPLES.has(chip) || isPantryStaple(food) || seen.has(chip)) continue;
       seen.add(chip);
       counts.set(chip, (counts.get(chip) ?? 0) + 1);
     }

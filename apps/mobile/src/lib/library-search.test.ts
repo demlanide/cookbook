@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { chipName, type Collection, type Recipe } from '@dinnershelf/shared';
+
+vi.mock('@/i18n', () => ({ lang: 'en', inSentence: (s: string) => s.toLowerCase() }));
 
 import { commonIngredients, hasIngredient, searchByIngredients, searchText } from './library-search';
 
@@ -79,6 +81,20 @@ describe('use what I have', () => {
     expect(chipName('Soy sauce')).toBe('soy sauce');
     expect(chipName('Panko bread crumbs')).toBe('bread crumbs');
     expect(chipName('Red pepper flakes or aleppo pepper')).toBe('pepper flakes');
+  });
+
+  it('keeps names whole, with their accents, in a recipe written in another language', () => {
+    const es = recipe('d', 'Ensalada', [], {
+      ingredients: [
+        { name: 'Salsa de soya', en: 'Soy sauce', quantity: 1, unit: '' },
+        { name: 'Aceite de oliva', en: 'Olive oil', quantity: 1, unit: '' },
+        { name: 'Plátanos, maduros', en: 'Bananas', quantity: 1, unit: '' },
+        { name: '卵', en: 'Eggs', quantity: 1, unit: '' },
+      ],
+    });
+    expect(commonIngredients([es])).toEqual(['Salsa de soya', 'Plátanos', '卵']);
+    const [hit] = searchByIngredients([es], ['Salsa de soya']);
+    expect(hit).toMatchObject({ have: 1, total: 3, missing: ['plátanos', '卵'] });
   });
 
   it('offers the ingredients this library uses most', () => {

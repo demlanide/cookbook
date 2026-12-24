@@ -17,6 +17,7 @@ import {
   listUsers,
   maskEmail,
   planCounts,
+  setTester,
   shortId,
   type Funnel,
   type PlanName,
@@ -36,6 +37,8 @@ const PER_PAGE = 50;
 
 const parsePlan = (p: string | undefined): PlanName | 'all' =>
   p === 'free' || p === 'trial' || p === 'premium' ? p : 'all';
+/** Testers are left out unless the box is ticked. */
+const withTesters = (c: { req: { query: (k: string) => string | undefined } }) => c.req.query('testers') === '1';
 const ago = (iso: string | null) => {
   if (!iso) return '—';
   const min = Math.round((Date.now() - Date.parse(iso)) / 60_000);
@@ -95,6 +98,7 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
     email: emailFor(admin, u.email, full),
     plan: u.plan,
     promo: !!u.sub?.promo,
+    tester: !!u.tester,
     platform: u.platform ?? 'ios',
     recipes: u.recipes,
     aiUsesThisMonth: u.ai_uses,
@@ -105,12 +109,13 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
 
   // ---------- JSON (/admin/v1) ----------
   r.get('/admin/v1/analytics/funnel', (c) =>
-    c.json({ ok: true, ...funnelReport(db, parseRange(c.req.query('range'))) }),
+    c.json({ ok: true, ...funnelReport(db, parseRange(c.req.query('range')), withTesters(c)) }),
   );
   r.get('/admin/v1/users', (c) => {
     const { users, total } = listUsers(db, {
       q: c.req.query('q'),
       plan: parsePlan(c.req.query('plan')),
+      testers: withTesters(c),
       offset: Number(c.req.query('offset') ?? 0) || 0,
       limit: PER_PAGE,
     });
@@ -136,13 +141,20 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
   );
   r.get('/admin/v1/transactions', (c) => {
     const range = parseRange(c.req.query('range'));
-    return c.json({ ok: true, transactions: listTransactions(db, { from: funnelReport(db, range).from, limit: 500 }) });
+    const testers = withTesters(c);
+    const { from } = funnelReport(db, range, testers);
+    return c.json({ ok: true, transactions: listTransactions(db, { from, testers, limit: 500 }) });
   });
 
   // ---------- Pages ----------
   r.get('/admin/users/export.csv', (c) => {
     const admin = c.get('admin');
-    const { users } = listUsers(db, { q: c.req.query('q'), plan: parsePlan(c.req.query('plan')), limit: 1_000_000 });
+    const { users } = listUsers(db, {
+      q: c.req.query('q'),
+      plan: parsePlan(c.req.query('plan')),
+      testers: withTesters(c),
+      limit: 1_000_000,
+    });
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
     const lines = [
       'id,email,plan,platform,recipes,ai_uses_this_month,signed_up,last_active',
@@ -171,11 +183,12 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
     const plan = parsePlan(c.req.query('plan'));
     const q = c.req.query('q') ?? '';
     const page = Math.max(0, Number(c.req.query('page') ?? 0) || 0);
-    const f = funnelReport(db, range);
-    const counts = planCounts(db);
-    const { users, total } = listUsers(db, { q, plan, offset: page * PER_PAGE, limit: PER_PAGE });
+    const testers = withTesters(c);
+    const f = funnelReport(db, range, testers);
+    const counts = planCounts(db, testers);
+    const { users, total } = listUsers(db, { q, plan, testers, offset: page * PER_PAGE, limit: PER_PAGE });
     const link = (over: Record<string, string>) =>
-      `/admin/users?${new URLSearchParams({ range, plan, ...(q ? { q } : {}), ...over })}`;
+      `/admin/users?${new URLSearchParams({ range, plan, ...(q ? { q } : {}), ...(testers ? { testers: '1' } : {}), ...over })}`;
     return render(
       c,
       db,
@@ -191,6 +204,7 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
               <form method="get" action="/admin/users" style="display: flex; gap: 8px">
                 <input type="hidden" name="range" value={range} />
                 <input type="hidden" name="plan" value={plan} />
+                {testers ? <input type="hidden" name="testers" value="1" /> : null}
                 <input
                   class="input"
                   type="search"
@@ -208,7 +222,7 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
                   on: range === x,
                 }))}
               />
-              <a class="btn" href={`/admin/users/export.csv?plan=${plan}${q ? `&q=${encodeURIComponent(q)}` : ''}`}>
+              <a class="btn" href={`/admin/users/export.csv?plan=${plan}${q ? `&q=${encodeURIComponent(q)}` : ''}${testers ? '&testers=1' : ''}`}>
                 Export CSV
               </a>
             </>
@@ -269,6 +283,15 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
                   on: plan === p,
                 }))}
               />
+              <form method="get" action="/admin/users" style="font-size: 14px; font-weight: 400">
+                <input type="hidden" name="range" value={range} />
+                <input type="hidden" name="plan" value={plan} />
+                {q ? <input type="hidden" name="q" value={q} /> : null}
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer">
+                  <input type="checkbox" name="testers" value="1" checked={testers} onchange="this.form.submit()" />
+                  Include testers
+                </label>
+              </form>
             </span>
           }
         >
@@ -300,7 +323,7 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
                         </a>
                       </td>
                       <td>
-                        <PlanPill u={u} />
+                        <PlanPill u={u} /> {u.tester ? <span class="pill">Tester</span> : null}
                       </td>
                       <td>{u.platform === 'android' ? 'Android' : 'iOS'}</td>
                       <td class="num">{num(u.recipes)}</td>
@@ -333,7 +356,7 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
           </div>
         </Card>
         <Card title="Payments" aside="From Stripe and Apple">
-          <Payments rows={listTransactions(db, { limit: 50 })} />
+          <Payments rows={listTransactions(db, { testers, limit: 50 })} />
         </Card>
       </>,
     );
@@ -386,6 +409,10 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
                 />
               ) : null}
               <ActionButton
+                action={`/admin/users/${u.id}/${u.tester ? 'not-tester' : 'tester'}`}
+                label={u.tester ? 'Not a tester' : 'Mark as tester'}
+              />
+              <ActionButton
                 action={`/admin/users/${u.id}/delete`}
                 label="Delete account"
                 tone="danger"
@@ -409,6 +436,16 @@ export function usersRoutes({ db, stripe, dataDir }: AdminDeps) {
     const res = grant(c.get('admin'), id);
     return back(c, `/admin/users/${id}`, res.ok ? { ok: 'Premium given for a year' } : { err: res.error });
   });
+  for (const on of [true, false])
+    r.post(`/admin/users/:id/${on ? 'tester' : 'not-tester'}`, (c) => {
+      const id = c.req.param('id') ?? '';
+      const before = getUser(db, id);
+      if (!before || !setTester(db, id, on)) return back(c, '/admin/users', { err: 'No such user' });
+      audit(db, c.get('admin'), 'user.tester', { type: 'user', id }, { tester: !!before.tester }, { tester: on });
+      return back(c, `/admin/users/${id}`, {
+        ok: on ? 'Marked as a tester: hidden unless testers are included' : 'Counted as a customer again',
+      });
+    });
   r.post('/admin/users/:id/delete', async (c) => {
     const ok = await removeAccount(c.get('admin'), c.req.param('id'));
     return back(c, '/admin/users', ok ? { ok: 'Account deleted' } : { err: 'No such user' });

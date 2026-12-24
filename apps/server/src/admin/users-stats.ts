@@ -51,6 +51,7 @@ export type UserRow = {
   acquisition: string | null;
   created_at: string;
   last_active_at: string | null;
+  tester: number;
   recipes: number;
   ai_uses: number;
   plan: PlanName;
@@ -58,7 +59,7 @@ export type UserRow = {
 };
 
 const USER_SELECT = `
-  SELECT u.id, u.email, u.name, u.platform, u.acquisition, u.created_at, u.last_active_at,
+  SELECT u.id, u.email, u.name, u.platform, u.acquisition, u.created_at, u.last_active_at, u.tester,
     (SELECT count(*) FROM sync_records r WHERE r.user_id = u.id AND r.kind = 'recipes' AND r.deleted = 0) AS recipes,
     coalesce((SELECT count FROM import_usage i WHERE i.subject = 'user:' || u.id AND i.month = @month), 0) AS ai_uses,
     s.status, s.trial_end, s.current_period_end, s.cancel_at_period_end, s.promo, s.stripe_subscription_id
@@ -85,6 +86,7 @@ function toUser(r: Raw, now: Date): UserRow {
     acquisition: r.acquisition,
     created_at: r.created_at,
     last_active_at: r.last_active_at,
+    tester: r.tester,
     recipes: r.recipes,
     ai_uses: r.ai_uses,
     plan: planOf(sub, now),
@@ -92,16 +94,22 @@ function toUser(r: Raw, now: Date): UserRow {
   };
 }
 
-/** Users, newest first: search by email or id, filter by plan. */
+/** For rows with a user_id: not a tester's. Money whose account is gone still counts. */
+const NOT_TESTER = '(user_id IS NULL OR user_id NOT IN (SELECT id FROM users WHERE tester = 1))';
+
+/** Users, newest first: search by email or id, filter by plan. Testers only when asked for. */
 export function listUsers(
   db: Db,
-  opts: { q?: string; plan?: PlanName | 'all'; limit?: number; offset?: number },
+  opts: { q?: string; plan?: PlanName | 'all'; testers?: boolean; limit?: number; offset?: number },
   now = new Date(),
 ): { users: UserRow[]; total: number } {
   const q = opts.q?.trim().toLowerCase().replace(/^usr_/, '');
-  const where = q ? `WHERE lower(u.email) LIKE @like OR replace(u.id, '-', '') LIKE @prefix` : '';
+  const where = [
+    ...(q ? [`(lower(u.email) LIKE @like OR replace(u.id, '-', '') LIKE @prefix)`] : []),
+    ...(opts.testers ? [] : ['u.tester = 0']),
+  ];
   const rows = db
-    .prepare(`${USER_SELECT} ${where} ORDER BY u.created_at DESC`)
+    .prepare(`${USER_SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY u.created_at DESC`)
     .all({ month: monthKey(now), like: `%${q ?? ''}%`, prefix: `${q ?? ''}%` }) as Raw[];
   const users = rows
     .map((r) => toUser(r, now))
@@ -110,8 +118,8 @@ export function listUsers(
   return { users: users.slice(offset, offset + (opts.limit ?? 50)), total: users.length };
 }
 
-export function planCounts(db: Db, now = new Date()): Record<PlanName | 'all', number> {
-  const all = listUsers(db, { limit: 1_000_000 }, now).users;
+export function planCounts(db: Db, testers = false, now = new Date()): Record<PlanName | 'all', number> {
+  const all = listUsers(db, { testers, limit: 1_000_000 }, now).users;
   return {
     all: all.length,
     free: all.filter((u) => u.plan === 'free').length,
@@ -123,6 +131,10 @@ export function planCounts(db: Db, now = new Date()): Record<PlanName | 'all', n
 export function getUser(db: Db, id: string, now = new Date()): UserRow | null {
   const r = db.prepare(`${USER_SELECT} WHERE u.id = @id`).get({ id, month: monthKey(now) }) as Raw | undefined;
   return r ? toUser(r, now) : null;
+}
+
+export function setTester(db: Db, id: string, on: boolean): boolean {
+  return db.prepare('UPDATE users SET tester = ? WHERE id = ?').run(on ? 1 : 0, id).changes > 0;
 }
 
 export type Transaction = {
@@ -137,9 +149,13 @@ export type Transaction = {
   at: string;
 };
 
-/** Money movements, newest first (trial starts aren't money and are left out). */
-export function listTransactions(db: Db, opts: { from?: string; userId?: string; limit?: number } = {}): Transaction[] {
+/** Money movements, newest first (trial starts aren't money and are left out). Testers' only when asked for, or for one user. */
+export function listTransactions(
+  db: Db,
+  opts: { from?: string; userId?: string; testers?: boolean; limit?: number } = {},
+): Transaction[] {
   const where = ["kind != 'trial_start'"];
+  if (!opts.testers && !opts.userId) where.push(NOT_TESTER);
   const params: unknown[] = [];
   if (opts.from) {
     where.push('at >= ?');
@@ -182,7 +198,9 @@ const mondayOf = (d: string) => {
 };
 
 /** Everything A2's charts and tiles show, for the last `range` days. */
-export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
+export function funnelReport(db: Db, range: Range, testers = false, now = new Date()): Funnel {
+  const counted = testers ? '1' : NOT_TESTER;
+  const people = testers ? '1' : 'tester = 0';
   const today = dayKey(now);
   const from = addDays(today, -(RANGES[range] - 1));
   const fromIso = `${from}T00:00:00.000Z`;
@@ -193,17 +211,17 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
     `SELECT coalesce(sum(value), 0) AS n FROM landing_daily WHERE metric = 'clicks' AND dim1 IN ('ios', 'android') AND day >= ?`,
     from,
   ).n;
-  const newUsers = one<{ n: number }>('SELECT count(*) AS n FROM users WHERE created_at >= ?', fromIso).n;
+  const newUsers = one<{ n: number }>(`SELECT count(*) AS n FROM users WHERE ${people} AND created_at >= ?`, fromIso).n;
   const trials = one<{ n: number }>(
-    `SELECT count(*) AS n FROM transactions WHERE kind = 'trial_start' AND at >= ?`,
+    `SELECT count(*) AS n FROM transactions WHERE ${counted} AND kind = 'trial_start' AND at >= ?`,
     fromIso,
   ).n;
   const paid = one<{ n: number }>(
-    `SELECT count(*) AS n FROM transactions WHERE kind IN ('trial_converted', 'subscription') AND status = 'paid' AND at >= ?`,
+    `SELECT count(*) AS n FROM transactions WHERE ${counted} AND kind IN ('trial_converted', 'subscription') AND status = 'paid' AND at >= ?`,
     fromIso,
   ).n;
 
-  const subs = db.prepare('SELECT * FROM subscriptions').all() as (SubRow & { user_id: string })[];
+  const subs = db.prepare(`SELECT * FROM subscriptions WHERE ${counted}`).all() as (SubRow & { user_id: string })[];
   const paying = subs.filter((s) => planOf(s, now) === 'premium');
   const paidSubscribers = paying.filter((s) => !s.promo).length;
   const promoSubscribers = paying.length - paidSubscribers;
@@ -229,7 +247,7 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
   for (let i = 11; i >= 0; i--) {
     const start = addDays(thisMonday, -7 * i);
     const n = one<{ n: number }>(
-      `SELECT count(*) AS n FROM transactions WHERE kind IN ('trial_converted', 'subscription') AND status = 'paid'
+      `SELECT count(*) AS n FROM transactions WHERE ${counted} AND kind IN ('trial_converted', 'subscription') AND status = 'paid'
        AND at >= ? AND at < ?`,
       `${start}T00:00:00.000Z`,
       `${addDays(start, 7)}T00:00:00.000Z`,
@@ -238,7 +256,7 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
   }
 
   const all = db
-    .prepare(`SELECT kind, status, amount_cents, net_cents, currency FROM transactions WHERE at >= ? AND kind != 'trial_start'`)
+    .prepare(`SELECT kind, status, amount_cents, net_cents, currency FROM transactions WHERE ${counted} AND at >= ? AND kind != 'trial_start'`)
     .all(fromIso) as Pick<Transaction, 'kind' | 'status' | 'amount_cents' | 'net_cents' | 'currency'>[];
   const money = all.filter((m) => m.currency === 'usd');
   const byCurrency = new Map<string, number>();
@@ -268,7 +286,7 @@ export function funnelReport(db: Db, range: Range, now = new Date()): Funnel {
       { name: 'Trial starts', value: trials },
       { name: 'Paid', value: paid },
     ],
-    totalUsers: one<{ n: number }>('SELECT count(*) AS n FROM users').n,
+    totalUsers: one<{ n: number }>(`SELECT count(*) AS n FROM users WHERE ${people}`).n,
     newUsers,
     paidSubscribers,
     promoSubscribers,

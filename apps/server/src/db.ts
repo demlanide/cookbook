@@ -555,6 +555,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE subscriptions ADD COLUMN apple_signed_at INTEGER;
   CREATE UNIQUE INDEX subscriptions_apple ON subscriptions (apple_original_id) WHERE apple_original_id IS NOT NULL;
   `,
+  `
+  -- Accounts of the team and of store reviewers: left out of the admin's lists and numbers unless asked for.
+  ALTER TABLE users ADD COLUMN tester INTEGER NOT NULL DEFAULT 0;
+  -- Everyone who signed up before the first release to customers.
+  UPDATE users SET tester = 1 WHERE created_at < '2026-12-14';
+  `,
 ];
 
 export function openDb(file: string): Db {

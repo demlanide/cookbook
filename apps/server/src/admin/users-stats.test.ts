@@ -307,4 +307,44 @@ describe('helpers', () => {
     expect(maskEmail(null)).toBe('—');
     expect(shortId(U1)).toBe('usr_1a2b3c4d');
   });
+
+  it('leaves testers out of the list and the numbers until they are asked for', async () => {
+    const { db, as } = setup();
+    const owner = await as('correct horse battery');
+    db.prepare(
+      `INSERT INTO transactions (id, user_id, kind, status, amount_cents, currency, at) VALUES ('ch_t', ?, 'subscription', 'paid', 3999, 'usd', ?)`,
+    ).run(U1, daysAgo(1));
+    expect((await owner.post(`/admin/users/${U1}/tester`)).status).toBeLessThan(400);
+
+    type Users = { total: number; users: { id: string; tester: boolean }[] };
+    const hidden = await owner.json<Users>('/admin/v1/users');
+    expect(hidden.total).toBe(2);
+    expect(hidden.users.map((u) => u.id)).not.toContain(U1);
+    expect((await owner.json<Users>('/admin/v1/users?q=cook')).total).toBe(0);
+    const shown = await owner.json<Users>('/admin/v1/users?testers=1');
+    expect(shown.total).toBe(3);
+    expect(shown.users.find((u) => u.id === U1)?.tester).toBe(true);
+
+    expect(funnelReport(db, '30d')).toMatchObject({ totalUsers: 2, newUsers: 1, revenue: { grossCents: 0 } });
+    expect(funnelReport(db, '30d', true)).toMatchObject({ totalUsers: 3, newUsers: 2, revenue: { grossCents: 3999 } });
+
+    const page = await (await owner.get('/admin/users')).text();
+    expect(page).toContain('Include testers');
+    expect(page).not.toContain('usr_1a2b3c4d');
+    expect(page).toContain('/admin/users/export.csv?plan=all"');
+    const all = await (await owner.get('/admin/users?testers=1')).text();
+    expect(all).toContain('usr_1a2b3c4d');
+    expect(all).toContain('testers=1');
+    expect(await (await owner.get('/admin/users/export.csv')).text()).not.toContain('usr_1a2b3c4d');
+
+    await owner.post(`/admin/users/${U1}/not-tester`);
+    expect((await owner.json<Users>('/admin/v1/users')).total).toBe(3);
+  });
+
+  it('only lets those who may edit users mark a tester', async () => {
+    const { db, as } = setup();
+    const analyst = await as('numbers only please');
+    expect((await analyst.post(`/admin/users/${U2}/tester`)).status).toBe(403);
+    expect(db.prepare('SELECT tester FROM users WHERE id = ?').get(U2)).toEqual({ tester: 0 });
+  });
 });

@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Twoje przepisy
 SUBTITLE: Planer posiłków, licznik kcal
+PROMO: Zapisuj przepisy z TikToka, Instagrama, YouTube’a i dowolnej strony, planuj tydzień, rób zakupy z jedną listą i notuj, co jesz. Wszystko w jednej aplikacji.
 KEYWORDS: książka kucharska,lista zakupów,jadłospis,kalorie,makro,dieta,gotowanie,fit,woda,tiktok,obiad
 WHATS NEW: Dinner Shelf mówi teraz w twoim języku.
 DESCRIPTION:

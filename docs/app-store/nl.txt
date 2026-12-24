@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Bewaar recepten
 SUBTITLE: Weekmenu en calorieën tellen
+PROMO: Bewaar recepten van TikTok, Instagram, YouTube of elke site, plan je week, doe boodschappen met één lijst en houd bij wat je eet. Alles in één app.
 KEYWORDS: kookboek,boodschappenlijst,maaltijdplanner,mealprep,macros,koken,afvallen,dieet,eetdagboek,water
 WHATS NEW: Dinner Shelf spreekt nu jouw taal.
 DESCRIPTION:

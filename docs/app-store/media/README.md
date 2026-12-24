@@ -25,3 +25,9 @@ The video is motion design (`remotion/src/Motion.tsx`): its words are `motion` i
 The same with `KIND=iphone render.sh …`: pictures 1206 × 2622 and a video 886 × 1920, in `../iphone/<language>/`
 (`remotion/src/PhoneShot.tsx`, `PhoneMotion.tsx`). A simulator of an iPhone 18 Pro, display 0 for `capture.sh` and `film.sh`,
 stills `library recipe penne quick meals cook plan groceries have`. `iphone` in the strings replaces the two headlines about folding.
+All of it at once: `shoot.sh <udid> phone <captures> <language>…`.
+
+`PLACE=1 KIND=iphone render.sh …` makes the product page header (`header.png`, 3840 × 1646, PNG only) and the search results
+picture (`search.jpg`, 3840 × 2560) from the same captures (`remotion/src/Placement.tsx`). App Store Connect has a tab for the two.
+
+The text of the product page is in `../<language>.txt`; `PROMO` is the promotional text.

@@ -105,6 +105,8 @@ const PlateIn: React.FC<P> = ({ lang, m, kcal }) => {
   const total = Math.round(go(f, 28, 50, 0, 274));
   const numbers = [156, 70, 8, 40];
   const to = [[-190, -300], [215, -170], [-170, 40], [225, 170]];
+  // A long name sits nearer the middle, so its label stays inside the picture.
+  const side = (i: number, name: string) => Math.sign(to[i][0]) * Math.min(Math.abs(to[i][0]), Math.max(0, W / 2 - 18 - (name.length * 20 + 130) / 2));
   return (
     <>
       <Words lang={lang} lines={m.plate} at={[5, 30]} colors={[C.ink, '#7E2F18']} />
@@ -128,7 +130,7 @@ const PlateIn: React.FC<P> = ({ lang, m, kcal }) => {
         const out = pop(f, 25 + i * 4, 13, 200);
         const gone = go(f, 56 + i * 2, 70 + i * 2, 0, 1, IN);
         if (f < 25 + i * 4 || gone >= 1) return null;
-        return <Chip key={name} lang={lang} a={name} b={String(numbers[i])} size={40} style={{ left: W / 2 + to[i][0] * out * (1 - gone) + gone * 90, top: 1130 + to[i][1] * out + gone * (260 - to[i][1]), transform: `translate(-50%, -50%) scale(${(0.2 + out * 0.8) * (1 - gone * 0.75)})` }} />;
+        return <Chip key={name} lang={lang} a={name} b={String(numbers[i])} size={40} style={{ left: W / 2 + side(i, name) * out * (1 - gone) + gone * 90, top: 1130 + to[i][1] * out + gone * (260 - to[i][1]), transform: `translate(-50%, -50%) scale(${(0.2 + out * 0.8) * (1 - gone * 0.75)})` }} />;
       })}
       <AbsoluteFill style={{ background: '#fff', opacity: flash * 0.55 }} />
     </>
@@ -179,7 +181,7 @@ const Beat: React.FC<P & { i: number }> = ({ lang, m, i, start }) => {
   return (
     <>
       <div style={{ position: 'absolute', left: 48, top: 70 }}>
-        <Line lang={lang} text={m.beats[i]} size={290} width={790} delay={2} color={i === 1 ? C.ink : '#fff'} italic align="center" />
+        <Line lang={lang} text={m.beats[i]} size={250} width={790} delay={2} color={i === 1 ? C.ink : '#fff'} italic align="center" />
       </div>
       <Held w={690} x={W / 2 + (1 - inn) * side * 1000} y={1390} src={i ? undefined : cap(lang, 'plan')} turn={`rotateX(${8 - f * 0.1}deg) rotateY(${side * (-18 + f * 0.5)}deg) rotateZ(${side * (3 - f * 0.05)}deg)`}>
         {i === 1 ? film(24.8, 1.8) : i === 2 ? film(15.9, 1.6) : null}

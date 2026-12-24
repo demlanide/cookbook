@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Salva ricette
 SUBTITLE: Menu settimanale e calorie
+PROMO: Salva ricette da TikTok, Instagram, YouTube o qualsiasi sito, pianifica la settimana, fai la spesa con una sola lista e annota cosa mangi. Tutto in un’app.
 KEYWORDS: ricettario,lista spesa,meal prep,macro,contacalorie,dieta,diario alimentare,cucina,acqua,tiktok
 WHATS NEW: Dinner Shelf ora parla la tua lingua.
 DESCRIPTION:

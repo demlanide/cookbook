@@ -1,5 +1,6 @@
 NAME: Dinner Shelf : Mes recettes
 SUBTITLE: Planning repas et calories
+PROMO: Enregistrez des recettes de TikTok, Instagram, YouTube ou de n’importe quel site, planifiez la semaine, faites une seule liste de courses et notez vos repas.
 KEYWORDS: livre de cuisine,liste de courses,batch cooking,menu semaine,macro,régime,journal alimentaire,tiktok
 WHATS NEW: Dinner Shelf parle maintenant votre langue.
 DESCRIPTION:

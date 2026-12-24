@@ -1,5 +1,6 @@
 NAME: Dinner Shelf：食譜收藏與整理
 SUBTITLE: 一週菜單規劃與卡路里計算
+PROMO: 儲存來自 TikTok、Instagram、YouTube 和任何網站的食譜，安排一週菜單，用一份清單買齊食材，並記錄每天吃了什麼。一個 App 搞定三餐。
 KEYWORDS: 料理,做菜,美食,採買清單,購物清單,減肥,減脂,健身餐,熱量,飲食記錄,飲食日記,喝水,蛋白質,碳水,營養,備餐,家常菜,下廚,烘焙,便當,氣炸鍋,電鍋,早餐,晚餐,增肌
 WHATS NEW: Dinner Shelf 現在支援繁體中文。
 DESCRIPTION:

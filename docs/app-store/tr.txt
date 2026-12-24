@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Yemek Tarifleri
 SUBTITLE: Öğün planı ve kalori sayacı
+PROMO: TikTok, Instagram, YouTube veya herhangi bir siteden tarif kaydedin, haftanızı planlayın, tek listeyle alışveriş yapın ve yediklerinizi kaydedin. Hepsi tek uygulamada.
 KEYWORDS: diyet,alışveriş listesi,makro,protein,su takibi,kilo verme,mutfak,haftalık menü,günlük,tiktok
 WHATS NEW: Dinner Shelf artık Türkçe konuşuyor.
 DESCRIPTION:

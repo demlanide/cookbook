@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Spara recept
 SUBTITLE: Matplanering & kaloriräknare
+PROMO: Spara recept från TikTok, Instagram, YouTube eller vilken sajt som helst, planera veckan, handla med en lista och logga vad du äter. Allt i en app.
 KEYWORDS: kokbok,inköpslista,veckomeny,matsedel,matlåda,matlagning,makron,matdagbok,kost,protein,diet,tiktok
 WHATS NEW: Dinner Shelf talar nu ditt språk.
 DESCRIPTION:

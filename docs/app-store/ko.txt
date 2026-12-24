@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: 레시피 저장·식단
 SUBTITLE: 칼로리 계산, 장보기 목록, 식사 기록
+PROMO: TikTok, Instagram, YouTube와 모든 사이트의 레시피를 저장하고, 일주일 식단을 짜고, 목록 하나로 장을 보고, 먹은 것을 기록하세요. 앱 하나면 충분해요.
 KEYWORDS: 요리,집밥,다이어트,탄단지,식단표,식단관리,요리책,밀프렙,도시락,반찬,물마시기,냉장고,단백질,영양,자취,간단요리,에어프라이어,식단일기,체중,틱톡,tiktok,쿠킹,건강,저탄고지
 WHATS NEW: 이제 Dinner Shelf를 한국어로 쓸 수 있어요.
 DESCRIPTION:

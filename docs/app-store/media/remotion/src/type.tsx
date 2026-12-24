@@ -41,8 +41,8 @@ const breaks = (lang: string, head: boolean) => (lang === 'ja' ? 'auto-phrase' :
 
 /** A headline with *an italic half*, as large as its box allows. The two halves start on their own lines. */
 export const Headline: React.FC<{
-  lang: string; text: string; width: number; height: number; max: number; color: string; accent: string; align?: 'left' | 'center';
-}> = ({ lang, text, width, height, max, color, accent, align = 'left' }) => {
+  lang: string; text: string; width: number; height: number; max: number; color: string; accent: string; align?: 'left' | 'center'; keep?: boolean;
+}> = ({ lang, text, width, height, max, color, accent, align = 'left', keep }) => {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(max);
   const [wait] = useState(() => delayRender('fit the headline'));
@@ -65,7 +65,7 @@ export const Headline: React.FC<{
       style={{
         width, color, textAlign: align, fontFamily: serif(lang), fontSize: size,
         lineHeight: cjk(lang) ? 1.24 : 1.08, letterSpacing: cjk(lang) ? 0 : '-0.012em',
-        fontWeight: cjk(lang) ? 600 : 400, wordBreak: breaks(lang, true), textWrap: 'balance',
+        fontWeight: cjk(lang) ? 600 : 400, wordBreak: keep ? 'keep-all' : breaks(lang, true), textWrap: 'balance',
       } as unknown as React.CSSProperties}
     >
       {text.split('*').filter(Boolean).map((part, i) => (

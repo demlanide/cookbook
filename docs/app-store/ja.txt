@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: レシピ保存と献立
 SUBTITLE: カロリー計算・買い物リスト・食事管理
+PROMO: TikTok、Instagram、YouTube、レシピサイトのレシピを保存して、1週間の献立を立て、買い物リストは1つに。食べたものの記録もできます。毎日のごはんがこのアプリ1つで。
 KEYWORDS: 料理,自炊,ダイエット,pfc,食事記録,作り置き,栄養,料理本,時短,節約,お弁当,夕飯,たんぱく質,食材,水分,冷蔵庫,tiktok,体重,クッキング,糖質,健康,ごはん,おかず,夜ご飯
 WHATS NEW: Dinner Shelfが日本語に対応しました。
 DESCRIPTION:

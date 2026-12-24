@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Reseptit
 SUBTITLE: Ateriasuunnitelma ja kalorit
+PROMO: Tallenna reseptit TikTokista, Instagramista, YouTubesta tai miltä tahansa sivulta, suunnittele viikko, osta yhdellä listalla ja kirjaa syömisesi. Kaikki yhdessä.
 KEYWORDS: ruokapäiväkirja,ostoslista,kalorilaskuri,keittokirja,ruoka,makrot,proteiini,laihdutus,vesi,tiktok
 WHATS NEW: Dinner Shelf puhuu nyt suomea.
 DESCRIPTION:

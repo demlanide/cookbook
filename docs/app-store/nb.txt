@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Oppskrifter
 SUBTITLE: Måltidsplan & kaloriteller
+PROMO: Lagre oppskrifter fra TikTok, Instagram, YouTube eller hvilken som helst side, planlegg uken, handle med én liste og loggfør det du spiser. Alt i én app.
 KEYWORDS: kokebok,handleliste,ukemeny,middag,matlaging,makroer,matdagbok,kosthold,lavkarbo,diett,vann,tiktok
 WHATS NEW: Dinner Shelf snakker nå språket ditt.
 DESCRIPTION:

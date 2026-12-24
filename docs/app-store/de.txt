@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Rezepte sammeln
 SUBTITLE: Essensplan & Kalorienzähler
+PROMO: Speichere Rezepte aus TikTok, Instagram, YouTube oder von jeder Website, plane deine Woche, kauf mit einer Liste ein und zähle Kalorien. Eine App rund ums Abendessen.
 KEYWORDS: kochbuch,einkaufsliste,wochenplaner,meal prep,makros,kochen,abnehmen,diät,ernährungstagebuch,wasser
 WHATS NEW: Dinner Shelf spricht jetzt deine Sprache.
 DESCRIPTION:

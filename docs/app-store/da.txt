@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Gem opskrifter
 SUBTITLE: Madplan & kalorietæller
+PROMO: Gem opskrifter fra TikTok, Instagram, YouTube eller en hvilken som helst side, planlæg ugen, køb ind med én liste, og registrer, hvad du spiser. Alt i én app.
 KEYWORDS: kogebog,indkøbsliste,aftensmad,madlavning,makroer,mealprep,kost,maddagbog,protein,vand,tiktok
 WHATS NEW: Dinner Shelf taler nu dit sprog.
 DESCRIPTION:

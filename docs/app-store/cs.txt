@@ -1,5 +1,6 @@
 NAME: Dinner Shelf: Vaše recepty
 SUBTITLE: Jídelníček a počítání kalorií
+PROMO: Ukládejte recepty z TikToku, Instagramu, YouTube i jakéhokoli webu, plánujte týden, nakupujte podle jednoho seznamu a zapisujte, co jíte. Vše v jedné aplikaci.
 KEYWORDS: kuchařka,nákupní seznam,vaření,makra,dieta,hubnutí,plánovač jídel,import receptů,voda,tiktok,strava
 WHATS NEW: Dinner Shelf teď mluví vaším jazykem.
 DESCRIPTION:

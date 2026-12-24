@@ -26,7 +26,7 @@ export const PhoneShot: React.FC<{ lang: string; n: number; words: [string, stri
           <>
             {top}
             <Phone src={cap('recipe')} width={760} style={{ left: 223, top: 760 }} />
-            <VideoCard width={370} style={{ left: 20, top: 680, transform: 'rotate(-6deg)' }} />
+            <VideoCard width={370} style={{ left: 20, top: 705, transform: 'rotate(-6deg)' }} />
             <PlateCard width={500} lang={lang} kcal={kcal} style={{ left: 760, top: 1880, transform: 'rotate(6deg)' }} />
           </>
         );
@@ -35,7 +35,7 @@ export const PhoneShot: React.FC<{ lang: string; n: number; words: [string, stri
           <>
             {top}
             <Phone src={cap('recipe')} width={830} style={{ left: 330, top: 890 }} />
-            <VideoCard width={450} style={{ left: 50, top: 670, transform: 'rotate(-5deg)' }} />
+            <VideoCard width={450} style={{ left: 50, top: 710, transform: 'rotate(-5deg)' }} />
           </>
         );
       case 3:

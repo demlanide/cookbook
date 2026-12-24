@@ -1,5 +1,6 @@
 NAME: Dinner Shelf：食谱收藏与整理
 SUBTITLE: 一周菜单计划与卡路里计算
+PROMO: 保存来自 TikTok、Instagram、YouTube 和任何网站的食谱，安排一周菜单，用一份清单买齐食材，并记录每天吃了什么。一个 App 搞定三餐。
 KEYWORDS: 菜谱,做饭,美食,买菜清单,购物清单,减肥,减脂餐,健身餐,热量,饮食记录,喝水,蛋白质,碳水,营养,备餐,家常菜,下厨,烘焙,厨房,早餐,晚餐,宏量,增肌,控糖,抖音
 WHATS NEW: Dinner Shelf 现已支持简体中文。
 DESCRIPTION:

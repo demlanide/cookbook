@@ -90,11 +90,12 @@ describe('use what I have', () => {
         { name: 'Aceite de oliva', en: 'Olive oil', quantity: 1, unit: '' },
         { name: 'Plátanos, maduros', en: 'Bananas', quantity: 1, unit: '' },
         { name: '卵', en: 'Eggs', quantity: 1, unit: '' },
+        { name: 'Æg', en: 'Eggs', quantity: 1, unit: '' },
       ],
     });
-    expect(commonIngredients([es])).toEqual(['Salsa de soya', 'Plátanos', '卵']);
+    expect(commonIngredients([es])).toEqual(['Salsa de soya', 'Plátanos', '卵', 'Æg']);
     const [hit] = searchByIngredients([es], ['Salsa de soya']);
-    expect(hit).toMatchObject({ have: 1, total: 3, missing: ['plátanos', '卵'] });
+    expect(hit).toMatchObject({ have: 1, total: 4, missing: ['plátanos', '卵', 'æg'] });
   });
 
   it('offers the ingredients this library uses most', () => {

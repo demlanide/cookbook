@@ -119,8 +119,8 @@ export function commonIngredients(recipes: Food[][], limit = 10, english = true)
     const seen = new Set<string>();
     for (const food of foods) {
       const chip = english && !food.en ? chipName(food.name) : foodLabel(food.name);
-      // One or two ideographs are a word; one or two letters are not.
-      if (!chip || (chip.length < 3 && /^[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(chip))) continue;
+      // A shortened English name can end up as a scrap; a whole one can be short: "Æg", "卵".
+      if (!chip || (english && !food.en && chip.length < 3)) continue;
       if (STAPLES.has(chip) || isPantryStaple(food) || seen.has(chip)) continue;
       seen.add(chip);
       counts.set(chip, (counts.get(chip) ?? 0) + 1);

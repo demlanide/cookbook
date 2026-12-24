@@ -1,0 +1,107 @@
+{
+  "English (U.S.)": {
+    "year": "Premium, yearly",
+    "month": "Premium, monthly",
+    "description": "Unlimited recipe imports and AI calorie counting"
+  },
+  "Russian": {
+    "year": "Premium на год",
+    "month": "Premium на месяц",
+    "description": "Импорт рецептов без ограничений и подсчёт калорий с ИИ"
+  },
+  "German": {
+    "year": "Premium, jährlich",
+    "month": "Premium, monatlich",
+    "description": "Rezepte unbegrenzt importieren, Kalorien per KI"
+  },
+  "Spanish (Mexico)": {
+    "year": "Premium anual",
+    "month": "Premium mensual",
+    "description": "Importa recetas sin límite y cuenta calorías con IA"
+  },
+  "Spanish (Spain)": {
+    "year": "Premium anual",
+    "month": "Premium mensual",
+    "description": "Importa recetas sin límite y cuenta calorías con IA"
+  },
+  "French": {
+    "year": "Premium annuel",
+    "month": "Premium mensuel",
+    "description": "Imports de recettes illimités et calories par IA"
+  },
+  "Italian": {
+    "year": "Premium annuale",
+    "month": "Premium mensile",
+    "description": "Ricette importate senza limiti e calorie con l’IA"
+  },
+  "Portuguese (Brazil)": {
+    "year": "Premium anual",
+    "month": "Premium mensal",
+    "description": "Importe receitas sem limite e conte calorias com IA"
+  },
+  "Dutch": {
+    "year": "Premium, jaarlijks",
+    "month": "Premium, maandelijks",
+    "description": "Onbeperkt recepten importeren en calorieën met AI"
+  },
+  "Swedish": {
+    "year": "Premium, årsvis",
+    "month": "Premium, månadsvis",
+    "description": "Obegränsad receptimport och kaloriräkning med AI"
+  },
+  "Danish": {
+    "year": "Premium, årligt",
+    "month": "Premium, månedligt",
+    "description": "Ubegrænset import af opskrifter og kalorier med AI"
+  },
+  "Norwegian": {
+    "year": "Premium, årlig",
+    "month": "Premium, månedlig",
+    "description": "Ubegrenset import av oppskrifter og kalorier med KI"
+  },
+  "Finnish": {
+    "year": "Premium, vuosi",
+    "month": "Premium, kuukausi",
+    "description": "Rajattomasti reseptien tuonteja ja kalorit tekoälyllä"
+  },
+  "Polish": {
+    "year": "Premium, roczny",
+    "month": "Premium, miesięczny",
+    "description": "Import przepisów bez limitu i kalorie liczone przez AI"
+  },
+  "Czech": {
+    "year": "Premium, roční",
+    "month": "Premium, měsíční",
+    "description": "Neomezený import receptů a počítání kalorií s AI"
+  },
+  "Turkish": {
+    "year": "Premium, yıllık",
+    "month": "Premium, aylık",
+    "description": "Sınırsız tarif aktarma ve yapay zekâ ile kalori"
+  },
+  "Ukrainian": {
+    "year": "Premium на рік",
+    "month": "Premium на місяць",
+    "description": "Імпорт рецептів без обмежень і калорії за допомогою ШІ"
+  },
+  "Japanese": {
+    "year": "Premium（年間）",
+    "month": "Premium（月間）",
+    "description": "レシピの読み込みが無制限、AIでカロリー計算"
+  },
+  "Korean": {
+    "year": "Premium 연간",
+    "month": "Premium 월간",
+    "description": "레시피 무제한 가져오기와 AI 칼로리 계산"
+  },
+  "Chinese (Simplified)": {
+    "year": "Premium（按年）",
+    "month": "Premium（按月）",
+    "description": "无限导入食谱，AI 计算热量"
+  },
+  "Chinese (Traditional)": {
+    "year": "Premium（年繳）",
+    "month": "Premium（月繳）",
+    "description": "無限匯入食譜，AI 計算熱量"
+  }
+}

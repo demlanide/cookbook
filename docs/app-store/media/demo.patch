@@ -87,22 +87,24 @@ index 34af79f..8c5b13c 100644
                    autoCorrect={false}
                    autoCapitalize="none"
                    style={styles.input}
-diff --git a/apps/mobile/src/components/pages.tsx b/apps/mobile/src/components/pages.tsx
-index 5e93823..d52e39a 100644
---- a/apps/mobile/src/components/pages.tsx
-+++ b/apps/mobile/src/components/pages.tsx
-@@ -1,5 +1,5 @@
--import { Children, type ReactNode } from 'react';
--import { ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
-+import { Children, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-+import { DeviceEventEmitter, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+diff --git a/apps/mobile/src/components/modal.tsx b/apps/mobile/src/components/modal.tsx
+index b710e51..a7aa1ce 100644
+--- a/apps/mobile/src/components/modal.tsx
++++ b/apps/mobile/src/components/modal.tsx
+@@ -1,7 +1,7 @@
+ import { router, Stack, useRoute } from 'expo-router';
+ import { useNavigationState } from 'expo-router/react-navigation';
+-import { type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
+-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
++import { useEffect, useRef, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
++import { DeviceEventEmitter, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
  import { useSafeAreaInsets } from 'react-native-safe-area-context';
  
- import { useScreen } from '@/lib/screen';
-@@ -27,6 +27,19 @@ export function Pages({
+ import { EdgeGlass, Glass } from '@/components/glass';
+@@ -161,6 +161,19 @@ export function ModalScroll({
+   /** Height of what floats over its end. */
+   under?: number;
  }) {
-   const { pages, page } = useScreen();
-   const insets = useSafeAreaInsets();
 +  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
 +  useEffect(() => {
 +    const sub = DeviceEventEmitter.addListener('tour-scroll', ({ to, ms }) => {
@@ -116,18 +118,17 @@ index 5e93823..d52e39a 100644
 +    });
 +    return () => sub.remove();
 +  }, []);
-   const content = { paddingTop: top, paddingHorizontal: space.gutter, gap };
-   if (!pages)
-     return (
-@@ -44,7 +57,7 @@ export function Pages({
-       >
-         {left}
-       </ScrollView>
--      <ScrollView {...scroll} style={styles.page} contentContainerStyle={[content, { paddingBottom: bottom }]}>
-+      <ScrollView ref={ref} {...scroll} style={styles.page} contentContainerStyle={[content, { paddingBottom: bottom }]}>
-         {right}
-       </ScrollView>
-     </View>
+   return (
+     <>
+       <ScrollView
+@@ -169,6 +182,7 @@ export function ModalScroll({
+         scrollToOverflowEnabled
+         keyboardShouldPersistTaps="handled"
+         {...rest}
++        ref={ref}
+         contentContainerStyle={[styles.body, contentContainerStyle, { paddingBottom: under + 24 }]}
+       />
+       <BarFade />
 diff --git a/apps/mobile/src/lib/timers.ts b/apps/mobile/src/lib/timers.ts
 index c2d4fbd..fb00585 100644
 --- a/apps/mobile/src/lib/timers.ts
@@ -143,10 +144,10 @@ index c2d4fbd..fb00585 100644
    if (!granted) return;
 diff --git a/apps/mobile/src/lib/tour.tsx b/apps/mobile/src/lib/tour.tsx
 new file mode 100644
-index 0000000..c65ca82
+index 0000000..54b6309
 --- /dev/null
 +++ b/apps/mobile/src/lib/tour.tsx
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,67 @@
 +// Only while the store video is filmed (docs/app-store/media/demo.patch): the app shows itself around.
 +import * as Linking from 'expo-linking';
 +import { router } from 'expo-router';
@@ -158,12 +159,18 @@ index 0000000..c65ca82
 +import { getGroceryList, setItemChecked } from '@/db/groceries';
 +import { listMeals, setMealLogged } from '@/db/meals';
 +
++const LIFT = 235;
 +const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 +
 +export function Tour() {
 +  const db = useSQLiteContext();
 +  useEffect(() => {
 +    const sub = Linking.addEventListener('url', async ({ url }) => {
++      // For a still of quick add: its foods come up from under the buttons.
++      if (url.includes('lift')) {
++        await wait(1200);
++        DeviceEventEmitter.emit('tour-scroll', { to: LIFT, ms: 300 });
++      }
 +      if (!url.includes('tour')) return;
 +      const start = Date.now() + 1500;
 +      const at = (ms: number) => wait(Math.max(0, start + ms - Date.now()));
@@ -171,28 +178,35 @@ index 0000000..c65ca82
 +      const next = new Date();
 +      next.setDate(next.getDate() + 7);
 +      await at(500);
-+      DeviceEventEmitter.emit('tour-scroll', { to: 330, ms: 2000 });
-+      await at(3400);
 +      router.push('/recipe/salmon');
-+      await at(6800);
-+      router.push('/recipe/salmon/cook?step=2');
-+      await at(8400);
-+      DeviceEventEmitter.emit('tour-timer');
-+      await at(10800);
-+      DeviceEventEmitter.emit('tour-step', 3);
-+      await at(13000);
++      await at(6300);
 +      router.dismissAll();
 +      router.navigate('/meals');
-+      await at(15700);
++      await at(7000);
++      router.push('/meals/quick?id=snack');
++      await at(8800);
++      DeviceEventEmitter.emit('tour-scroll', { to: LIFT, ms: 1300 });
++      await at(11300);
++      router.dismissAll();
++      await at(13000);
 +      const dinner = (await listMeals(db, day, day)).find((m) => m.slot === 'dinner');
 +      if (dinner) await setMealLogged(db, dinner, true);
-+      await at(17700);
++      await at(15000);
++      router.push('/recipe/salmon/cook?step=2');
++      await at(16600);
++      DeviceEventEmitter.emit('tour-timer');
++      await at(18800);
++      DeviceEventEmitter.emit('tour-step', 3);
++      await at(20300);
++      router.dismissAll();
++      router.navigate('/meals');
++      await at(21000);
 +      router.push(`/meals/plan?week=${dayKey(next)}&collectionId=c1`);
-+      await at(20900);
++      await at(24200);
 +      router.dismissAll();
 +      router.navigate('/groceries');
 +      for (let k = 0; k < 4; k++) {
-+        await at(22300 + k * 650);
++        await at(25600 + k * 650);
 +        const open = (await getGroceryList(db, [])).items.filter((i) => !i.checked);
 +        if (open[0]) await setItemChecked(db, open[0], true);
 +      }

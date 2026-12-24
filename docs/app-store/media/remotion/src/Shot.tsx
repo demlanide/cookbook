@@ -1,16 +1,11 @@
 import React from 'react';
-import { AbsoluteFill, Img, staticFile } from 'remotion';
+import { AbsoluteFill, staticFile } from 'remotion';
 import { Device } from './Device';
 import { C, LOOKS } from './looks';
+import { PlateCard, VideoCard } from './Cards';
 import { Headline, Sub, sans } from './type';
 
-const Arch: React.FC<{ photo: string; x: number; y: number; w: number; h: number; at?: string }> = ({ photo, x, y, w, h, at }) => (
-  <div style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: `${w / 2}px ${w / 2}px 0 0`, overflow: 'hidden' }}>
-    <Img src={staticFile(`img/${photo}.jpg`)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: at }} />
-  </div>
-);
-
-export const Shot: React.FC<{ lang: string; n: number; words: [string, string][] }> = ({ lang, n, words }) => {
+export const Shot: React.FC<{ lang: string; n: number; words: [string, string][]; tags: string[]; kcal: string }> = ({ lang, n, words, tags, kcal }) => {
   const look = LOOKS[n - 1];
   const [title, sub] = words[n - 1] ?? ['', ''];
   const cap = (name: string) => staticFile(`cap/${lang}/${name}.png`);
@@ -34,38 +29,53 @@ export const Shot: React.FC<{ lang: string; n: number; words: [string, string][]
   const scene = () => {
     switch (n) {
       case 1:
-        return <>{middle(120)}<Device open src={cap('library')} width={2060} style={{ left: 396, top: 620 }} /></>;
+        return (
+          <>
+            {middle(110)}
+            <Device open src={cap('recipe')} width={1660} style={{ left: 596, top: 700 }} />
+            <VideoCard width={590} style={{ left: 90, top: 790, transform: 'rotate(-5deg)' }} />
+            <PlateCard width={640} lang={lang} kcal={kcal} style={{ left: 2130, top: 960, transform: 'rotate(5deg)' }} />
+          </>
+        );
       case 2:
         return (
           <>
-            {column(170, 1130, (
-              <div style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 26, background: C.white, borderRadius: 99, padding: '30px 52px 30px 40px', fontFamily: sans('en'), fontSize: 48, color: C.ink }}>
-                <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke={C.clay} strokeWidth="2" strokeLinecap="round"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200" /></svg>
-                https://…/gochujang-tofu-bowls
-              </div>
-            ))}
-            <Arch photo="ingredients" x={1400} y={430} w={800} h={1577} at="50% 50%" />
-            <Device src={cap('c-recipe')} width={1010} style={{ left: 1700, top: 270 }} />
+            {column(150, 1040)}
+            <Device src={cap('c-recipe')} width={950} style={{ left: 1800, top: 440 }} />
+            <VideoCard width={600} style={{ left: 1220, top: 230, transform: 'rotate(-4deg)' }} />
           </>
         );
       case 3:
-        return <><Device open src={cap('recipe')} width={2060} style={{ left: 396, top: -90 }} />{middle(1450)}</>;
-      case 4:
-        return <><Device open src={cap('cook')} width={2380} style={{ left: -870, top: 160 }} />{column(1640, 1060)}</>;
-      case 5:
-        return <>{middle(120)}<Device open src={cap('plan')} width={2060} style={{ left: 396, top: 620 }} /></>;
-      case 6:
-        return <>{column(150, 1160)}<Device open src={cap('groceries')} width={2380} style={{ left: 1400, top: 160 }} /></>;
-      case 7:
-        return <>{middle(120)}<Device open src={cap('meals')} width={2380} style={{ left: 236, top: 620 }} /></>;
-      case 8:
         return (
           <>
-            <Arch photo="table" x={960} y={620} w={560} h={1387} at="62% 50%" />
-            <Device src={cap('c-quick')} width={1010} style={{ left: 170, top: 270 }} />
-            {column(1660, 1050)}
+            <Device src={cap('c-quick')} width={950} style={{ left: 730, top: 440 }} />
+            <PlateCard width={660} lang={lang} kcal={kcal} style={{ left: 90, top: 230, transform: 'rotate(-4deg)' }} />
+            {column(1790, 960)}
           </>
         );
+      case 4:
+        return (
+          <>
+            {middle(110, 310)}
+            <Device open src={cap('meals')} width={2060} style={{ left: 396, top: 800 }} />
+            <div style={{ position: 'absolute', left: 100, right: 100, top: 712, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 34, fontFamily: sans(lang), fontWeight: 500, fontSize: 64, color: C.ink }}>
+              {tags.map((tag, i) => (
+                <React.Fragment key={tag}>
+                  {i > 0 && <span style={{ width: 110, height: 110, borderRadius: 99, background: C.clay, color: C.white, fontSize: 84, lineHeight: '100px', textAlign: 'center', margin: '0 -56px', zIndex: 1 }}>+</span>}
+                  <span style={{ background: i ? '#E2B08E' : C.cream, borderRadius: 99, padding: '34px 90px', whiteSpace: 'nowrap', boxShadow: '0 24px 50px rgba(0,0,0,.35)' }}>{tag}</span>
+                </React.Fragment>
+              ))}
+            </div>
+          </>
+        );
+      case 5:
+        return <><Device open src={cap('recipe')} width={2060} style={{ left: 396, top: -90 }} />{middle(1450)}</>;
+      case 6:
+        return <><Device open src={cap('cook')} width={2380} style={{ left: -870, top: 160 }} />{column(1640, 1060)}</>;
+      case 7:
+        return <>{middle(120)}<Device open src={cap('plan')} width={2060} style={{ left: 396, top: 620 }} /></>;
+      case 8:
+        return <>{column(150, 1160)}<Device open src={cap('groceries')} width={2380} style={{ left: 1400, top: 160 }} /></>;
       case 9:
         return <><Device open src={cap('have')} width={2060} style={{ left: 396, top: -90 }} />{middle(1450)}</>;
       default:

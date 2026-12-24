@@ -1,7 +1,7 @@
 // node preview.mjs <language>…: the App Preview of each language, to Apple's settings for 1920 × 886.
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -12,7 +12,13 @@ for (const lang of process.argv.slice(2))
   ff('-i', `raw/${lang}/tour.mov`, '-vf', 'fps=30,scale=1426:1002,format=yuv420p', '-c:v', 'libx264', '-crf', '12', '-g', '15', `public/film/${lang}.mp4`);
 const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
 for (const lang of process.argv.slice(2)) {
-  const inputProps = { lang, words: JSON.parse(fs.readFileSync(`strings/${lang}.json`, 'utf8')).shots };
+  const { shots: words, kcal = 'kcal' } = JSON.parse(fs.readFileSync(`strings/${lang}.json`, 'utf8'));
+  // The tour begins a moment after the recording, never quite the same: its first big change is the recipe opening.
+  const seen = spawnSync('ffmpeg', ['-nostdin', '-i', `public/film/${lang}.mp4`, '-vf', "scale=320:-1,select='gt(scene,0.08)',showinfo", '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const start = Number(/pts_time:([\d.]+)/.exec(seen)?.[1]);
+  if (!(start > 1 && start < 7)) throw new Error(`${lang}: the tour's start was not found (${start})`);
+  console.log(lang, 'tour starts at', start);
+  const inputProps = { lang, words, kcal, start };
   const composition = await selectComposition({ serveUrl, id: 'preview', inputProps });
   fs.mkdirSync(`out/${lang}`, { recursive: true });
   await renderMedia({ serveUrl, composition, inputProps, codec: 'h264', crf: 10, muted: true, concurrency: 6, outputLocation: `raw/${lang}/cut.mp4` });

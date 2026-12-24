@@ -1,19 +1,20 @@
 import React from 'react';
 import { AbsoluteFill, Easing, OffthreadVideo, Sequence, interpolate, interpolateColors, staticFile, useCurrentFrame } from 'remotion';
+import { PlateCard, VideoCard } from './Cards';
 import { Device } from './Device';
 import { C, LOOKS } from './looks';
 import { Headline, Sub } from './type';
 
 export const FPS = 30;
-// Seconds into the recording where each scene starts, how long it stays, its words and speed.
-// The tour (lib/tour.tsx in demo.patch) is at the same place in every language.
+// Seconds after the tour's first move (the recipe opening), how long the scene stays, and its words.
+// The tour (lib/tour.tsx in demo.patch) goes the same way in every language.
 const SCENES = [
-  { from: 2.3, last: 3.1, shot: 1, look: 1 },
-  { from: 6.4, last: 3.0, shot: 3, look: 3, rate: 0.75 },
-  { from: 9.3, last: 5.4, shot: 4, look: 4 },
-  { from: 16.0, last: 3.2, shot: 7, look: 7 },
-  { from: 20.2, last: 2.8, shot: 5, look: 5 },
-  { from: 23.9, last: 3.0, shot: 6, look: 6 },
+  { from: 1.3, last: 3.9, shot: 2, look: 2 },
+  { from: 7.1, last: 3.3, shot: 3, look: 3 },
+  { from: 11.2, last: 3.0, shot: 4, look: 4 },
+  { from: 15.0, last: 4.3, shot: 6, look: 6 },
+  { from: 21.1, last: 2.5, shot: 7, look: 7 },
+  { from: 24.4, last: 2.9, shot: 8, look: 8 },
 ];
 const END = { last: 3.4, shot: 10, look: 2 };
 const FADE = 9;
@@ -36,13 +37,20 @@ const Words: React.FC<{ lang: string; words: [string, string]; look: number; fra
   );
 };
 
-export const Preview: React.FC<{ lang: string; words: [string, string][] }> = ({ lang, words }) => {
+export const Preview: React.FC<{ lang: string; words: [string, string][]; kcal: string; start: number }> = ({ lang, words, kcal, start }) => {
   const f = useCurrentFrame();
   const at = [...starts, endAt];
   const looks = [...SCENES.map((s) => s.look), END.look];
   const k = at.filter((a) => a <= f).length - 1;
   const bg = interpolateColors(f, [at[k], at[k] + FADE], [LOOKS[looks[Math.max(0, k - 1)] - 1].bg, LOOKS[looks[k] - 1].bg]);
   const film = staticFile(`film/${lang}.mp4`);
+  // What each of the first two scenes begins with stands in front, then makes way for what the app made of it.
+  const leave = (from: number) => interpolate(f, [from + 44, from + 62], [0, 1], { ...ease, easing: Easing.in(Easing.cubic) });
+  const out = (from: number, tilt: number): React.CSSProperties => {
+    const k = leave(from);
+    const on = from ? interpolate(f, [from, from + 16], [0, 1], ease) : 1;
+    return { transform: `translateY(${(1 - on) * 60 + k * 820}px) rotate(${tilt - k * 6}deg)`, opacity: on };
+  };
   const fold = interpolate(f, [endAt + 6, endAt + 34], [0, 1], ease);
   return (
     <AbsoluteFill style={{ background: bg, overflow: 'hidden' }}>
@@ -52,7 +60,7 @@ export const Preview: React.FC<{ lang: string; words: [string, string][] }> = ({
           return (
             <Sequence key={i} from={starts[i]} durationInFrames={frames} layout="none">
               <Fade on={i > 0}>
-                <OffthreadVideo muted src={film} trimBefore={Math.round(s.from * FPS)} playbackRate={s.rate ?? 1} style={{ position: 'absolute', width: '100%', height: '100%' }} />
+                <OffthreadVideo muted src={film} trimBefore={Math.round((start + s.from) * FPS)} style={{ position: 'absolute', width: '100%', height: '100%' }} />
               </Fade>
             </Sequence>
           );
@@ -63,6 +71,8 @@ export const Preview: React.FC<{ lang: string; words: [string, string][] }> = ({
           </Fade>
         </Sequence>
       </Device>
+      {f < 64 && <VideoCard width={410} played={0.2 + f / 160} style={{ left: 800, top: 88, ...out(0, -4) }} />}
+      {f >= starts[1] && f < starts[1] + 64 && <PlateCard width={500} lang={lang} kcal={kcal} style={{ left: 770, top: 120, ...out(starts[1], -4) }} />}
       {f >= endAt && <Device src={staticFile(`cap/${lang}/c-groceries.png`)} width={470} style={{ left: 700, top: 886 - fold * 790 }} />}
       {SCENES.map((s, i) => (
         <Sequence key={i} from={starts[i]} durationInFrames={Math.round(s.last * FPS)} layout="none">

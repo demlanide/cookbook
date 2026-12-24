@@ -82,7 +82,10 @@ COLLECTIONS = [('Weeknight', '#C98F6B', ['salmon', 'penne', 'ramen', 'beef']), (
 WEEK = [('eggs', 'soup', 'penne'), ('table', 'quinoa', 'ramen'), ('pancakes', 'buddha', 'salmon'), ('eggs', 'soup', 'beef'),
         ('table', 'buddha', 'penne'), ('pancakes', 'quinoa', 'ramen'), ('pancakes', 'soup', 'beef')]
 # Today's quick add: name, portion, kcal, protein, carbs, fat
-SNACK = ('Afternoon snack', [('Oat latte', '300 ml', 130, 4, 18, 5), ('Banana', '1', 105, 1, 27, 0), ('Almonds', '20 g', 116, 4, 4, 10)])
+SNACK = ('Soft eggs with greens', [('Soft-boiled eggs', '2', 156, 13, 1, 11), ('Kale salad', '80 g', 70, 3, 5, 4),
+                                   ('Watermelon radish', '40 g', 8, 0, 2, 0), ('Olive oil', '5 ml', 40, 0, 0, 5)])
+# Where each recipe came from; the rest are from websites.
+FROM = {'salmon': 'tiktok', 'penne': 'instagram', 'ramen': 'tiktok', 'buddha': 'instagram', 'pancakes': 'youtube'}
 CHECKED = ['cherry tomato', 'cucumber', 'egg', 'avocado']
 
 run = lambda *a: subprocess.run(['xcrun', 'simctl', *a], capture_output=True, text=True).stdout.strip()
@@ -106,7 +109,7 @@ with db:
         at = iso(now - dt.timedelta(hours=5 * i + 1))
         db.execute('INSERT INTO recipes (id,title,source_platform,source_url,source_author,total_minutes,servings,ingredients,steps,'
                    'nutrition,tone,image_uri,cooked_count,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                   (rid, t(title), 'website', f'https://dinnershelf.com/{rid}', 'Dinner Shelf', mins, serves, json.dumps(ings),
+                   (rid, t(title), FROM.get(rid, 'website'), f'https://dinnershelf.com/{rid}', 'Dinner Shelf', mins, serves, json.dumps(ings),
                     json.dumps(steps or [step('Fill the bowls with rice, tofu, eggs and vegetables.')]),
                     json.dumps({'kcal': kcal, 'protein': p, 'carbs': c, 'fat': f, 'fiber': None, 'sodium': None}), tone,
                     f'file:///x/recipe-images/{rid}.jpg', cooked, at, at))

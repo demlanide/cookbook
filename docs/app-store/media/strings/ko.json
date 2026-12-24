@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "레시피 저장과 칼로리 계산을 *앱 하나로*",
+      "틱톡과 인스타그램 영상에서 레시피를, 사진에서 칼로리를"
+    ],
+    [
+      "요리 영상이 *레시피가 돼요*",
+      "틱톡이나 인스타그램에서 공유하면 AI가 재료와 순서를 적어 줘요"
+    ],
+    [
+      "접시를 찍으면 *AI가 칼로리를 계산해요*",
+      "단백질, 탄수화물, 지방까지. 먹은 음식을 입력해도 돼요"
+    ],
+    [
+      "앱 두 개를 하나로, *구독도 하나*",
+      "두 번 결제할 필요 없어요"
+    ],
+    [
+      "왼쪽엔 재료, *오른쪽엔 순서*",
+      "요리책처럼 펼쳐지는 레시피"
+    ],
+    [
+      "한 번에 한 단계, *타이머까지*",
+      "가스레인지 앞에서도 잘 보이는 큰 글씨"
+    ],
+    [
+      "일주일 식단을 *한 번의 탭으로*",
+      "내 레시피로 채우는 아침, 점심, 저녁"
+    ],
+    [
+      "모든 레시피를 *장보기 목록 하나로*",
+      "코너별로 정리하고 양은 합쳐 줘요"
+    ],
+    [
+      "집에 있는 재료로 *요리해요*",
+      "재료를 탭하면 만들 수 있는 요리가 보여요"
+    ],
+    [
+      "마트에서는 접고, *주방에서는 펼치고*",
+      "레시피가 화면을 따라 옮겨 가요"
+    ]
+  ],
+  "tags": [
+    "레시피 저장",
+    "칼로리 계산"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "저장한 영상",
+    "cooked": "만든 요리",
+    "video": [
+      "영상을 넣으면",
+      "레시피가 나와요"
+    ],
+    "plate": [
+      "접시를 찍으면",
+      "칼로리가 나와요"
+    ],
+    "ings": [
+      "부침 두부",
+      "고추장",
+      "꿀",
+      "재스민 쌀",
+      "풋콩",
+      "오이"
+    ],
+    "amounts": [
+      "400 g",
+      "2 큰술",
+      "1 큰술",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "반숙 달걀",
+      "케일 샐러드",
+      "수박무",
+      "올리브유"
+    ],
+    "two": [
+      "앱 두 개를 하나로.",
+      "구독도 하나."
+    ],
+    "beats": [
+      "계획.",
+      "장보기.",
+      "요리."
+    ],
+    "end": [
+      "저장하고.",
+      "요리하고.",
+      "기록해요."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "긴 사연 없이 *레시피만*",
+      "재료, 순서, 영양 성분을 한곳에"
+    ],
+    "10": [
+      "내 모든 레시피를 *선반 하나에*",
+      "틱톡, 인스타그램, 유튜브, 어떤 사이트든"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "고추장 두부 덮밥",
+    "Creamy Beef Tagliatelle": "소고기 크림 탈리아텔레",
+    "Chickpea & Avocado Bowl": "병아리콩 아보카도 볼",
+    "Raspberry Cream Cake": "라즈베리 크림 케이크",
+    "Egg & Avocado Toast": "달걀 아보카도 토스트",
+    "Fluffy Banana Pancakes": "폭신한 바나나 팬케이크",
+    "Creamy Tomato Penne": "토마토 크림 펜네",
+    "Quinoa & Green Bean Bowl": "퀴노아 그린빈 볼",
+    "Shrimp Miso Ramen": "새우 미소 라멘",
+    "Roasted Pumpkin Soup": "구운 단호박 수프",
+    "Soft Eggs & Greens Plate": "반숙 달걀과 채소 한 접시",
+    "Weeknight": "평일 저녁",
+    "Favorites": "즐겨찾기",
+    "Breakfasts": "아침 식사",
+    "Desserts": "디저트",
+    "Soy sauce": "간장",
+    "Olive oil": "올리브유",
+    "Firm tofu": "부침 두부",
+    "Gochujang": "고추장",
+    "Honey": "꿀",
+    "Jasmine rice": "재스민 쌀",
+    "Eggs": "달걀",
+    "Edamame": "풋콩",
+    "Sweet corn": "옥수수",
+    "Cherry tomatoes": "방울토마토",
+    "Cucumber": "오이",
+    "Red cabbage": "적양배추",
+    "Tagliatelle": "탈리아텔레",
+    "Beef sirloin": "소고기 등심",
+    "Heavy cream": "생크림",
+    "Sun-dried tomatoes": "선드라이 토마토",
+    "Baby spinach": "어린 시금치",
+    "Chickpeas": "병아리콩",
+    "Avocado": "아보카도",
+    "Sweet potato": "고구마",
+    "Lettuce": "상추",
+    "Raspberries": "라즈베리",
+    "Sourdough bread": "사워도우 빵",
+    "Bananas": "바나나",
+    "Milk": "우유",
+    "Oat flour": "귀리 가루",
+    "Maple syrup": "메이플 시럽",
+    "Penne": "펜네",
+    "Canned tomatoes": "토마토 통조림",
+    "Parmesan": "파르메산 치즈",
+    "Basil": "바질",
+    "Quinoa": "퀴노아",
+    "Green beans": "그린빈",
+    "Shrimp": "새우",
+    "Ramen noodles": "라멘 면",
+    "Miso paste": "미소 된장",
+    "Snow peas": "스노피",
+    "Pumpkin": "단호박",
+    "Onion": "양파",
+    "Carrots": "당근",
+    "Pumpkin seeds": "호박씨",
+    "Kale": "케일",
+    "Radishes": "래디시",
+    "Rice": "쌀",
+    "Tofu": "두부",
+    "Soft eggs with greens": "반숙 달걀과 채소",
+    "Soft-boiled eggs": "반숙 달걀",
+    "Kale salad": "케일 샐러드",
+    "Watermelon radish": "수박무",
+    "Rinse the rice and put it on to cook.": "쌀을 씻어 밥을 지어요.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "고추장, 꿀, 간장을 섞고 절반을 두부에 버무려요.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "두부를 바삭하게 구운 뒤 남은 양념을 발라요.",
+    "Soft-boil the eggs and slice the vegetables.": "달걀을 반숙으로 삶고 채소를 썰어요.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "그릇에 밥, 두부, 달걀, 채소를 담아요.",
+    "tbsp": "큰술",
+    "g": "g",
+    "ml": "ml"
+  }
+}

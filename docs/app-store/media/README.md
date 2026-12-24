@@ -7,7 +7,13 @@ Ten pictures (2853 × 2007) and one video (1920 × 886) per language, in `../duo
 3. `seed.py <udid> <language>`, then `open.sh <udid> <language> <locale>`.
 4. `capture.sh` for the stills: phone open (display 3) `library recipe cook plan groceries meals have`, folded (display 1)
    `c-recipe c-quick c-groceries`. `film.sh` for the recording, phone open.
+   All of a language at once: `shoot.sh <udid> open <captures> <language>…`, then fold the phone and `… folded …`.
+   Look at the captures before rendering: a film under 5 MB is a still screen. Metro misses changes in `packages/shared`:
+   restart it with `--clear` after one.
 5. `render.sh <captures> <language>…` makes the pictures, `VIDEO=1 render.sh …` the video, both on the Mac mini.
+6. `node frames.mjs <language>…` on the mini: ten moments of each video on a sheet, to see that the words fit.
+
+Only the English videos are in git: the others (21 MB each) stay on the MacBook, in the same folders.
 
 The words are in `strings/<language>.json`: `shots` are the headlines (*italic half*) and the lines under them, `app` the
 demo recipes.

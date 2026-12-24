@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Receitas e calorias *em um só app*",
+      "Receitas de vídeos do TikTok e do Instagram, calorias por foto"
+    ],
+    [
+      "Um vídeo de culinária *vira receita*",
+      "Compartilhe do TikTok ou do Instagram e a IA escreve ingredientes e passos"
+    ],
+    [
+      "Fotografe o prato, *a IA conta as calorias*",
+      "Proteínas, carboidratos e gorduras também. Ou digite o que você comeu"
+    ],
+    [
+      "Dois apps em um, *uma assinatura*",
+      "Você não precisa pagar duas vezes"
+    ],
+    [
+      "Ingredientes à esquerda, *passos à direita*",
+      "A receita abre como um livro de culinária"
+    ],
+    [
+      "Um passo de cada vez, *com timers*",
+      "Letras grandes para ler do fogão"
+    ],
+    [
+      "Planeje a semana *com um toque*",
+      "Cafés da manhã, almoços e jantares das suas receitas"
+    ],
+    [
+      "Uma lista de compras *para todas as receitas*",
+      "Organizada por seção, com quantidades somadas"
+    ],
+    [
+      "Cozinhe com *o que você tem*",
+      "Toque nos ingredientes e veja o que dá para fazer"
+    ],
+    [
+      "Fechado no mercado, *aberto na cozinha*",
+      "Suas receitas passam de uma tela para a outra"
+    ]
+  ],
+  "tags": [
+    "Salvar receitas",
+    "Contar calorias"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "vídeos salvos",
+    "cooked": "preparados",
+    "video": [
+      "Entra vídeo,",
+      "sai receita"
+    ],
+    "plate": [
+      "Entra prato,",
+      "saem calorias"
+    ],
+    "ings": [
+      "Tofu firme",
+      "Gochujang",
+      "Mel",
+      "Arroz jasmim",
+      "Edamame",
+      "Pepino"
+    ],
+    "amounts": [
+      "400 g",
+      "2 col. sopa",
+      "1 col. sopa",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Ovos moles",
+      "Salada de kale",
+      "Rabanete melancia",
+      "Azeite de oliva"
+    ],
+    "two": [
+      "Dois apps em um.",
+      "Uma assinatura."
+    ],
+    "beats": [
+      "Planeje.",
+      "Compre.",
+      "Cozinhe."
+    ],
+    "end": [
+      "Salve.",
+      "Cozinhe.",
+      "Registre."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Sem enrolação, *só a receita*",
+      "Ingredientes, passos e nutrição em um só lugar"
+    ],
+    "10": [
+      "Todas as suas receitas *em uma prateleira*",
+      "Do TikTok, Instagram, YouTube e de qualquer site"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Bowls de arroz com tofu gochujang",
+    "Creamy Beef Tagliatelle": "Tagliatelle cremoso com carne",
+    "Chickpea & Avocado Bowl": "Bowl de grão-de-bico e abacate",
+    "Raspberry Cream Cake": "Bolo de framboesa com creme",
+    "Egg & Avocado Toast": "Torrada com ovo e abacate",
+    "Fluffy Banana Pancakes": "Panquecas fofinhas de banana",
+    "Creamy Tomato Penne": "Penne cremoso ao tomate",
+    "Quinoa & Green Bean Bowl": "Bowl de quinoa e vagem",
+    "Shrimp Miso Ramen": "Lámen de missô com camarão",
+    "Roasted Pumpkin Soup": "Sopa de abóbora assada",
+    "Soft Eggs & Greens Plate": "Prato de ovos moles e folhas",
+    "Weeknight": "Dia a dia",
+    "Favorites": "Favoritas",
+    "Breakfasts": "Café da manhã",
+    "Desserts": "Sobremesas",
+    "Soy sauce": "Molho de soja",
+    "Olive oil": "Azeite de oliva",
+    "Firm tofu": "Tofu firme",
+    "Gochujang": "Gochujang",
+    "Honey": "Mel",
+    "Jasmine rice": "Arroz jasmim",
+    "Eggs": "Ovos",
+    "Edamame": "Edamame",
+    "Sweet corn": "Milho-verde",
+    "Cherry tomatoes": "Tomates-cereja",
+    "Cucumber": "Pepino",
+    "Red cabbage": "Repolho roxo",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Contrafilé",
+    "Heavy cream": "Creme de leite fresco",
+    "Sun-dried tomatoes": "Tomates secos",
+    "Baby spinach": "Espinafre baby",
+    "Chickpeas": "Grão-de-bico",
+    "Avocado": "Abacate",
+    "Sweet potato": "Batata-doce",
+    "Lettuce": "Alface",
+    "Raspberries": "Framboesas",
+    "Sourdough bread": "Pão de fermentação natural",
+    "Bananas": "Bananas",
+    "Milk": "Leite",
+    "Oat flour": "Farinha de aveia",
+    "Maple syrup": "Xarope de bordo",
+    "Penne": "Penne",
+    "Canned tomatoes": "Tomates pelados",
+    "Parmesan": "Parmesão",
+    "Basil": "Manjericão",
+    "Quinoa": "Quinoa",
+    "Green beans": "Vagem",
+    "Shrimp": "Camarão",
+    "Ramen noodles": "Macarrão para lámen",
+    "Miso paste": "Pasta de missô",
+    "Snow peas": "Ervilha-torta",
+    "Pumpkin": "Abóbora",
+    "Onion": "Cebola",
+    "Carrots": "Cenouras",
+    "Pumpkin seeds": "Sementes de abóbora",
+    "Kale": "Couve kale",
+    "Radishes": "Rabanetes",
+    "Rice": "Arroz",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Ovos moles com folhas",
+    "Soft-boiled eggs": "Ovos moles",
+    "Kale salad": "Salada de kale",
+    "Watermelon radish": "Rabanete melancia",
+    "Rinse the rice and put it on to cook.": "Lave o arroz e coloque para cozinhar.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Misture o gochujang, o mel e o molho de soja. Passe o tofu em metade da mistura.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Asse o tofu até ficar crocante e pincele o restante do molho.",
+    "Soft-boil the eggs and slice the vegetables.": "Cozinhe os ovos até ficarem moles e fatie os legumes.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Monte os bowls com arroz, tofu, ovos e legumes.",
+    "tbsp": "col. sopa",
+    "g": "g",
+    "ml": "ml"
+  }
+}

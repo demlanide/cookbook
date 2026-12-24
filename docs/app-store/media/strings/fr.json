@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Recettes et calories *dans une seule app*",
+      "Les recettes des vidéos TikTok et Instagram, les calories d’une photo"
+    ],
+    [
+      "Une vidéo de cuisine *devient une recette*",
+      "Partagez-la depuis TikTok ou Instagram, l’IA écrit les ingrédients et les étapes"
+    ],
+    [
+      "Une photo et *l’IA compte les calories*",
+      "Protéines, glucides et lipides aussi. Ou écrivez ce que vous avez mangé"
+    ],
+    [
+      "Deux apps en une, *un seul abonnement*",
+      "Inutile de payer deux fois"
+    ],
+    [
+      "Les ingrédients à gauche, *les étapes à droite*",
+      "Une recette s’ouvre comme un livre de cuisine"
+    ],
+    [
+      "Une étape à la fois, *minuteurs compris*",
+      "Un grand texte, lisible depuis les fourneaux"
+    ],
+    [
+      "La semaine planifiée *en un geste*",
+      "Petits-déjeuners, déjeuners et dîners tirés de vos recettes"
+    ],
+    [
+      "Une liste de courses *pour toutes vos recettes*",
+      "Triée par rayon, quantités additionnées"
+    ],
+    [
+      "Cuisinez avec *ce que vous avez*",
+      "Touchez vos ingrédients, voyez quoi préparer"
+    ],
+    [
+      "Plié au magasin, *ouvert en cuisine*",
+      "Vos recettes passent d’un écran à l’autre"
+    ]
+  ],
+  "tags": [
+    "Carnet de recettes",
+    "Compteur de calories"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "vidéos enregistrées",
+    "cooked": "cuisinée",
+    "video": [
+      "La vidéo entre,",
+      "la recette sort"
+    ],
+    "plate": [
+      "L’assiette entre,",
+      "les calories sortent"
+    ],
+    "ings": [
+      "Tofu ferme",
+      "Gochujang",
+      "Miel",
+      "Riz jasmin",
+      "Edamame",
+      "Concombre"
+    ],
+    "amounts": [
+      "400 g",
+      "2 c. à s.",
+      "1 c. à s.",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Œufs mollets",
+      "Salade de kale",
+      "Radis pastèque",
+      "Huile d’olive"
+    ],
+    "two": [
+      "Deux apps en une.",
+      "Un seul abonnement."
+    ],
+    "beats": [
+      "Planifier.",
+      "Acheter.",
+      "Cuisiner."
+    ],
+    "end": [
+      "Enregistrez.",
+      "Cuisinez.",
+      "Comptez."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Pas de roman, *juste la recette*",
+      "Ingrédients, étapes et nutrition au même endroit"
+    ],
+    "10": [
+      "Toutes vos recettes *sur une étagère*",
+      "De TikTok, Instagram, YouTube et de tous les sites"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Bols de riz au tofu gochujang",
+    "Creamy Beef Tagliatelle": "Tagliatelles crémeuses au bœuf",
+    "Chickpea & Avocado Bowl": "Bol pois chiches et avocat",
+    "Raspberry Cream Cake": "Gâteau framboise et crème",
+    "Egg & Avocado Toast": "Toast œuf et avocat",
+    "Fluffy Banana Pancakes": "Pancakes moelleux à la banane",
+    "Creamy Tomato Penne": "Penne crémeuses à la tomate",
+    "Quinoa & Green Bean Bowl": "Bol quinoa et haricots verts",
+    "Shrimp Miso Ramen": "Ramen miso aux crevettes",
+    "Roasted Pumpkin Soup": "Soupe de potiron rôti",
+    "Soft Eggs & Greens Plate": "Assiette d’œufs mollets et verdure",
+    "Weeknight": "Soirs de semaine",
+    "Favorites": "Favoris",
+    "Breakfasts": "Petits-déjeuners",
+    "Desserts": "Desserts",
+    "Soy sauce": "Sauce soja",
+    "Olive oil": "Huile d’olive",
+    "Firm tofu": "Tofu ferme",
+    "Gochujang": "Gochujang",
+    "Honey": "Miel",
+    "Jasmine rice": "Riz jasmin",
+    "Eggs": "Œufs",
+    "Edamame": "Edamame",
+    "Sweet corn": "Maïs doux",
+    "Cherry tomatoes": "Tomates cerises",
+    "Cucumber": "Concombre",
+    "Red cabbage": "Chou rouge",
+    "Tagliatelle": "Tagliatelles",
+    "Beef sirloin": "Faux-filet de bœuf",
+    "Heavy cream": "Crème entière",
+    "Sun-dried tomatoes": "Tomates séchées",
+    "Baby spinach": "Pousses d’épinards",
+    "Chickpeas": "Pois chiches",
+    "Avocado": "Avocat",
+    "Sweet potato": "Patate douce",
+    "Lettuce": "Laitue",
+    "Raspberries": "Framboises",
+    "Sourdough bread": "Pain au levain",
+    "Bananas": "Bananes",
+    "Milk": "Lait",
+    "Oat flour": "Farine d’avoine",
+    "Maple syrup": "Sirop d’érable",
+    "Penne": "Penne",
+    "Canned tomatoes": "Tomates en boîte",
+    "Parmesan": "Parmesan",
+    "Basil": "Basilic",
+    "Quinoa": "Quinoa",
+    "Green beans": "Haricots verts",
+    "Shrimp": "Crevettes",
+    "Ramen noodles": "Nouilles ramen",
+    "Miso paste": "Pâte miso",
+    "Snow peas": "Pois gourmands",
+    "Pumpkin": "Potiron",
+    "Onion": "Oignon",
+    "Carrots": "Carottes",
+    "Pumpkin seeds": "Graines de courge",
+    "Kale": "Chou kale",
+    "Radishes": "Radis",
+    "Rice": "Riz",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Œufs mollets et verdure",
+    "Soft-boiled eggs": "Œufs mollets",
+    "Kale salad": "Salade de kale",
+    "Watermelon radish": "Radis pastèque",
+    "Rinse the rice and put it on to cook.": "Rincez le riz et mettez-le à cuire.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Mélangez le gochujang, le miel et la sauce soja. Enrobez le tofu avec la moitié.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Faites dorer le tofu au four, puis badigeonnez-le du reste de glaçage.",
+    "Soft-boil the eggs and slice the vegetables.": "Faites cuire les œufs mollets et tranchez les légumes.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Répartissez le riz, le tofu, les œufs et les légumes dans les bols.",
+    "tbsp": "c. à s.",
+    "g": "g",
+    "ml": "ml"
+  }
+}

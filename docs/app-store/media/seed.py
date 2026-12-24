@@ -128,7 +128,7 @@ with db:
             db.execute('INSERT INTO meal_entries (id,day,slot,recipe_id,title,servings,kcal,protein,carbs,fat,logged_at,created_at)'
                        ' VALUES (?,?,?,?,?,1,?,?,?,?,?,?)',
                        (mid, str(day), slot, rid, t(title), kcal, p, c, f, iso(now) if eaten else None, iso(now)))
-    items = [{'name': t(n), 'portion': q, 'kcal': k, 'protein': p, 'carbs': c, 'fat': f} for n, q, k, p, c, f in SNACK[1]]
+    items = [{'name': t(n), 'portion': ' '.join(t(w) if w in ('g', 'ml') else w for w in q.split()), 'kcal': k, 'protein': p, 'carbs': c, 'fat': f} for n, q, k, p, c, f in SNACK[1]]
     total = [sum(i[x] for i in items) for x in ('kcal', 'protein', 'carbs', 'fat')]
     db.execute('INSERT INTO meal_entries (id,day,slot,title,servings,kcal,protein,carbs,fat,logged_at,created_at,items)'
                " VALUES ('snack',?,'snack',?,1,?,?,?,?,?,?,?)", (str(today), t(SNACK[0]), *total, iso(now), iso(now), json.dumps(items)))

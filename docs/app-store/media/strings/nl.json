@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Recepten en calorieën *in één app*",
+      "Recepten uit TikTok- en Instagram-video’s, calorieën van een foto"
+    ],
+    [
+      "Van kookvideo *naar recept*",
+      "Deel hem vanuit TikTok of Instagram, AI schrijft de ingrediënten en stappen uit"
+    ],
+    [
+      "Foto van je bord, *AI telt de calorieën*",
+      "Ook eiwitten, koolhydraten en vet. Of typ wat je at"
+    ],
+    [
+      "Twee apps in één, *één abonnement*",
+      "Je hoeft niet dubbel te betalen"
+    ],
+    [
+      "Links de ingrediënten, *rechts de stappen*",
+      "Een recept opent als een kookboek"
+    ],
+    [
+      "Stap voor stap, *met timers*",
+      "Grote tekst die je vanaf het fornuis leest"
+    ],
+    [
+      "Plan de week *met één tik*",
+      "Ontbijt, lunch en diner uit je eigen recepten"
+    ],
+    [
+      "Eén boodschappenlijst *voor al je recepten*",
+      "Gesorteerd per afdeling, hoeveelheden opgeteld"
+    ],
+    [
+      "Kook met *wat je hebt*",
+      "Tik je ingrediënten aan en zie wat je kunt maken"
+    ],
+    [
+      "Dicht in de winkel, *open in de keuken*",
+      "Je recepten gaan mee van het ene scherm naar het andere"
+    ]
+  ],
+  "tags": [
+    "Recepten bewaren",
+    "Calorieën tellen"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "bewaarde video’s",
+    "cooked": "gekookt",
+    "video": [
+      "Video erin,",
+      "recept eruit"
+    ],
+    "plate": [
+      "Bord erin,",
+      "calorieën eruit"
+    ],
+    "ings": [
+      "Stevige tofu",
+      "Gochujang",
+      "Honing",
+      "Jasmijnrijst",
+      "Edamame",
+      "Komkommer"
+    ],
+    "amounts": [
+      "400 g",
+      "2 el",
+      "1 el",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Zachtgekookte eieren",
+      "Boerenkoolsalade",
+      "Watermeloenradijs",
+      "Olijfolie"
+    ],
+    "two": [
+      "Twee apps in één.",
+      "Eén abonnement."
+    ],
+    "beats": [
+      "Plannen.",
+      "Shoppen.",
+      "Koken."
+    ],
+    "end": [
+      "Bewaar het.",
+      "Kook het.",
+      "Tel het."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Geen levensverhaal, *alleen het recept*",
+      "Ingrediënten, stappen en voedingswaarde bij elkaar"
+    ],
+    "10": [
+      "Al je recepten *op één plank*",
+      "Van TikTok, Instagram, YouTube en elke site"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Rijstbowl met gochujang-tofu",
+    "Creamy Beef Tagliatelle": "Romige tagliatelle met rundvlees",
+    "Chickpea & Avocado Bowl": "Bowl met kikkererwten en avocado",
+    "Raspberry Cream Cake": "Frambozen-roomtaart",
+    "Egg & Avocado Toast": "Toast met ei en avocado",
+    "Fluffy Banana Pancakes": "Luchtige bananenpannenkoeken",
+    "Creamy Tomato Penne": "Romige penne met tomaat",
+    "Quinoa & Green Bean Bowl": "Quinoabowl met sperziebonen",
+    "Shrimp Miso Ramen": "Miso-ramen met garnalen",
+    "Roasted Pumpkin Soup": "Geroosterde pompoensoep",
+    "Soft Eggs & Greens Plate": "Bord met zachte eieren en groen",
+    "Weeknight": "Doordeweeks",
+    "Favorites": "Favorieten",
+    "Breakfasts": "Ontbijt",
+    "Desserts": "Desserts",
+    "Soy sauce": "Sojasaus",
+    "Olive oil": "Olijfolie",
+    "Firm tofu": "Stevige tofu",
+    "Gochujang": "Gochujang",
+    "Honey": "Honing",
+    "Jasmine rice": "Jasmijnrijst",
+    "Eggs": "Eieren",
+    "Edamame": "Edamame",
+    "Sweet corn": "Mais",
+    "Cherry tomatoes": "Kerstomaten",
+    "Cucumber": "Komkommer",
+    "Red cabbage": "Rodekool",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Runderlende",
+    "Heavy cream": "Slagroom",
+    "Sun-dried tomatoes": "Zongedroogde tomaten",
+    "Baby spinach": "Babyspinazie",
+    "Chickpeas": "Kikkererwten",
+    "Avocado": "Avocado",
+    "Sweet potato": "Zoete aardappel",
+    "Lettuce": "Sla",
+    "Raspberries": "Frambozen",
+    "Sourdough bread": "Zuurdesembrood",
+    "Bananas": "Bananen",
+    "Milk": "Melk",
+    "Oat flour": "Havermeel",
+    "Maple syrup": "Ahornsiroop",
+    "Penne": "Penne",
+    "Canned tomatoes": "Tomaten uit blik",
+    "Parmesan": "Parmezaan",
+    "Basil": "Basilicum",
+    "Quinoa": "Quinoa",
+    "Green beans": "Sperziebonen",
+    "Shrimp": "Garnalen",
+    "Ramen noodles": "Ramennoedels",
+    "Miso paste": "Misopasta",
+    "Snow peas": "Peultjes",
+    "Pumpkin": "Pompoen",
+    "Onion": "Ui",
+    "Carrots": "Wortels",
+    "Pumpkin seeds": "Pompoenpitten",
+    "Kale": "Boerenkool",
+    "Radishes": "Radijsjes",
+    "Rice": "Rijst",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Zachte eieren met groen",
+    "Soft-boiled eggs": "Zachtgekookte eieren",
+    "Kale salad": "Boerenkoolsalade",
+    "Watermelon radish": "Watermeloenradijs",
+    "Rinse the rice and put it on to cook.": "Spoel de rijst en zet hem op.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Meng de gochujang, honing en sojasaus. Schep de tofu om met de helft.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Bak de tofu krokant in de oven en bestrijk hem met de rest van de glazuur.",
+    "Soft-boil the eggs and slice the vegetables.": "Kook de eieren zacht en snijd de groenten.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Vul de kommen met rijst, tofu, eieren en groenten.",
+    "tbsp": "el",
+    "g": "g",
+    "ml": "ml"
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "レシピ保存とカロリー計算を *ひとつのアプリで*",
+      "TikTokやInstagramの動画からレシピ、写真からカロリー"
+    ],
+    [
+      "料理動画が *レシピに変わる*",
+      "TikTokやInstagramから共有すると、AIが材料と手順を書き出します"
+    ],
+    [
+      "お皿を撮るだけ、 *AIがカロリー計算*",
+      "たんぱく質、炭水化物、脂質も。食べたものを入力してもOK"
+    ],
+    [
+      "2つのアプリが1つに、 *サブスクも1つ*",
+      "二重に払う必要はありません"
+    ],
+    [
+      "左に材料、 *右に手順*",
+      "料理本のように開くレシピ"
+    ],
+    [
+      "一歩ずつ、 *タイマーも*",
+      "コンロの前からでも読める大きな文字"
+    ],
+    [
+      "1週間の献立を *ワンタップで*",
+      "朝食、昼食、夕食を自分のレシピから"
+    ],
+    [
+      "すべてのレシピを *ひとつの買い物リストに*",
+      "売り場ごとに並び、分量は合計済み"
+    ],
+    [
+      "家にあるもので *作れる料理*",
+      "食材をタップして、作れるレシピを確認"
+    ],
+    [
+      "お店では閉じて、 *キッチンでは開いて*",
+      "レシピは画面から画面へそのまま移動"
+    ]
+  ],
+  "tags": [
+    "レシピ保存",
+    "カロリー計算"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "保存した動画",
+    "cooked": "作った料理",
+    "video": [
+      "動画を入れると、",
+      "レシピになる"
+    ],
+    "plate": [
+      "お皿を撮ると、",
+      "カロリーがわかる"
+    ],
+    "ings": [
+      "木綿豆腐",
+      "コチュジャン",
+      "はちみつ",
+      "ジャスミンライス",
+      "枝豆",
+      "きゅうり"
+    ],
+    "amounts": [
+      "400 g",
+      "大さじ 2",
+      "大さじ 1",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "半熟卵",
+      "ケールサラダ",
+      "紅芯大根",
+      "オリーブオイル"
+    ],
+    "two": [
+      "2つのアプリが1つに。",
+      "サブスクも1つ。"
+    ],
+    "beats": [
+      "献立。",
+      "買い物。",
+      "料理。"
+    ],
+    "end": [
+      "保存する。",
+      "作る。",
+      "記録する。"
+    ]
+  },
+  "iphone": {
+    "5": [
+      "前置きなし、 *レシピだけ*",
+      "材料、手順、栄養をひとつの場所に"
+    ],
+    "10": [
+      "すべてのレシピを *ひとつの棚に*",
+      "TikTok、Instagram、YouTube、どんなサイトからも"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "コチュジャン豆腐丼",
+    "Creamy Beef Tagliatelle": "牛肉のクリームタリアテッレ",
+    "Chickpea & Avocado Bowl": "ひよこ豆とアボカドのボウル",
+    "Raspberry Cream Cake": "ラズベリークリームケーキ",
+    "Egg & Avocado Toast": "卵とアボカドのトースト",
+    "Fluffy Banana Pancakes": "ふわふわバナナパンケーキ",
+    "Creamy Tomato Penne": "トマトクリームペンネ",
+    "Quinoa & Green Bean Bowl": "キヌアといんげんのボウル",
+    "Shrimp Miso Ramen": "えび味噌ラーメン",
+    "Roasted Pumpkin Soup": "ローストかぼちゃのスープ",
+    "Soft Eggs & Greens Plate": "半熟卵と青菜のプレート",
+    "Weeknight": "平日の夜",
+    "Favorites": "お気に入り",
+    "Breakfasts": "朝食",
+    "Desserts": "デザート",
+    "Soy sauce": "しょうゆ",
+    "Olive oil": "オリーブオイル",
+    "Firm tofu": "木綿豆腐",
+    "Gochujang": "コチュジャン",
+    "Honey": "はちみつ",
+    "Jasmine rice": "ジャスミンライス",
+    "Eggs": "卵",
+    "Edamame": "枝豆",
+    "Sweet corn": "とうもろこし",
+    "Cherry tomatoes": "ミニトマト",
+    "Cucumber": "きゅうり",
+    "Red cabbage": "紫キャベツ",
+    "Tagliatelle": "タリアテッレ",
+    "Beef sirloin": "牛サーロイン",
+    "Heavy cream": "生クリーム",
+    "Sun-dried tomatoes": "ドライトマト",
+    "Baby spinach": "ベビーほうれん草",
+    "Chickpeas": "ひよこ豆",
+    "Avocado": "アボカド",
+    "Sweet potato": "さつまいも",
+    "Lettuce": "レタス",
+    "Raspberries": "ラズベリー",
+    "Sourdough bread": "サワードウブレッド",
+    "Bananas": "バナナ",
+    "Milk": "牛乳",
+    "Oat flour": "オーツ粉",
+    "Maple syrup": "メープルシロップ",
+    "Penne": "ペンネ",
+    "Canned tomatoes": "トマト缶",
+    "Parmesan": "パルメザンチーズ",
+    "Basil": "バジル",
+    "Quinoa": "キヌア",
+    "Green beans": "さやいんげん",
+    "Shrimp": "えび",
+    "Ramen noodles": "ラーメンの麺",
+    "Miso paste": "味噌",
+    "Snow peas": "絹さや",
+    "Pumpkin": "かぼちゃ",
+    "Onion": "玉ねぎ",
+    "Carrots": "にんじん",
+    "Pumpkin seeds": "かぼちゃの種",
+    "Kale": "ケール",
+    "Radishes": "ラディッシュ",
+    "Rice": "米",
+    "Tofu": "豆腐",
+    "Soft eggs with greens": "半熟卵と青菜",
+    "Soft-boiled eggs": "半熟卵",
+    "Kale salad": "ケールサラダ",
+    "Watermelon radish": "紅芯大根",
+    "Rinse the rice and put it on to cook.": "米を洗って炊く。",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "コチュジャン、はちみつ、しょうゆを混ぜ、半量を豆腐にからめる。",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "豆腐をカリッとするまで焼き、残りのたれを塗る。",
+    "Soft-boil the eggs and slice the vegetables.": "卵を半熟にゆで、野菜を切る。",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "器にご飯、豆腐、卵、野菜を盛る。",
+    "tbsp": "大さじ",
+    "g": "g",
+    "ml": "ml"
+  }
+}

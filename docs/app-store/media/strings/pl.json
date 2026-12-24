@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Przepisy i kalorie *w jednej aplikacji*",
+      "Przepisy z filmów na TikToku i Instagramie, kalorie ze zdjęcia"
+    ],
+    [
+      "Film kulinarny *zmienia się w przepis*",
+      "Udostępnij go z TikToka lub Instagrama, AI wypisze składniki i kroki"
+    ],
+    [
+      "Zrób zdjęcie talerza, *AI policzy kalorie*",
+      "Także białko, węglowodany i tłuszcze. Możesz też wpisać, co było na talerzu"
+    ],
+    [
+      "Dwie aplikacje w jednej, *jedna subskrypcja*",
+      "Nie musisz płacić dwa razy"
+    ],
+    [
+      "Składniki po lewej, *kroki po prawej*",
+      "Przepis otwiera się jak książka kucharska"
+    ],
+    [
+      "Krok po kroku, *z minutnikami*",
+      "Duży tekst, który widać od kuchenki"
+    ],
+    [
+      "Zaplanuj tydzień *jednym dotknięciem*",
+      "Śniadania, obiady i kolacje z twoich przepisów"
+    ],
+    [
+      "Jedna lista zakupów *do wszystkich przepisów*",
+      "Podzielona na działy, z zsumowanymi ilościami"
+    ],
+    [
+      "Gotuj z tego, *co masz*",
+      "Dotknij składników i zobacz, co z nich zrobisz"
+    ],
+    [
+      "Złożony w sklepie, *otwarty w kuchni*",
+      "Przepisy przechodzą z jednego ekranu na drugi"
+    ]
+  ],
+  "tags": [
+    "Zapisuj przepisy",
+    "Licz kalorie"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "zapisanych filmów",
+    "cooked": "ugotowanych",
+    "video": [
+      "Wchodzi film,",
+      "wychodzi przepis"
+    ],
+    "plate": [
+      "Wchodzi talerz,",
+      "wychodzą kalorie"
+    ],
+    "ings": [
+      "Twarde tofu",
+      "Gochujang",
+      "Miód",
+      "Ryż jaśminowy",
+      "Edamame",
+      "Ogórek"
+    ],
+    "amounts": [
+      "400 g",
+      "2 łyż.",
+      "1 łyż.",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Jajka na miękko",
+      "Sałatka z jarmużu",
+      "Rzodkiew arbuzowa",
+      "Oliwa z oliwek"
+    ],
+    "two": [
+      "Dwie w jednej.",
+      "Jedna subskrypcja."
+    ],
+    "beats": [
+      "Planuj.",
+      "Kupuj.",
+      "Gotuj."
+    ],
+    "end": [
+      "Zapisz.",
+      "Ugotuj.",
+      "Policz."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Bez historii życia, *sam przepis*",
+      "Składniki, kroki i wartości odżywcze w jednym miejscu"
+    ],
+    "10": [
+      "Wszystkie przepisy *na jednej półce*",
+      "Z TikToka, Instagrama, YouTube’a i każdej strony"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Miski ryżowe z tofu gochujang",
+    "Creamy Beef Tagliatelle": "Kremowe tagliatelle z wołowiną",
+    "Chickpea & Avocado Bowl": "Miska z ciecierzycą i awokado",
+    "Raspberry Cream Cake": "Tort malinowy ze śmietaną",
+    "Egg & Avocado Toast": "Tost z jajkiem i awokado",
+    "Fluffy Banana Pancakes": "Puszyste pancakes bananowe",
+    "Creamy Tomato Penne": "Kremowe penne z pomidorami",
+    "Quinoa & Green Bean Bowl": "Miska z komosą i fasolką",
+    "Shrimp Miso Ramen": "Ramen miso z krewetkami",
+    "Roasted Pumpkin Soup": "Zupa z pieczonej dyni",
+    "Soft Eggs & Greens Plate": "Jajka na miękko z zieleniną",
+    "Weeknight": "Na co dzień",
+    "Favorites": "Ulubione",
+    "Breakfasts": "Śniadania",
+    "Desserts": "Desery",
+    "Soy sauce": "Sos sojowy",
+    "Olive oil": "Oliwa z oliwek",
+    "Firm tofu": "Twarde tofu",
+    "Gochujang": "Gochujang",
+    "Honey": "Miód",
+    "Jasmine rice": "Ryż jaśminowy",
+    "Eggs": "Jajka",
+    "Edamame": "Edamame",
+    "Sweet corn": "Kukurydza",
+    "Cherry tomatoes": "Pomidorki koktajlowe",
+    "Cucumber": "Ogórek",
+    "Red cabbage": "Czerwona kapusta",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Polędwica wołowa",
+    "Heavy cream": "Śmietanka 30%",
+    "Sun-dried tomatoes": "Suszone pomidory",
+    "Baby spinach": "Młody szpinak",
+    "Chickpeas": "Ciecierzyca",
+    "Avocado": "Awokado",
+    "Sweet potato": "Batat",
+    "Lettuce": "Sałata",
+    "Raspberries": "Maliny",
+    "Sourdough bread": "Chleb na zakwasie",
+    "Bananas": "Banany",
+    "Milk": "Mleko",
+    "Oat flour": "Mąka owsiana",
+    "Maple syrup": "Syrop klonowy",
+    "Penne": "Penne",
+    "Canned tomatoes": "Pomidory z puszki",
+    "Parmesan": "Parmezan",
+    "Basil": "Bazylia",
+    "Quinoa": "Komosa ryżowa",
+    "Green beans": "Fasolka szparagowa",
+    "Shrimp": "Krewetki",
+    "Ramen noodles": "Makaron ramen",
+    "Miso paste": "Pasta miso",
+    "Snow peas": "Groszek cukrowy",
+    "Pumpkin": "Dynia",
+    "Onion": "Cebula",
+    "Carrots": "Marchewki",
+    "Pumpkin seeds": "Pestki dyni",
+    "Kale": "Jarmuż",
+    "Radishes": "Rzodkiewki",
+    "Rice": "Ryż",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Jajka na miękko z zieleniną",
+    "Soft-boiled eggs": "Jajka na miękko",
+    "Kale salad": "Sałatka z jarmużu",
+    "Watermelon radish": "Rzodkiew arbuzowa",
+    "Rinse the rice and put it on to cook.": "Opłucz ryż i wstaw go do gotowania.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Wymieszaj gochujang, miód i sos sojowy. Obtocz tofu w połowie sosu.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Upiecz tofu na chrupko, a potem posmaruj resztą glazury.",
+    "Soft-boil the eggs and slice the vegetables.": "Ugotuj jajka na miękko i pokrój warzywa.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Nałóż do misek ryż, tofu, jajka i warzywa.",
+    "tbsp": "łyż.",
+    "g": "g",
+    "ml": "ml"
+  }
+}

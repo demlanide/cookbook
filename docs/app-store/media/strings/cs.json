@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Recepty a kalorie *v jedné aplikaci*",
+      "Recepty z videí na TikToku a Instagramu, kalorie z fotky"
+    ],
+    [
+      "Z videa o vaření *je recept*",
+      "Sdílejte ho z TikToku nebo Instagramu, AI vypíše suroviny a kroky"
+    ],
+    [
+      "Vyfoťte talíř, *AI spočítá kalorie*",
+      "I bílkoviny, sacharidy a tuky. Nebo napište, co jste jedli"
+    ],
+    [
+      "Dvě aplikace v jedné, *jedno předplatné*",
+      "Nemusíte platit dvakrát"
+    ],
+    [
+      "Suroviny vlevo, *kroky vpravo*",
+      "Recept se otevře jako kuchařka"
+    ],
+    [
+      "Krok za krokem, *i s minutkami*",
+      "Velké písmo, které přečtete od sporáku"
+    ],
+    [
+      "Naplánujte týden *jedním klepnutím*",
+      "Snídaně, obědy a večeře z vašich receptů"
+    ],
+    [
+      "Jeden nákupní seznam *pro všechny recepty*",
+      "Seřazený podle oddělení, množství sečtená"
+    ],
+    [
+      "Vařte z toho, *co máte doma*",
+      "Klepněte na suroviny a uvidíte, co se dá uvařit"
+    ],
+    [
+      "V obchodě složený, *v kuchyni otevřený*",
+      "Recepty přejdou z jednoho displeje na druhý"
+    ]
+  ],
+  "tags": [
+    "Ukládání receptů",
+    "Počítání kalorií"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "uložených videí",
+    "cooked": "uvařených",
+    "video": [
+      "Dovnitř video,",
+      "ven recept"
+    ],
+    "plate": [
+      "Dovnitř talíř,",
+      "ven kalorie"
+    ],
+    "ings": [
+      "Pevné tofu",
+      "Gochujang",
+      "Med",
+      "Jasmínová rýže",
+      "Edamame",
+      "Okurka"
+    ],
+    "amounts": [
+      "400 g",
+      "2 lžíce",
+      "1 lžíce",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Vejce naměkko",
+      "Kadeřávkový salát",
+      "Melounová ředkev",
+      "Olivový olej"
+    ],
+    "two": [
+      "Dvě v jedné.",
+      "Jedno předplatné."
+    ],
+    "beats": [
+      "Plánujte.",
+      "Nakupujte.",
+      "Vařte."
+    ],
+    "end": [
+      "Uložte.",
+      "Uvařte.",
+      "Spočítejte."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Žádný životopis, *jen recept*",
+      "Suroviny, kroky a nutriční hodnoty na jednom místě"
+    ],
+    "10": [
+      "Všechny recepty *na jedné polici*",
+      "Z TikToku, Instagramu, YouTube i jakéhokoli webu"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Rýžové misky s gochujang tofu",
+    "Creamy Beef Tagliatelle": "Krémové tagliatelle s hovězím",
+    "Chickpea & Avocado Bowl": "Miska s cizrnou a avokádem",
+    "Raspberry Cream Cake": "Malinový dort se šlehačkou",
+    "Egg & Avocado Toast": "Toast s vejcem a avokádem",
+    "Fluffy Banana Pancakes": "Nadýchané banánové lívance",
+    "Creamy Tomato Penne": "Krémové penne s rajčaty",
+    "Quinoa & Green Bean Bowl": "Quinoa miska s fazolkami",
+    "Shrimp Miso Ramen": "Miso ramen s krevetami",
+    "Roasted Pumpkin Soup": "Polévka z pečené dýně",
+    "Soft Eggs & Greens Plate": "Vejce naměkko se zeleninou",
+    "Weeknight": "Všední dny",
+    "Favorites": "Oblíbené",
+    "Breakfasts": "Snídaně",
+    "Desserts": "Dezerty",
+    "Soy sauce": "Sójová omáčka",
+    "Olive oil": "Olivový olej",
+    "Firm tofu": "Pevné tofu",
+    "Gochujang": "Gochujang",
+    "Honey": "Med",
+    "Jasmine rice": "Jasmínová rýže",
+    "Eggs": "Vejce",
+    "Edamame": "Edamame",
+    "Sweet corn": "Kukuřice",
+    "Cherry tomatoes": "Cherry rajčata",
+    "Cucumber": "Okurka",
+    "Red cabbage": "Červené zelí",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Hovězí roštěná",
+    "Heavy cream": "Smetana ke šlehání",
+    "Sun-dried tomatoes": "Sušená rajčata",
+    "Baby spinach": "Baby špenát",
+    "Chickpeas": "Cizrna",
+    "Avocado": "Avokádo",
+    "Sweet potato": "Batát",
+    "Lettuce": "Hlávkový salát",
+    "Raspberries": "Maliny",
+    "Sourdough bread": "Kváskový chléb",
+    "Bananas": "Banány",
+    "Milk": "Mléko",
+    "Oat flour": "Ovesná mouka",
+    "Maple syrup": "Javorový sirup",
+    "Penne": "Penne",
+    "Canned tomatoes": "Rajčata v plechovce",
+    "Parmesan": "Parmazán",
+    "Basil": "Bazalka",
+    "Quinoa": "Quinoa",
+    "Green beans": "Zelené fazolky",
+    "Shrimp": "Krevety",
+    "Ramen noodles": "Nudle ramen",
+    "Miso paste": "Miso pasta",
+    "Snow peas": "Cukrový hrášek",
+    "Pumpkin": "Dýně",
+    "Onion": "Cibule",
+    "Carrots": "Mrkev",
+    "Pumpkin seeds": "Dýňová semínka",
+    "Kale": "Kadeřávek",
+    "Radishes": "Ředkvičky",
+    "Rice": "Rýže",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Vejce naměkko se zeleninou",
+    "Soft-boiled eggs": "Vejce naměkko",
+    "Kale salad": "Kadeřávkový salát",
+    "Watermelon radish": "Melounová ředkev",
+    "Rinse the rice and put it on to cook.": "Propláchněte rýži a dejte ji vařit.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Smíchejte gochujang, med a sójovou omáčku. V polovině obalte tofu.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Upečte tofu dokřupava a potřete ho zbytkem glazury.",
+    "Soft-boil the eggs and slice the vegetables.": "Uvařte vejce naměkko a nakrájejte zeleninu.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Do misek rozdělte rýži, tofu, vejce a zeleninu.",
+    "tbsp": "lžíce",
+    "g": "g",
+    "ml": "ml"
+  }
+}

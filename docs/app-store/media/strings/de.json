@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Rezepte und Kalorienzähler *in einer App*",
+      "Rezepte aus TikTok- und Instagram-Videos, Kalorien vom Foto"
+    ],
+    [
+      "Aus dem Kochvideo *wird ein Rezept*",
+      "Teile es aus TikTok oder Instagram, die KI schreibt Zutaten und Schritte auf"
+    ],
+    [
+      "Teller fotografieren, *KI zählt die Kalorien*",
+      "Auch Eiweiß, Kohlenhydrate und Fett. Oder tipp ein, was du gegessen hast"
+    ],
+    [
+      "Zwei Apps in einer, *ein Abo*",
+      "Du zahlst nicht doppelt"
+    ],
+    [
+      "Links die Zutaten, *rechts die Schritte*",
+      "Ein Rezept, aufgeschlagen wie ein Kochbuch"
+    ],
+    [
+      "Schritt für Schritt, *mit Timern*",
+      "Große Schrift, die du vom Herd aus lesen kannst"
+    ],
+    [
+      "Die Woche planen *mit einem Tippen*",
+      "Frühstück, Mittag- und Abendessen aus deinen eigenen Rezepten"
+    ],
+    [
+      "Eine Einkaufsliste *für alle Rezepte*",
+      "Nach Abteilung sortiert, Mengen zusammengezählt"
+    ],
+    [
+      "Koch mit dem, *was du da hast*",
+      "Zutaten antippen und sehen, was du kochen kannst"
+    ],
+    [
+      "Im Laden zugeklappt, *in der Küche offen*",
+      "Deine Rezepte wandern von einem Display aufs andere"
+    ]
+  ],
+  "tags": [
+    "Rezepte sammeln",
+    "Kalorien zählen"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "gespeicherte Videos",
+    "cooked": "gekocht",
+    "video": [
+      "Video rein,",
+      "Rezept raus"
+    ],
+    "plate": [
+      "Teller rein,",
+      "Kalorien raus"
+    ],
+    "ings": [
+      "Fester Tofu",
+      "Gochujang",
+      "Honig",
+      "Jasminreis",
+      "Edamame",
+      "Gurke"
+    ],
+    "amounts": [
+      "400 g",
+      "2 EL",
+      "1 EL",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Weich gekochte Eier",
+      "Grünkohlsalat",
+      "Wassermelonenrettich",
+      "Olivenöl"
+    ],
+    "two": [
+      "Zwei Apps in einer.",
+      "Ein Abo."
+    ],
+    "beats": [
+      "Planen.",
+      "Einkaufen.",
+      "Kochen."
+    ],
+    "end": [
+      "Speichern.",
+      "Kochen.",
+      "Zählen."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Keine Lebensgeschichte, *nur das Rezept*",
+      "Zutaten, Schritte und Nährwerte an einem Ort"
+    ],
+    "10": [
+      "Alle deine Rezepte *in einem Regal*",
+      "Von TikTok, Instagram, YouTube und jeder Website"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Reisbowl mit Gochujang-Tofu",
+    "Creamy Beef Tagliatelle": "Cremige Tagliatelle mit Rind",
+    "Chickpea & Avocado Bowl": "Bowl mit Kichererbsen und Avocado",
+    "Raspberry Cream Cake": "Himbeer-Sahne-Torte",
+    "Egg & Avocado Toast": "Toast mit Ei und Avocado",
+    "Fluffy Banana Pancakes": "Fluffige Bananen-Pancakes",
+    "Creamy Tomato Penne": "Cremige Tomaten-Penne",
+    "Quinoa & Green Bean Bowl": "Quinoa-Bowl mit grünen Bohnen",
+    "Shrimp Miso Ramen": "Miso-Ramen mit Garnelen",
+    "Roasted Pumpkin Soup": "Geröstete Kürbissuppe",
+    "Soft Eggs & Greens Plate": "Teller mit weichen Eiern und Grün",
+    "Weeknight": "Feierabend",
+    "Favorites": "Favoriten",
+    "Breakfasts": "Frühstück",
+    "Desserts": "Desserts",
+    "Soy sauce": "Sojasauce",
+    "Olive oil": "Olivenöl",
+    "Firm tofu": "Fester Tofu",
+    "Gochujang": "Gochujang",
+    "Honey": "Honig",
+    "Jasmine rice": "Jasminreis",
+    "Eggs": "Eier",
+    "Edamame": "Edamame",
+    "Sweet corn": "Mais",
+    "Cherry tomatoes": "Kirschtomaten",
+    "Cucumber": "Gurke",
+    "Red cabbage": "Rotkohl",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Rinderlende",
+    "Heavy cream": "Sahne",
+    "Sun-dried tomatoes": "Getrocknete Tomaten",
+    "Baby spinach": "Babyspinat",
+    "Chickpeas": "Kichererbsen",
+    "Avocado": "Avocado",
+    "Sweet potato": "Süßkartoffel",
+    "Lettuce": "Kopfsalat",
+    "Raspberries": "Himbeeren",
+    "Sourdough bread": "Sauerteigbrot",
+    "Bananas": "Bananen",
+    "Milk": "Milch",
+    "Oat flour": "Hafermehl",
+    "Maple syrup": "Ahornsirup",
+    "Penne": "Penne",
+    "Canned tomatoes": "Dosentomaten",
+    "Parmesan": "Parmesan",
+    "Basil": "Basilikum",
+    "Quinoa": "Quinoa",
+    "Green beans": "Grüne Bohnen",
+    "Shrimp": "Garnelen",
+    "Ramen noodles": "Ramen-Nudeln",
+    "Miso paste": "Misopaste",
+    "Snow peas": "Zuckerschoten",
+    "Pumpkin": "Kürbis",
+    "Onion": "Zwiebel",
+    "Carrots": "Karotten",
+    "Pumpkin seeds": "Kürbiskerne",
+    "Kale": "Grünkohl",
+    "Radishes": "Radieschen",
+    "Rice": "Reis",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Weiche Eier mit Grün",
+    "Soft-boiled eggs": "Weich gekochte Eier",
+    "Kale salad": "Grünkohlsalat",
+    "Watermelon radish": "Wassermelonenrettich",
+    "Rinse the rice and put it on to cook.": "Reis waschen und aufsetzen.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Gochujang, Honig und Sojasauce verrühren. Den Tofu in der Hälfte davon wenden.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Den Tofu knusprig backen, dann mit der restlichen Glasur bestreichen.",
+    "Soft-boil the eggs and slice the vegetables.": "Die Eier weich kochen und das Gemüse schneiden.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Reis, Tofu, Eier und Gemüse in Schüsseln anrichten.",
+    "tbsp": "EL",
+    "g": "g",
+    "ml": "ml"
+  }
+}

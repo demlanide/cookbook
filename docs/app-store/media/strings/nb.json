@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Oppskrifter og kalorier *i én app*",
+      "Oppskrifter fra videoer på TikTok og Instagram, kalorier fra et bilde"
+    ],
+    [
+      "Fra matvideo *til oppskrift*",
+      "Del den fra TikTok eller Instagram, så skriver KI ingredienser og trinn"
+    ],
+    [
+      "Ta bilde av maten, *KI teller kaloriene*",
+      "Protein, karbo og fett også. Eller skriv hva du spiste"
+    ],
+    [
+      "To apper i én, *ett abonnement*",
+      "Du slipper å betale to ganger"
+    ],
+    [
+      "Ingredienser til venstre, *trinn til høyre*",
+      "En oppskrift åpner seg som en kokebok"
+    ],
+    [
+      "Ett trinn om gangen, *med tidtakere*",
+      "Stor tekst du kan lese fra komfyren"
+    ],
+    [
+      "Planlegg uken *med ett trykk*",
+      "Frokost, lunsj og middag fra dine egne oppskrifter"
+    ],
+    [
+      "Én handleliste *for alle oppskriftene*",
+      "Sortert etter avdeling, mengdene lagt sammen"
+    ],
+    [
+      "Lag mat med *det du har*",
+      "Trykk på ingrediensene dine og se hva du kan lage"
+    ],
+    [
+      "Brettet i butikken, *åpen på kjøkkenet*",
+      "Oppskriftene følger med fra den ene skjermen til den andre"
+    ]
+  ],
+  "tags": [
+    "Lagre oppskrifter",
+    "Tell kalorier"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "lagrede videoer",
+    "cooked": "laget",
+    "video": [
+      "Video inn,",
+      "oppskrift ut"
+    ],
+    "plate": [
+      "Tallerken inn,",
+      "kalorier ut"
+    ],
+    "ings": [
+      "Fast tofu",
+      "Gochujang",
+      "Honning",
+      "Jasminris",
+      "Edamame",
+      "Agurk"
+    ],
+    "amounts": [
+      "400 g",
+      "2 ss",
+      "1 ss",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Bløtkokte egg",
+      "Grønnkålsalat",
+      "Vannmelonreddik",
+      "Olivenolje"
+    ],
+    "two": [
+      "To apper i én.",
+      "Ett abonnement."
+    ],
+    "beats": [
+      "Planlegg.",
+      "Handle.",
+      "Lag mat."
+    ],
+    "end": [
+      "Lagre det.",
+      "Lag det.",
+      "Tell det."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Ingen livshistorie, *bare oppskriften*",
+      "Ingredienser, trinn og næringsinnhold på ett sted"
+    ],
+    "10": [
+      "Alle oppskriftene dine *på én hylle*",
+      "Fra TikTok, Instagram, YouTube og alle nettsteder"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Risbolle med gochujang-tofu",
+    "Creamy Beef Tagliatelle": "Kremet tagliatelle med biff",
+    "Chickpea & Avocado Bowl": "Bolle med kikerter og avokado",
+    "Raspberry Cream Cake": "Bringebærkake med krem",
+    "Egg & Avocado Toast": "Toast med egg og avokado",
+    "Fluffy Banana Pancakes": "Luftige bananpannekaker",
+    "Creamy Tomato Penne": "Kremet penne med tomat",
+    "Quinoa & Green Bean Bowl": "Quinoabolle med grønne bønner",
+    "Shrimp Miso Ramen": "Misoramen med reker",
+    "Roasted Pumpkin Soup": "Ovnsbakt gresskarsuppe",
+    "Soft Eggs & Greens Plate": "Tallerken med bløte egg og grønt",
+    "Weeknight": "Hverdag",
+    "Favorites": "Favoritter",
+    "Breakfasts": "Frokost",
+    "Desserts": "Desserter",
+    "Soy sauce": "Soyasaus",
+    "Olive oil": "Olivenolje",
+    "Firm tofu": "Fast tofu",
+    "Gochujang": "Gochujang",
+    "Honey": "Honning",
+    "Jasmine rice": "Jasminris",
+    "Eggs": "Egg",
+    "Edamame": "Edamame",
+    "Sweet corn": "Mais",
+    "Cherry tomatoes": "Cherrytomater",
+    "Cucumber": "Agurk",
+    "Red cabbage": "Rødkål",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Biff av storfe",
+    "Heavy cream": "Kremfløte",
+    "Sun-dried tomatoes": "Soltørkede tomater",
+    "Baby spinach": "Babyspinat",
+    "Chickpeas": "Kikerter",
+    "Avocado": "Avokado",
+    "Sweet potato": "Søtpotet",
+    "Lettuce": "Salat",
+    "Raspberries": "Bringebær",
+    "Sourdough bread": "Surdeigsbrød",
+    "Bananas": "Bananer",
+    "Milk": "Melk",
+    "Oat flour": "Havremel",
+    "Maple syrup": "Lønnesirup",
+    "Penne": "Penne",
+    "Canned tomatoes": "Hermetiske tomater",
+    "Parmesan": "Parmesan",
+    "Basil": "Basilikum",
+    "Quinoa": "Quinoa",
+    "Green beans": "Grønne bønner",
+    "Shrimp": "Reker",
+    "Ramen noodles": "Ramennudler",
+    "Miso paste": "Misopasta",
+    "Snow peas": "Sukkererter",
+    "Pumpkin": "Gresskar",
+    "Onion": "Løk",
+    "Carrots": "Gulrøtter",
+    "Pumpkin seeds": "Gresskarkjerner",
+    "Kale": "Grønnkål",
+    "Radishes": "Reddiker",
+    "Rice": "Ris",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Bløte egg med grønt",
+    "Soft-boiled eggs": "Bløtkokte egg",
+    "Kale salad": "Grønnkålsalat",
+    "Watermelon radish": "Vannmelonreddik",
+    "Rinse the rice and put it on to cook.": "Skyll risen og sett den på kok.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Rør sammen gochujang, honning og soyasaus. Vend tofuen i halvparten.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Stek tofuen sprø i ovnen, og pensle på resten av glasuren.",
+    "Soft-boil the eggs and slice the vegetables.": "Bløtkok eggene og skjær opp grønnsakene.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Fyll bollene med ris, tofu, egg og grønnsaker.",
+    "tbsp": "ss",
+    "g": "g",
+    "ml": "ml"
+  }
+}

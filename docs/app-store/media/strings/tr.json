@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Tarifler ve kaloriler *tek uygulamada*",
+      "TikTok ve Instagram videolarından tarifler, fotoğraftan kaloriler"
+    ],
+    [
+      "Yemek videosu *tarife dönüşsün*",
+      "TikTok veya Instagram’dan paylaşın, yapay zekâ malzemeleri ve adımları yazsın"
+    ],
+    [
+      "Tabağı çekin, *kaloriyi yapay zekâ saysın*",
+      "Protein, karbonhidrat ve yağ da dahil. Ya da ne yediğinizi yazın"
+    ],
+    [
+      "İki uygulama bir arada, *tek abonelik*",
+      "İki kez ödemenize gerek yok"
+    ],
+    [
+      "Malzemeler solda, *adımlar sağda*",
+      "Tarif, yemek kitabı gibi açılır"
+    ],
+    [
+      "Adım adım, *zamanlayıcılarla*",
+      "Ocak başından okunan büyük yazılar"
+    ],
+    [
+      "Haftayı planlayın *tek dokunuşla*",
+      "Kendi tariflerinizden kahvaltı, öğle ve akşam yemekleri"
+    ],
+    [
+      "Tek alışveriş listesi, *tüm tarifler için*",
+      "Reyonlara göre sıralı, miktarlar toplanmış"
+    ],
+    [
+      "Elinizdekilerle *yemek yapın*",
+      "Malzemelere dokunun, neler yapabileceğinizi görün"
+    ],
+    [
+      "Markette kapalı, *mutfakta açık*",
+      "Tarifleriniz bir ekrandan diğerine geçer"
+    ]
+  ],
+  "tags": [
+    "Tarif kaydetme",
+    "Kalori sayma"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "kayıtlı video",
+    "cooked": "pişirilen",
+    "video": [
+      "Video girer,",
+      "tarif çıkar"
+    ],
+    "plate": [
+      "Tabak girer,",
+      "kalori çıkar"
+    ],
+    "ings": [
+      "Sert tofu",
+      "Gochujang",
+      "Bal",
+      "Yasemin pirinci",
+      "Edamame",
+      "Salatalık"
+    ],
+    "amounts": [
+      "400 g",
+      "2 yk",
+      "1 yk",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Rafadan yumurta",
+      "Kara lahana salatası",
+      "Karpuz turpu",
+      "Zeytinyağı"
+    ],
+    "two": [
+      "İki uygulama bir arada.",
+      "Tek abonelik."
+    ],
+    "beats": [
+      "Planla.",
+      "Al.",
+      "Pişir."
+    ],
+    "end": [
+      "Kaydet.",
+      "Pişir.",
+      "Say."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Hayat hikâyesi yok, *sadece tarif*",
+      "Malzemeler, adımlar ve besin değerleri bir arada"
+    ],
+    "10": [
+      "Tüm tarifleriniz *tek rafta*",
+      "TikTok, Instagram, YouTube ve her siteden"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Gochujang tofulu pirinç kâsesi",
+    "Creamy Beef Tagliatelle": "Kremalı etli tagliatelle",
+    "Chickpea & Avocado Bowl": "Nohutlu avokadolu kâse",
+    "Raspberry Cream Cake": "Ahududulu kremalı pasta",
+    "Egg & Avocado Toast": "Yumurtalı avokadolu tost",
+    "Fluffy Banana Pancakes": "Yumuşacık muzlu pankek",
+    "Creamy Tomato Penne": "Kremalı domatesli penne",
+    "Quinoa & Green Bean Bowl": "Kinoalı taze fasulyeli kâse",
+    "Shrimp Miso Ramen": "Karidesli miso ramen",
+    "Roasted Pumpkin Soup": "Fırınlanmış balkabağı çorbası",
+    "Soft Eggs & Greens Plate": "Rafadan yumurta ve yeşillik tabağı",
+    "Weeknight": "Hafta içi",
+    "Favorites": "Favoriler",
+    "Breakfasts": "Kahvaltılar",
+    "Desserts": "Tatlılar",
+    "Soy sauce": "Soya sosu",
+    "Olive oil": "Zeytinyağı",
+    "Firm tofu": "Sert tofu",
+    "Gochujang": "Gochujang",
+    "Honey": "Bal",
+    "Jasmine rice": "Yasemin pirinci",
+    "Eggs": "Yumurta",
+    "Edamame": "Edamame",
+    "Sweet corn": "Tatlı mısır",
+    "Cherry tomatoes": "Çeri domates",
+    "Cucumber": "Salatalık",
+    "Red cabbage": "Kırmızı lahana",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Dana kontrfile",
+    "Heavy cream": "Krema",
+    "Sun-dried tomatoes": "Kuru domates",
+    "Baby spinach": "Bebek ıspanak",
+    "Chickpeas": "Nohut",
+    "Avocado": "Avokado",
+    "Sweet potato": "Tatlı patates",
+    "Lettuce": "Marul",
+    "Raspberries": "Ahududu",
+    "Sourdough bread": "Ekşi mayalı ekmek",
+    "Bananas": "Muz",
+    "Milk": "Süt",
+    "Oat flour": "Yulaf unu",
+    "Maple syrup": "Akçaağaç şurubu",
+    "Penne": "Penne",
+    "Canned tomatoes": "Konserve domates",
+    "Parmesan": "Parmesan",
+    "Basil": "Fesleğen",
+    "Quinoa": "Kinoa",
+    "Green beans": "Taze fasulye",
+    "Shrimp": "Karides",
+    "Ramen noodles": "Ramen eriştesi",
+    "Miso paste": "Miso ezmesi",
+    "Snow peas": "Bezelye kabuğu",
+    "Pumpkin": "Balkabağı",
+    "Onion": "Soğan",
+    "Carrots": "Havuç",
+    "Pumpkin seeds": "Kabak çekirdeği",
+    "Kale": "Kara lahana",
+    "Radishes": "Turp",
+    "Rice": "Pirinç",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Rafadan yumurta ve yeşillik",
+    "Soft-boiled eggs": "Rafadan yumurta",
+    "Kale salad": "Kara lahana salatası",
+    "Watermelon radish": "Karpuz turpu",
+    "Rinse the rice and put it on to cook.": "Pirinci yıkayıp ocağa koyun.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Gochujang, bal ve soya sosunu karıştırın. Tofuyu sosun yarısına bulayın.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Tofuyu çıtır olana kadar fırınlayın, kalan sosu üzerine sürün.",
+    "Soft-boil the eggs and slice the vegetables.": "Yumurtaları rafadan haşlayın, sebzeleri dilimleyin.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Kâselere pirinç, tofu, yumurta ve sebzeleri paylaştırın.",
+    "tbsp": "yk",
+    "g": "g",
+    "ml": "ml"
+  }
+}

@@ -36,6 +36,9 @@ export const cjk = (lang: string) => ['ja', 'ko', 'zh-Hans', 'zh-Hant'].includes
 export const serif = (lang: string) => `${SERIF[lang] ?? 'Bodoni'}, Bodoni, serif`;
 export const sans = (lang: string) => `${SANS[lang] ?? 'Jost'}, Jost, sans-serif`;
 
+/** Where a line may end: between phrases in Japanese, between words in Korean, after punctuation in Chinese headlines. */
+const breaks = (lang: string, head: boolean) => (lang === 'ja' ? 'auto-phrase' : lang === 'ko' || (head && lang.startsWith('zh')) ? 'keep-all' : 'normal');
+
 /** A headline with *an italic half*, as large as its box allows. The two halves start on their own lines. */
 export const Headline: React.FC<{
   lang: string; text: string; width: number; height: number; max: number; color: string; accent: string; align?: 'left' | 'center';
@@ -58,11 +61,12 @@ export const Headline: React.FC<{
   return (
     <div
       ref={box}
+      lang={lang}
       style={{
         width, color, textAlign: align, fontFamily: serif(lang), fontSize: size,
         lineHeight: cjk(lang) ? 1.24 : 1.08, letterSpacing: cjk(lang) ? 0 : '-0.012em',
-        fontWeight: cjk(lang) ? 600 : 400, wordBreak: lang === 'ko' ? 'keep-all' : 'normal', textWrap: 'balance',
-      } as React.CSSProperties}
+        fontWeight: cjk(lang) ? 600 : 400, wordBreak: breaks(lang, true), textWrap: 'balance',
+      } as unknown as React.CSSProperties}
     >
       {text.split('*').filter(Boolean).map((part, i) => (
         <div key={i} style={{ fontStyle: i && !cjk(lang) ? 'italic' : 'normal', color: i ? accent : color }}>
@@ -76,7 +80,7 @@ export const Headline: React.FC<{
 export const Sub: React.FC<{ lang: string; text: string; color: string; size?: number; style?: React.CSSProperties }> = ({
   lang, text, color, size = 58, style,
 }) => (
-  <div style={{ fontFamily: sans(lang), fontSize: size, lineHeight: 1.35, color, textWrap: 'balance', ...style } as React.CSSProperties}>
+  <div lang={lang} style={{ fontFamily: sans(lang), fontSize: size, lineHeight: 1.35, color, wordBreak: breaks(lang, false), textWrap: 'balance', ...style } as unknown as React.CSSProperties}>
     {text}
   </div>
 );

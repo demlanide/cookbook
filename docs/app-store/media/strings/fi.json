@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "Reseptit ja kalorit *yhdessä sovelluksessa*",
+      "Reseptit TikTokin ja Instagramin videoista, kalorit kuvasta"
+    ],
+    [
+      "Videosta *tulee resepti*",
+      "Jaa se TikTokista tai Instagramista, tekoäly kirjoittaa ainekset ja vaiheet"
+    ],
+    [
+      "Kuvaa lautanen, *tekoäly laskee kalorit*",
+      "Myös proteiinit, hiilihydraatit ja rasvat. Tai kirjoita, mitä söit"
+    ],
+    [
+      "Kaksi sovellusta yhdessä, *yksi tilaus*",
+      "Ei tarvitse maksaa kahdesti"
+    ],
+    [
+      "Ainekset vasemmalla, *vaiheet oikealla*",
+      "Resepti aukeaa kuin keittokirja"
+    ],
+    [
+      "Vaihe kerrallaan, *ajastimet mukana*",
+      "Iso teksti, jonka näkee lieden äärestä"
+    ],
+    [
+      "Suunnittele viikko *yhdellä napautuksella*",
+      "Aamiaiset, lounaat ja illalliset omista resepteistäsi"
+    ],
+    [
+      "Yksi ostoslista *kaikille resepteille*",
+      "Osastoittain järjestettynä, määrät laskettuna yhteen"
+    ],
+    [
+      "Kokkaa siitä, *mitä kaapissa on*",
+      "Napauta aineksia ja katso, mitä voit tehdä"
+    ],
+    [
+      "Kaupassa kiinni, *keittiössä auki*",
+      "Reseptisi siirtyvät näytöltä toiselle"
+    ]
+  ],
+  "tags": [
+    "Reseptit talteen",
+    "Kalorilaskuri"
+  ],
+  "kcal": "kcal",
+  "motion": {
+    "saved": "tallennettua videota",
+    "cooked": "kokattu",
+    "video": [
+      "Video sisään,",
+      "resepti ulos"
+    ],
+    "plate": [
+      "Lautanen sisään,",
+      "kalorit ulos"
+    ],
+    "ings": [
+      "Kiinteä tofu",
+      "Gochujang",
+      "Hunaja",
+      "Jasmiiniriisi",
+      "Edamame",
+      "Kurkku"
+    ],
+    "amounts": [
+      "400 g",
+      "2 rkl",
+      "1 rkl",
+      "180 g",
+      "150 g",
+      "1"
+    ],
+    "foods": [
+      "Pehmeäksi keitetyt munat",
+      "Lehtikaalisalaatti",
+      "Vesimeloniretiisi",
+      "Oliiviöljy"
+    ],
+    "two": [
+      "Kaksi yhdessä.",
+      "Yksi tilaus."
+    ],
+    "beats": [
+      "Suunnittele.",
+      "Osta.",
+      "Kokkaa."
+    ],
+    "end": [
+      "Tallenna.",
+      "Kokkaa.",
+      "Laske."
+    ]
+  },
+  "iphone": {
+    "5": [
+      "Ei elämäntarinaa, *vain resepti*",
+      "Ainekset, vaiheet ja ravintoarvot yhdessä paikassa"
+    ],
+    "10": [
+      "Kaikki reseptisi *yhdellä hyllyllä*",
+      "TikTokista, Instagramista, YouTubesta ja miltä tahansa sivulta"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "Riisikulho ja gochujang-tofu",
+    "Creamy Beef Tagliatelle": "Kermainen naudanliha-tagliatelle",
+    "Chickpea & Avocado Bowl": "Kikherne-avokadokulho",
+    "Raspberry Cream Cake": "Vadelma-kermakakku",
+    "Egg & Avocado Toast": "Muna-avokadoleipä",
+    "Fluffy Banana Pancakes": "Kuohkeat banaanipannukakut",
+    "Creamy Tomato Penne": "Kermainen tomaattipenne",
+    "Quinoa & Green Bean Bowl": "Kvinoa-papukulho",
+    "Shrimp Miso Ramen": "Katkarapu-misoramen",
+    "Roasted Pumpkin Soup": "Paahdettu kurpitsakeitto",
+    "Soft Eggs & Greens Plate": "Pehmeät munat ja vihreää",
+    "Weeknight": "Arki-illat",
+    "Favorites": "Suosikit",
+    "Breakfasts": "Aamiaiset",
+    "Desserts": "Jälkiruoat",
+    "Soy sauce": "Soijakastike",
+    "Olive oil": "Oliiviöljy",
+    "Firm tofu": "Kiinteä tofu",
+    "Gochujang": "Gochujang",
+    "Honey": "Hunaja",
+    "Jasmine rice": "Jasmiiniriisi",
+    "Eggs": "Kananmunat",
+    "Edamame": "Edamame",
+    "Sweet corn": "Maissi",
+    "Cherry tomatoes": "Kirsikkatomaatit",
+    "Cucumber": "Kurkku",
+    "Red cabbage": "Punakaali",
+    "Tagliatelle": "Tagliatelle",
+    "Beef sirloin": "Naudan ulkofilee",
+    "Heavy cream": "Kuohukerma",
+    "Sun-dried tomatoes": "Aurinkokuivatut tomaatit",
+    "Baby spinach": "Babypinaatti",
+    "Chickpeas": "Kikherneet",
+    "Avocado": "Avokado",
+    "Sweet potato": "Bataatti",
+    "Lettuce": "Lehtisalaatti",
+    "Raspberries": "Vadelmat",
+    "Sourdough bread": "Hapanjuurileipä",
+    "Bananas": "Banaanit",
+    "Milk": "Maito",
+    "Oat flour": "Kaurajauho",
+    "Maple syrup": "Vaahterasiirappi",
+    "Penne": "Penne",
+    "Canned tomatoes": "Säilyketomaatit",
+    "Parmesan": "Parmesaani",
+    "Basil": "Basilika",
+    "Quinoa": "Kvinoa",
+    "Green beans": "Vihreät pavut",
+    "Shrimp": "Katkaravut",
+    "Ramen noodles": "Ramennuudelit",
+    "Miso paste": "Misotahna",
+    "Snow peas": "Sokeriherneet",
+    "Pumpkin": "Kurpitsa",
+    "Onion": "Sipuli",
+    "Carrots": "Porkkanat",
+    "Pumpkin seeds": "Kurpitsansiemenet",
+    "Kale": "Lehtikaali",
+    "Radishes": "Retiisit",
+    "Rice": "Riisi",
+    "Tofu": "Tofu",
+    "Soft eggs with greens": "Pehmeät munat ja vihreää",
+    "Soft-boiled eggs": "Pehmeäksi keitetyt munat",
+    "Kale salad": "Lehtikaalisalaatti",
+    "Watermelon radish": "Vesimeloniretiisi",
+    "Rinse the rice and put it on to cook.": "Huuhtele riisi ja laita se kiehumaan.",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "Sekoita gochujang, hunaja ja soijakastike. Kääntele tofu puolessa seoksesta.",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "Paista tofu uunissa rapeaksi ja sivele pinnalle loput kastikkeesta.",
+    "Soft-boil the eggs and slice the vegetables.": "Keitä munat pehmeiksi ja viipaloi vihannekset.",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "Kokoa kulhoihin riisi, tofu, munat ja vihannekset.",
+    "tbsp": "rkl",
+    "g": "g",
+    "ml": "ml"
+  }
+}

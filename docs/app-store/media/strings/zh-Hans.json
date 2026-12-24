@@ -1,0 +1,181 @@
+{
+  "shots": [
+    [
+      "存食谱、算热量， *一个 App 就够*",
+      "从 TikTok 和 Instagram 视频提取食谱，拍照估算热量"
+    ],
+    [
+      "美食视频 *一键变食谱*",
+      "从 TikTok 或 Instagram 分享，AI 写出食材和步骤"
+    ],
+    [
+      "拍下餐盘， *AI 估算热量*",
+      "还有蛋白质、碳水和脂肪，也可以直接输入吃了什么"
+    ],
+    [
+      "两个 App 合二为一， *只需一份订阅*",
+      "不必付两次钱"
+    ],
+    [
+      "左边是食材， *右边是步骤*",
+      "食谱像菜谱书一样展开"
+    ],
+    [
+      "一次一步， *自带计时器*",
+      "站在灶台前也看得清的大字"
+    ],
+    [
+      "一周菜单， *一键排好*",
+      "早餐、午餐和晚餐，都来自你的食谱"
+    ],
+    [
+      "所有食谱， *一张购物清单*",
+      "按货架分类，用量自动相加"
+    ],
+    [
+      "家里有什么， *就做什么*",
+      "点选食材，看看能做哪些菜"
+    ],
+    [
+      "购物时合上， *下厨时展开*",
+      "食谱随你从一块屏幕到另一块屏幕"
+    ]
+  ],
+  "tags": [
+    "收藏食谱",
+    "计算热量"
+  ],
+  "kcal": "千卡",
+  "motion": {
+    "saved": "个收藏的视频",
+    "cooked": "道做过的菜",
+    "video": [
+      "放进视频，",
+      "得到食谱"
+    ],
+    "plate": [
+      "拍下餐盘，",
+      "得到热量"
+    ],
+    "ings": [
+      "老豆腐",
+      "韩式辣酱",
+      "蜂蜜",
+      "茉莉香米",
+      "毛豆",
+      "黄瓜"
+    ],
+    "amounts": [
+      "400克",
+      "2 汤匙",
+      "1 汤匙",
+      "180克",
+      "150克",
+      "1"
+    ],
+    "foods": [
+      "溏心蛋",
+      "羽衣甘蓝沙拉",
+      "心里美萝卜",
+      "橄榄油"
+    ],
+    "two": [
+      "两个 App 合二为一。",
+      "只需一份订阅。"
+    ],
+    "beats": [
+      "计划。",
+      "采购。",
+      "下厨。"
+    ],
+    "end": [
+      "存下来。",
+      "做出来。",
+      "算清楚。"
+    ]
+  },
+  "iphone": {
+    "5": [
+      "不讲故事， *只有食谱*",
+      "食材、步骤和营养都在一处"
+    ],
+    "10": [
+      "所有食谱， *都在一个书架上*",
+      "来自 TikTok、Instagram、YouTube 和任何网站"
+    ]
+  },
+  "app": {
+    "Gochujang Tofu Rice Bowls": "韩式辣酱豆腐饭",
+    "Creamy Beef Tagliatelle": "奶油牛肉宽面",
+    "Chickpea & Avocado Bowl": "鹰嘴豆牛油果碗",
+    "Raspberry Cream Cake": "覆盆子奶油蛋糕",
+    "Egg & Avocado Toast": "鸡蛋牛油果吐司",
+    "Fluffy Banana Pancakes": "松软香蕉松饼",
+    "Creamy Tomato Penne": "奶油番茄通心粉",
+    "Quinoa & Green Bean Bowl": "藜麦四季豆碗",
+    "Shrimp Miso Ramen": "鲜虾味噌拉面",
+    "Roasted Pumpkin Soup": "烤南瓜浓汤",
+    "Soft Eggs & Greens Plate": "溏心蛋蔬菜盘",
+    "Weeknight": "工作日晚餐",
+    "Favorites": "最爱",
+    "Breakfasts": "早餐",
+    "Desserts": "甜点",
+    "Soy sauce": "酱油",
+    "Olive oil": "橄榄油",
+    "Firm tofu": "老豆腐",
+    "Gochujang": "韩式辣酱",
+    "Honey": "蜂蜜",
+    "Jasmine rice": "茉莉香米",
+    "Eggs": "鸡蛋",
+    "Edamame": "毛豆",
+    "Sweet corn": "甜玉米",
+    "Cherry tomatoes": "樱桃番茄",
+    "Cucumber": "黄瓜",
+    "Red cabbage": "紫甘蓝",
+    "Tagliatelle": "意式宽面",
+    "Beef sirloin": "西冷牛肉",
+    "Heavy cream": "淡奶油",
+    "Sun-dried tomatoes": "番茄干",
+    "Baby spinach": "嫩菠菜",
+    "Chickpeas": "鹰嘴豆",
+    "Avocado": "牛油果",
+    "Sweet potato": "红薯",
+    "Lettuce": "生菜",
+    "Raspberries": "覆盆子",
+    "Sourdough bread": "酸面包",
+    "Bananas": "香蕉",
+    "Milk": "牛奶",
+    "Oat flour": "燕麦粉",
+    "Maple syrup": "枫糖浆",
+    "Penne": "斜管通心粉",
+    "Canned tomatoes": "番茄罐头",
+    "Parmesan": "帕玛森干酪",
+    "Basil": "罗勒",
+    "Quinoa": "藜麦",
+    "Green beans": "四季豆",
+    "Shrimp": "虾仁",
+    "Ramen noodles": "拉面",
+    "Miso paste": "味噌",
+    "Snow peas": "荷兰豆",
+    "Pumpkin": "南瓜",
+    "Onion": "洋葱",
+    "Carrots": "胡萝卜",
+    "Pumpkin seeds": "南瓜子",
+    "Kale": "羽衣甘蓝",
+    "Radishes": "樱桃萝卜",
+    "Rice": "米饭",
+    "Tofu": "豆腐",
+    "Soft eggs with greens": "溏心蛋配蔬菜",
+    "Soft-boiled eggs": "溏心蛋",
+    "Kale salad": "羽衣甘蓝沙拉",
+    "Watermelon radish": "心里美萝卜",
+    "Rinse the rice and put it on to cook.": "大米淘洗干净，下锅煮饭。",
+    "Stir the gochujang, honey and soy sauce together. Toss the tofu in half of it.": "将韩式辣酱、蜂蜜和酱油拌匀，取一半裹在豆腐上。",
+    "Bake the tofu until crisp, then brush on the rest of the glaze.": "豆腐烤至酥脆，再刷上剩下的酱汁。",
+    "Soft-boil the eggs and slice the vegetables.": "鸡蛋煮至溏心，蔬菜切片。",
+    "Fill the bowls with rice, tofu, eggs and vegetables.": "碗中盛入米饭、豆腐、鸡蛋和蔬菜。",
+    "tbsp": "汤匙",
+    "g": "克",
+    "ml": "毫升"
+  }
+}

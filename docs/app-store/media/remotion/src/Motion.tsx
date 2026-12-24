@@ -75,6 +75,10 @@ export const Chip: React.FC<{ lang: string; a: string; b?: string; size?: number
   </div>
 );
 
+/** The size at which a chip of these words is no wider than `room`: an ideograph takes a whole em, a letter about half. */
+export const chipSize = (words: string, size: number, room: number) =>
+  Math.min(size, room / ([...words].reduce((n, c) => n + (c > '\u2e80' ? 1 : 0.53), 0) + 2.05));
+
 /** A video in a feed. */
 export const Clip: React.FC<{ src: string; w: number; h: number; played: number; style?: React.CSSProperties; children?: React.ReactNode }> = ({ src, w, h, played, style, children }) => (
   <div style={{ position: 'absolute', width: w, height: h, borderRadius: w * 0.09, overflow: 'hidden', background: '#444', boxShadow: '0 40px 80px rgba(20,8,2,.38)', ...style }}>
@@ -207,7 +211,7 @@ const VideoIn: React.FC<P> = ({ lang, m }) => {
         const back = go(f, 50 + i, 64 + i, 0, 1, IN);
         const k = out * (1 - back);
         if (f < 17 + i * 4 || back >= 1) return null;
-        return <Chip key={name} lang={lang} a={name} b={m.amounts[i]} size={36} style={{ left: cx + spots[i][0] * k, top: cy + spots[i][1] * k + Math.sin((f + i * 9) / 7) * 6, transform: `translate(-50%, -50%) scale(${0.25 + k * 0.75}) rotate(${(i % 2 ? 1 : -1) * (4 - k * 2)}deg)` }} />;
+        return <Chip key={name} lang={lang} a={name} b={m.amounts[i]} size={chipSize(name + m.amounts[i], 36, 395)} style={{ left: cx + spots[i][0] * k, top: cy + spots[i][1] * k + Math.sin((f + i * 9) / 7) * 6, transform: `translate(-50%, -50%) scale(${0.25 + k * 0.75}) rotate(${(i % 2 ? 1 : -1) * (4 - k * 2)}deg)` }} />;
       })}
     </>
   );

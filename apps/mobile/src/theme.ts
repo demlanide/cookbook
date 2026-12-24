@@ -37,6 +37,9 @@ const cyrillic = lang === 'ru' || lang === 'uk';
 export const font = {
   display: cyrillic ? 'PlayfairDisplay_500Medium' : 'BodoniModa_500Medium',
   displayItalic: cyrillic ? 'PlayfairDisplay_500Medium_Italic' : 'BodoniModa_500Medium_Italic',
+  /** For text that is only a number: Playfair's digits hang below the line and run into what is under them. */
+  digits: 'BodoniModa_500Medium',
+  digitsItalic: 'BodoniModa_500Medium_Italic',
   body: lang === 'uk' ? 'Manrope_400Regular' : 'Jost_400Regular',
   medium: lang === 'uk' ? 'Manrope_500Medium' : 'Jost_500Medium',
   semibold: lang === 'uk' ? 'Manrope_600SemiBold' : 'Jost_600SemiBold',

@@ -338,5 +338,5 @@ const styles = StyleSheet.create({
   },
   amountInput: { flex: 1, height: 56, fontFamily: font.semibold, fontSize: 20, color: color.ink },
   totals: { gap: 2 },
-  kcal: { fontFamily: font.display, fontSize: 36, lineHeight: 48, color: color.ink },
+  kcal: { fontFamily: font.digits, fontSize: 36, lineHeight: 48, color: color.ink },
 });

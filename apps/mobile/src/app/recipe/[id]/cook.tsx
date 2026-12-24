@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   },
   // Bodoni's digits sit high in the line box; pull the step text up under the number.
   bigNum: {
-    fontFamily: font.displayItalic,
+    fontFamily: font.digitsItalic,
     fontSize: 96,
     // Tall enough for the top of the digits; a shorter line cuts them off.
     lineHeight: 132,
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   adjustText: { fontFamily: font.medium, fontSize: 22, lineHeight: 26, color: color.ink },
   timerBtnWide: { flexBasis: '100%', alignItems: 'center' },
   timerClock: {
-    fontFamily: font.display,
+    fontFamily: font.digits,
     fontSize: 38,
     lineHeight: 46,
     color: color.ink,

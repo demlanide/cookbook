@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   addOwn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48 },
   addOwnText: { fontFamily: font.medium, fontSize: 14, color: color.ink },
   totalRow: { borderTopWidth: 1, borderTopColor: color.ink, paddingVertical: 12 },
-  totalKcal: { fontFamily: font.display, fontSize: 30, lineHeight: 36, color: color.ink },
+  totalKcal: { fontFamily: font.digits, fontSize: 30, lineHeight: 36, color: color.ink },
   totalUnit: { fontFamily: font.medium, fontSize: 14, color: color.muted },
   recent: {
     height: 40,

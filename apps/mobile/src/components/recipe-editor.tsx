@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
   ingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   amount: { width: 96 },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  stepNum: { width: 20, paddingTop: 12, fontFamily: font.displayItalic, fontSize: 20, color: color.accent },
+  stepNum: { width: 20, paddingTop: 12, fontFamily: font.digitsItalic, fontSize: 20, color: color.accent },
   stepInput: { flex: 1, textAlignVertical: 'top' },
   remove: { width: 32, height: 48, alignItems: 'center', justifyContent: 'center' },
   add: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, alignSelf: 'flex-start' },

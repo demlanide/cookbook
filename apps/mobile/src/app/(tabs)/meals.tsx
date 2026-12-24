@@ -548,7 +548,7 @@ function DaySummary({
             )}
           </Svg>
           <View style={styles.ringCenter}>
-            <Line style={{ fontFamily: font.display, fontSize: 26, lineHeight: 30, color: color.ink }}>
+            <Line style={{ fontFamily: font.digits, fontSize: 26, lineHeight: 30, color: color.ink }}>
               {fmt(Math.abs(left))}
             </Line>
             <Text style={styles.ringLabel} numberOfLines={2}>

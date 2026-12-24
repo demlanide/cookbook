@@ -107,7 +107,7 @@ export function NumberedList({ items, divided }: { items: string[]; divided?: bo
             },
           ]}
         >
-          <Text style={{ width: 18, fontFamily: font.displayItalic, fontSize: divided ? 20 : 16, color: color.accent }}>
+          <Text style={{ width: 18, fontFamily: font.digitsItalic, fontSize: divided ? 20 : 16, color: color.accent }}>
             {i + 1}
           </Text>
           <Text style={[type.body, { flex: 1, lineHeight: 21 }]}>{text}</Text>

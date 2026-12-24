@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.line,
   },
-  stepNum: { width: 22, fontFamily: font.displayItalic, fontSize: 22, lineHeight: 24, color: color.accent },
+  stepNum: { width: 22, fontFamily: font.digitsItalic, fontSize: 22, lineHeight: 24, color: color.accent },
   macroBar: { height: 8, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', gap: 2 },
   source: {
     marginTop: 6,

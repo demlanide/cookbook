@@ -200,7 +200,7 @@ function GoalForm({ settings }: { settings: Settings }) {
             <Eyebrow>{t('Your daily goal')}</Eyebrow>
             <Line
               accessibilityLiveRegion="polite"
-              style={{ fontFamily: font.display, fontSize: 40, lineHeight: 48, color: color.ink }}
+              style={{ fontFamily: font.digits, fontSize: 40, lineHeight: 48, color: color.ink }}
             >
               {rich(t('{n} *kcal*', { n: num(kcal) }), (s) => (
                 <Line style={{ fontFamily: font.body, fontSize: 15 }}>{s}</Line>

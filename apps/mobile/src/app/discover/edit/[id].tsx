@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.line,
   },
-  num: { width: 24, fontFamily: font.displayItalic, fontSize: 18, color: color.accent },
+  num: { width: 24, fontFamily: font.digitsItalic, fontSize: 18, color: color.accent },
   thumb: { width: 52, height: 52, borderRadius: 26 },
   title: { fontFamily: font.display, fontSize: 16, lineHeight: 19, color: color.ink },
   saveBtn: {
